@@ -104,11 +104,11 @@ export function MatchRing({ pct, size = 60, onColor = false }: { pct: number; si
       <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
         <defs>
           <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#2B59F0" />
+            <stop offset="0" stopColor="#4F7BFF" />
             <stop offset="1" stopColor="#19C3E0" />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} stroke={onColor ? "rgb(255 255 255 / 0.3)" : "#E3E9F7"} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} stroke={onColor ? "rgb(255 255 255 / 0.3)" : "var(--color-chip)"} />
         <circle
           cx={size / 2}
           cy={size / 2}

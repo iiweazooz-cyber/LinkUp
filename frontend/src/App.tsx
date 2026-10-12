@@ -30,9 +30,9 @@ export default function App() {
         position="bottom-right"
         toastOptions={{
           style: {
-            background: "#ffffff",
-            border: "1px solid #dfe4ee",
-            color: "#172033",
+            background: "var(--color-surface)",
+            border: "1px solid var(--color-line)",
+            color: "var(--color-ink)",
             fontFamily: '"Figtree Variable", sans-serif',
             borderRadius: 12,
           },

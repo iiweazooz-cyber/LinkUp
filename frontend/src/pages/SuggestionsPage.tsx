@@ -55,7 +55,7 @@ export function SuggestionsPage() {
         back: { to: "/", label: "Home" },
         meta: (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-8 items-center rounded-full bg-white/80 px-3 text-[14px] font-semibold text-ink ring-1 ring-inset ring-line">
+            <span className="inline-flex h-8 items-center rounded-full bg-white/[0.12] px-3 text-[14px] font-semibold text-white ring-1 ring-inset ring-white/20">
               {event.name}
             </span>
             <MetaPill icon={CalendarDays}>{formatDate(event.eventDate)}</MetaPill>
@@ -71,7 +71,7 @@ export function SuggestionsPage() {
               <p>
                 {items.length} attendees from this event, ranked by shared skills, interests and networking goals.
               </p>
-<p className="mt-1 font-semibold text-ink">Coloured tags are the ones you share.</p>
+<p className="mt-1 font-semibold text-white">Coloured tags are the ones you share.</p>
             </div>
           ) : undefined,
       }}
@@ -152,8 +152,8 @@ function LoadingBadges() {
 
 function MetaPill({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
-    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/80 px-3 text-[14px] text-body ring-1 ring-inset ring-line">
-      <Icon size={15} className="text-brand" aria-hidden />
+    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.07] px-3 text-[14px] text-white/85 ring-1 ring-inset ring-white/15">
+      <Icon size={15} className="text-cyan" aria-hidden />
       {children}
     </span>
   );

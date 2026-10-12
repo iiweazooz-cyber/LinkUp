@@ -13,28 +13,38 @@ interface Props {
 
 /** The LinkUp signature element: each suggested attendee is shown as a conference name badge. */
 export function AttendeeBadge({ suggestion, onSend }: Props) {
-  const glass = useDesign() === "c";
+  const bold = useDesign() === "c";
   const { person, rank, similarityScore, shared } = suggestion;
   const pct = percent(similarityScore);
   const top = rank === 1;
 
   return (
     // The top match gets a blue-to-cyan ring; the other badges have a plain border.
-    <div className={top ? "rounded-[20px] bg-linear-to-br from-brand to-cyan p-[2px]" : "rounded-[18px]"}>
+    <div className={top ? "rounded-[20px] bg-linear-to-br from-[#5c86ff] to-cyan p-[2px]" : "rounded-[18px]"}>
       <article
         className={cn(
           "flex h-full flex-col overflow-hidden rounded-[18px] shadow-[0_14px_34px_-22px_rgba(43,89,240,0.45)]",
-          glass ? "bg-white/85 backdrop-blur-md" : "bg-surface",
-          !top && (glass ? "border border-white" : "border border-line"),
+          "bg-surface",
+          !top && "border border-line",
         )}
       >
         {/* Badge band: rank, lanyard slot, match ring */}
-        <div className="relative flex h-16 items-center justify-between bg-linear-to-r from-band-from to-band-to px-5">
-          <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-white/90" />
-          <span className="grid h-7 min-w-10 place-items-center rounded-full bg-linear-to-r from-brand to-azure px-2.5 font-display text-[15px] font-bold text-white">
+        <div
+          className={cn(
+            "relative flex h-16 items-center justify-between px-5",
+            bold ? "bg-linear-to-r from-[#3d6bff] to-[#13b5d8]" : "bg-linear-to-r from-band-from to-band-to",
+          )}
+        >
+          <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-white/85" />
+          <span
+            className={cn(
+              "grid h-7 min-w-10 place-items-center rounded-full px-2.5 font-display text-[15px] font-bold",
+              bold ? "bg-white text-[#1d3fb8]" : "bg-linear-to-r from-brand to-azure text-white",
+            )}
+          >
             #{rank}
           </span>
-          <MatchRing pct={pct} size={52} />
+          <MatchRing pct={pct} size={52} onColor={bold} />
         </div>
 
         <div className="flex-1 px-5 pb-5 pt-4">
@@ -54,7 +64,7 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
           </dl>
         </div>
 
-        <footer className={cn("flex h-[72px] items-center justify-between gap-3 border-t px-5", glass ? "border-white" : "border-line")}>
+        <footer className="flex h-[72px] items-center justify-between gap-3 border-t border-line px-5">
           <Footer suggestion={suggestion} onSend={onSend} />
         </footer>
       </article>
