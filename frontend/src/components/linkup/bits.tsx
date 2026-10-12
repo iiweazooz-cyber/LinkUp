@@ -9,7 +9,7 @@ export function Avatar({ firstName, lastName, size = 40 }: { firstName: string; 
   return (
     <span
       aria-hidden
-      className={cn("grid shrink-0 place-items-center rounded-full bg-brand-tint font-display font-bold text-brand-ink", text)}
+      className={cn("grid shrink-0 place-items-center rounded-full bg-avatar-bg font-display font-bold text-avatar-fg", text)}
       style={{ width: size, height: size }}
     >
       {initials(firstName, lastName)}
@@ -32,7 +32,7 @@ export function Chip({ children, tone, shared = false }: { children: ReactNode; 
     <span
       className={cn(
         "inline-flex h-7 items-center rounded-full px-2.5 text-[13px] font-semibold",
-        shared && tone ? tones[tone] : "bg-chip text-chip-fg",
+        shared && tone ? tones[tone] : "bg-transparent text-chip-fg ring-1 ring-inset ring-line-strong",
       )}
     >
       {children}
@@ -43,7 +43,7 @@ export function Chip({ children, tone, shared = false }: { children: ReactNode; 
 const statusStyle: Record<RequestStatus, { label: string; cls: string; Icon: typeof Check }> = {
   PENDING: { label: "Pending", cls: "bg-pending-bg text-pending-fg", Icon: Clock3 },
   ACCEPTED: { label: "Accepted", cls: "bg-accepted-bg text-accepted-fg", Icon: Check },
-  REJECTED: { label: "Rejected", cls: "bg-chip text-chip-fg", Icon: X },
+  REJECTED: { label: "Rejected", cls: "bg-pending-bg text-pending-fg", Icon: X },
 };
 
 /** Status words are the database values in sentence case. */

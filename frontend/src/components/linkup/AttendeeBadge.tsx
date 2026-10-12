@@ -16,31 +16,33 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
   const pct = percent(similarityScore);
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_2px_6px_rgba(0,0,0,0.12)] transition-shadow hover:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.45)]">
-      {/* Badge band: rank, lanyard slot, match score */}
-      <div className="relative flex h-12 items-center justify-between bg-band px-5">
-        <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-slot" />
-        <span className="grid h-7 min-w-10 place-items-center rounded-full bg-rank-bg px-2.5 font-display text-[15px] font-bold text-rank-fg">
-          #{rank}
-        </span>
-        <span className="text-[16px] font-bold tabular-nums text-band-fg">
-          {pct}% <span className="text-[13px] font-medium text-band-muted">match</span>
-        </span>
+    <article className="relative flex h-full flex-col rounded-2xl bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.08)] transition-shadow hover:shadow-[0_14px_30px_-14px_rgba(0,0,0,0.35)]">
+      {/* Lanyard hole */}
+      <span aria-hidden className="absolute left-1/2 top-2.5 h-1.5 w-10 -translate-x-1/2 rounded-full bg-canvas" />
+
+      {/* Rank and match score, then the match bar (fills from left to right) */}
+      <div className="px-5 pt-5">
+        <div className="flex items-center justify-between">
+          <span className="grid h-7 min-w-10 place-items-center rounded-full bg-brand px-2.5 font-display text-[15px] font-bold text-on-brand">
+            #{rank}
+          </span>
+          <span className="text-[16px] font-bold tabular-nums text-brand-ink">
+            {pct}% <span className="text-[13px] font-medium text-muted">match</span>
+          </span>
+        </div>
+        <div
+          className="mt-3 h-2 overflow-hidden rounded-full bg-track"
+          role="meter"
+          aria-label={`Match score ${pct} percent`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+        >
+          <div className="h-full rounded-full bg-meter" style={{ width: `${pct}%` }} />
+        </div>
       </div>
 
-      {/* Match bar: fills from left to right */}
-      <div
-        className="h-1.5 bg-track"
-        role="meter"
-        aria-label={`Match score ${pct} percent`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-      >
-        <div className="h-full rounded-r-full bg-meter" style={{ width: `${pct}%` }} />
-      </div>
-
-      <div className="flex-1 px-5 pb-5 pt-4">
+      <div className="flex-1 px-5 pb-5 pt-5">
         <div className="flex items-center gap-3">
           <Avatar firstName={person.firstName} lastName={person.lastName} size={48} />
           <h3 className="min-w-0 truncate font-display text-[20px] font-bold leading-[26px]">
