@@ -1,24 +1,36 @@
-/** LinkUp logo mark ("Linked letters"): the L and U of LinkUp overlap, and the part
- *  they share takes the darkest colour, which is what two people have in common.
- *  Colours come from the palette tokens in index.css. */
-export function LogoMark({ size = 32, onHero = false }: { size?: number; onHero?: boolean }) {
-  const l = onHero ? "#FFFFFF" : "var(--color-logo-l)";
-  const u = onHero ? "var(--color-logo-u-on-hero)" : "var(--color-logo-u)";
-  const shared = onHero ? "var(--color-logo-shared-on-hero)" : "var(--color-logo-shared)";
-  const id = onHero ? "lu-mask-hero" : "lu-mask";
-  const L = "M13 9 V45 H37";
-  const U = "M30 19 V35 A11 11 0 0 0 52 35 V19";
-  const stroke = { fill: "none", strokeWidth: 12, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+import { useId } from "react";
+
+/** LinkUp logo mark ("Perfect match"): three equal circles for skills, interests and
+ *  networking goals. Where all three overlap is the match, shown in white. */
+export function LogoMark({ size = 32 }: { size?: number }) {
+  const id = useId().replace(/:/g, "");
+  const r = 15;
+  const A = { cx: 32, cy: 24.5 }; // interests (violet)
+  const B = { cx: 23.34, cy: 39.5 }; // skills (sky)
+  const C = { cx: 40.66, cy: 39.5 }; // goals (pink)
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden focusable="false">
       <defs>
-        <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
-          <path d={L} stroke="#fff" {...stroke} />
-        </mask>
+        <clipPath id={`${id}a`}>
+          <circle {...A} r={r} />
+        </clipPath>
+        <clipPath id={`${id}b`}>
+          <circle {...B} r={r} />
+        </clipPath>
+        <clipPath id={`${id}c`}>
+          <circle {...C} r={r} />
+        </clipPath>
+        <clipPath id={`${id}ab`}>
+          <circle {...B} r={r} clipPath={`url(#${id}a)`} />
+        </clipPath>
       </defs>
-      <path d={L} stroke={l} {...stroke} />
-      <path d={U} stroke={u} {...stroke} />
-      <path d={U} stroke={shared} mask={`url(#${id})`} {...stroke} />
+      <circle {...A} r={r} fill="#7C5CFF" />
+      <circle {...B} r={r} fill="#2EC5FF" />
+      <circle {...C} r={r} fill="#FF5FA2" />
+      <circle {...B} r={r} fill="#5590FF" clipPath={`url(#${id}a)`} />
+      <circle {...C} r={r} fill="#A58CF5" clipPath={`url(#${id}b)`} />
+      <circle {...A} r={r} fill="#C35CD6" clipPath={`url(#${id}c)`} />
+      <circle {...C} r={r} fill="#FFFFFF" clipPath={`url(#${id}ab)`} />
     </svg>
   );
 }

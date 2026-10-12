@@ -1,52 +1,47 @@
 @import "tailwindcss";
 @import "@fontsource-variable/figtree";
-@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/outfit";
 
 /* LinkUp design tokens. Every colour in the app comes from this file.
    Change a value here and every page follows. */
 @theme {
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, sans-serif;
+  --font-display: "Outfit Variable", "Figtree Variable", ui-sans-serif, sans-serif;
 
   /* Neutrals */
-  --color-ink: #172033;
-  --color-body: #3b465a;
-  --color-muted: #657083;
-  --color-line: #dfe4ee;
-  --color-line-strong: #c9d1de;
+  --color-ink: #161a33;
+  --color-body: #3e4466;
+  --color-muted: #646a8a;
+  --color-line: #e8e7f3;
+  --color-line-strong: #d3d2e6;
   --color-surface: #ffffff;
-  --color-chip: #eef1f6;
+  --color-chip: #f2f1f9;
+  --color-canvas: #f7f7fd;
   --color-error: #b42318;
   --color-error-tint: #fef3f2;
 
-  /* Palette "Ocean": royal blue to cyan */
-  --color-canvas: #edf2ff;
-  --color-brand: #2b59f0;
-  --color-brand-dark: #1d3fb8;
-  --color-brand-tint: #e8eefe;
-  --color-hero-from: #2b59f0;
-  --color-hero-to: #1c9be6;
-  --color-band-from: #e8eefe;
-  --color-band-to: #ddf5fa;
-  --color-bar-from: #2b59f0;
-  --color-bar-to: #19c3e0;
-  --color-avatar-from: #2b59f0;
-  --color-avatar-to: #19b6dd;
-  --color-skill-bg: #e8eefe;
-  --color-skill-fg: #1d3fb8;
-  --color-interest-bg: #ddf5fa;
-  --color-interest-fg: #0b6d85;
-  --color-goal-bg: #efeafe;
-  --color-goal-fg: #5a3dc2;
-  --color-pending-bg: #ffefe3;
-  --color-pending-fg: #b4470e;
-  --color-accepted-bg: #e8eefe;
-  --color-accepted-fg: #1d3fb8;
-  --color-logo-l: #2b59f0;
-  --color-logo-u: #19b6dd;
-  --color-logo-shared: #1a2f8a;
-  --color-logo-u-on-hero: #a8ecf8;
-  --color-logo-shared-on-hero: #1a2f8a;
+  /* Brand: the three colours of the logo */
+  --color-sky: #2ec5ff;
+  --color-violet: #7c5cff;
+  --color-pink: #ff5fa2;
+  --color-brand: #6c4df2; /* buttons and links: white text on it passes contrast */
+  --color-brand-2: #8f4be6;
+  --color-brand-dark: #5536d6;
+  --color-brand-tint: #f0ecff;
+
+  /* Profile categories use the same three colours as the logo */
+  --color-skill-bg: #e0f5ff;
+  --color-skill-fg: #075f8a;
+  --color-interest-bg: #efeaff;
+  --color-interest-fg: #5235d4;
+  --color-goal-bg: #ffe8f2;
+  --color-goal-fg: #a81f5a;
+
+  /* Request status */
+  --color-pending-bg: #fff0e3;
+  --color-pending-fg: #a8410b;
+  --color-accepted-bg: #efeaff;
+  --color-accepted-fg: #5235d4;
 }
 
 @layer base {
@@ -70,6 +65,23 @@
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
+}
+
+/* Page header backgrounds. Three versions to choose from; the other two are deleted after the choice. */
+.hero-a {
+  background:
+    radial-gradient(640px 330px at 6% -10%, #b8e8ff 0%, transparent 70%),
+    radial-gradient(580px 300px at 55% 0%, #ddd1ff 0%, transparent 70%),
+    radial-gradient(640px 340px at 100% 10%, #ffcfe4 0%, transparent 70%),
+    var(--color-canvas);
+}
+.hero-b {
+  background:
+    radial-gradient(500px 260px at 85% -20%, rgb(255 255 255 / 0.45) 0%, transparent 70%),
+    linear-gradient(100deg, #93dcff 0%, #b8a7ff 52%, #ffb3d5 100%);
+}
+.hero-c {
+  background: var(--color-surface);
 }
 
 @media (prefers-reduced-motion: reduce) {

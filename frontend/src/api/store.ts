@@ -84,12 +84,29 @@ export type SuggestionAction =
   | { kind: "sent"; status: RequestStatus }
   | { kind: "received"; status: RequestStatus };
 
+/** What the two profiles have in common, per category (shown in colour on the badge). */
+export interface SharedItems {
+  skills: string[];
+  interests: string[];
+  networkingGoals: string[];
+  total: number;
+}
+
 export interface SuggestionView {
   suggestionId: number;
   rank: number;
   similarityScore: number;
   person: PersonView;
+  shared: SharedItems;
   action: SuggestionAction;
+}
+
+function sharedItems(me: PersonView, other: PersonView): SharedItems {
+  const both = (a: string[], b: string[]) => a.filter((x) => b.includes(x));
+  const skills = both(other.skills, me.skills);
+  const interests = both(other.interests, me.interests);
+  const networkingGoals = both(other.networkingGoals, me.networkingGoals);
+  return { skills, interests, networkingGoals, total: skills.length + interests.length + networkingGoals.length };
 }
 
 function requestBetween(senderId: number, recipientId: number, eventId: number) {
@@ -100,6 +117,7 @@ function requestBetween(senderId: number, recipientId: number, eventId: number) 
 }
 
 export function getSuggestions(attendeeId: number, eventId: number): SuggestionView[] {
+  const me = personView(attendeeId);
   return generateRankedSuggestions(attendeeId, eventId).map((m) => {
     const row = upsertSuggestion(attendeeId, m.suggestedAttendeeId, eventId, m.similarityScore);
     const sent = requestBetween(attendeeId, m.suggestedAttendeeId, eventId);
@@ -114,6 +132,7 @@ export function getSuggestions(attendeeId: number, eventId: number): SuggestionV
       rank: m.rank,
       similarityScore: row.similarityScore,
       person: personView(m.suggestedAttendeeId),
+      shared: sharedItems(me, personView(m.suggestedAttendeeId)),
       action,
     };
   });

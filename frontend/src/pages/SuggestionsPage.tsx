@@ -1,5 +1,5 @@
-import { CalendarDays, Clock3, MapPin, UsersRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { CalendarDays, Clock3, MapPin, UsersRound, type LucideIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { getEvent, getSuggestions, sendConnectionRequest, type SuggestionView } from "@/api/store";
@@ -54,27 +54,25 @@ export function SuggestionsPage() {
         title: "Connection suggestions",
         back: { to: "/", label: "Home" },
         meta: (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <span className="font-semibold text-white">{event.name}</span>
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays size={16} className="text-white/75" aria-hidden />
-              {formatDate(event.eventDate)}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex h-8 items-center rounded-full bg-white/80 px-3 text-[14px] font-semibold text-ink ring-1 ring-inset ring-line">
+              {event.name}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Clock3 size={16} className="text-white/75" aria-hidden />
+            <MetaPill icon={CalendarDays}>{formatDate(event.eventDate)}</MetaPill>
+            <MetaPill icon={Clock3}>
               {formatTime(event.startTime)} to {formatTime(event.endTime)}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin size={16} className="text-white/75" aria-hidden />
-              {event.location}
-            </span>
+            </MetaPill>
+            <MetaPill icon={MapPin}>{event.location}</MetaPill>
           </div>
         ),
         aside:
           !loading && items.length > 0 ? (
-            <p className="max-w-[300px]">
-              {items.length} attendees from this event, ranked by shared skills, interests and networking goals
-            </p>
+            <div className="max-w-[320px]">
+              <p>
+                {items.length} attendees from this event, ranked by shared skills, interests and networking goals.
+              </p>
+              <p className="mt-1 font-semibold text-ink">Coloured tags are the ones you share.</p>
+            </div>
           ) : undefined,
       }}
     >
@@ -128,11 +126,11 @@ function LoadingBadges() {
       <p className="mb-4 rounded-xl bg-surface px-4 py-3 text-[14px] text-muted">Finding attendees with shared skills, interests and networking goals</p>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="overflow-hidden rounded-2xl border border-line bg-surface">
-            <div className="h-11 animate-pulse bg-chip" />
+          <div key={i} className="overflow-hidden rounded-[22px] border border-line bg-surface">
+            <div className="h-1.5 bg-chip" />
             <div className="space-y-4 p-5">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 animate-pulse rounded-full bg-chip" />
+                <div className="h-12 w-12 animate-pulse rounded-full bg-chip" />
                 <div className="h-5 w-40 animate-pulse rounded bg-chip" />
               </div>
               {[0, 1, 2].map((r) => (
@@ -149,5 +147,14 @@ function LoadingBadges() {
         ))}
       </div>
     </div>
+  );
+}
+
+function MetaPill({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/80 px-3 text-[14px] text-body ring-1 ring-inset ring-line">
+      <Icon size={15} className="text-brand" aria-hidden />
+      {children}
+    </span>
   );
 }
