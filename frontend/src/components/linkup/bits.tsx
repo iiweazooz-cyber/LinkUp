@@ -9,7 +9,7 @@ export function Avatar({ firstName, lastName, size = 40 }: { firstName: string; 
   return (
     <span
       aria-hidden
-      className={cn("grid shrink-0 place-items-center rounded-full bg-brand-tint font-display font-bold text-brand-dark", text)}
+      className={cn("grid shrink-0 place-items-center rounded-full bg-deep font-display font-bold text-mint", text)}
       style={{ width: size, height: size }}
     >
       {initials(firstName, lastName)}
@@ -17,21 +17,26 @@ export function Avatar({ firstName, lastName, size = 40 }: { firstName: string; 
   );
 }
 
-export function Chip({ children, muted }: { children: ReactNode; muted?: boolean }) {
+/** Chip colours tell the three profile categories apart. */
+export type ChipTone = "skill" | "interest" | "goal" | "more";
+
+const tones: Record<ChipTone, string> = {
+  skill: "bg-brand-tint text-brand-dark",
+  interest: "bg-saffron-tint text-saffron-ink",
+  goal: "bg-goal-tint text-goal-ink",
+  more: "border border-line text-muted",
+};
+
+export function Chip({ children, tone }: { children: ReactNode; tone: ChipTone }) {
   return (
-    <span
-      className={cn(
-        "inline-flex h-[26px] items-center rounded-full px-2.5 text-[13px] font-medium",
-        muted ? "border border-line text-muted" : "bg-chip text-body",
-      )}
-    >
+    <span className={cn("inline-flex h-[26px] items-center rounded-full px-2.5 text-[13px] font-medium", tones[tone])}>
       {children}
     </span>
   );
 }
 
 const statusStyle: Record<RequestStatus, { label: string; cls: string; Icon: typeof Check }> = {
-  PENDING: { label: "Pending", cls: "bg-pending-tint text-pending", Icon: Clock3 },
+  PENDING: { label: "Pending", cls: "bg-saffron-tint text-saffron-ink", Icon: Clock3 },
   ACCEPTED: { label: "Accepted", cls: "bg-brand-tint text-brand-dark", Icon: Check },
   REJECTED: { label: "Rejected", cls: "bg-chip text-body", Icon: X },
 };
@@ -48,15 +53,17 @@ export function StatusPill({ status }: { status: RequestStatus }) {
 }
 
 /** Shows up to `max` chips and a "+N" chip for the rest. */
-export function ChipList({ items, max = 3 }: { items: string[]; max?: number }) {
+export function ChipList({ items, tone, max = 3 }: { items: string[]; tone: ChipTone; max?: number }) {
   const shown = items.slice(0, max);
   const rest = items.length - shown.length;
   return (
     <div className="flex flex-wrap gap-1.5">
       {shown.map((t) => (
-        <Chip key={t}>{t}</Chip>
+        <Chip key={t} tone={tone}>
+          {t}
+        </Chip>
       ))}
-      {rest > 0 && <Chip muted>+{rest}</Chip>}
+      {rest > 0 && <Chip tone="more">+{rest}</Chip>}
     </div>
   );
 }

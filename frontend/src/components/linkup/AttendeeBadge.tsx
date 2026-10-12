@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import type { SuggestionView } from "@/api/store";
 import { percent } from "@/lib/format";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { Avatar, ChipList, StatusPill } from "./bits";
+import { Avatar, ChipList, StatusPill, type ChipTone } from "./bits";
 
 interface Props {
   suggestion: SuggestionView;
@@ -20,20 +20,20 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
       {/* Badge band: rank, lanyard slot, match score */}
       <div className="relative flex h-11 items-center justify-between bg-brand-tint px-5">
         <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-9 -translate-x-1/2 rounded-full bg-brand-soft" />
-        <span className="font-display text-[15px] font-semibold text-ink">#{rank}</span>
+        <span className="font-display text-[15px] font-bold text-deep">#{rank}</span>
         <span className="text-[15px] font-bold tabular-nums text-brand-dark">
           {pct}% <span className="text-[13px] font-medium text-muted">match</span>
         </span>
       </div>
       <div
-        className="h-1 bg-brand-soft/50"
+        className="h-1 bg-saffron-tint"
         role="meter"
         aria-label={`Match score ${pct} percent`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
       >
-        <div className="h-full bg-brand" style={{ width: `${pct}%` }} />
+        <div className="h-full bg-saffron" style={{ width: `${pct}%` }} />
       </div>
 
       <div className="flex-1 px-5 pb-5 pt-4">
@@ -44,9 +44,9 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
           </h3>
         </div>
         <dl className="mt-4 space-y-2.5">
-          <Row label="Skills" items={person.skills} />
-          <Row label="Interests" items={person.interests} />
-          <Row label="Networking goals" items={person.networkingGoals} />
+          <Row label="Skills" items={person.skills} tone="skill" />
+          <Row label="Interests" items={person.interests} tone="interest" />
+          <Row label="Networking goals" items={person.networkingGoals} tone="goal" />
         </dl>
       </div>
 
@@ -57,12 +57,12 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
   );
 }
 
-function Row({ label, items }: { label: string; items: string[] }) {
+function Row({ label, items, tone }: { label: string; items: string[]; tone: ChipTone }) {
   return (
     <div>
       <dt className="mb-1 text-[13px] font-semibold text-muted">{label}</dt>
       <dd>
-        <ChipList items={items} />
+        <ChipList items={items} tone={tone} />
       </dd>
     </div>
   );

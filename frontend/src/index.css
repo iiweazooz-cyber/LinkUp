@@ -7,22 +7,35 @@
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, sans-serif;
 
+  /* Neutrals */
   --color-ink: #16212b;
   --color-body: #3d4a57;
   --color-muted: #64707d;
   --color-line: #dce2e5;
   --color-line-strong: #c8d1d6;
-  --color-canvas: #f3f6f6;
+  --color-canvas: #eef3f2;
   --color-surface: #ffffff;
   --color-chip: #eef2f3;
 
+  /* Deep teal: navigation bar and page header */
+  --color-deep: #0b3f3b;
+  --color-mint: #7fd3c6;
+
+  /* Teal: buttons, links, skills */
   --color-brand: #0f766e;
   --color-brand-dark: #0b5752;
   --color-brand-tint: #e2f1ef;
   --color-brand-soft: #bfdcd7;
 
-  --color-pending: #92400e;
-  --color-pending-tint: #fef3c7;
+  /* Saffron accent: match score, highlights, interests, pending */
+  --color-saffron: #f2b33d;
+  --color-saffron-tint: #fdf2da;
+  --color-saffron-ink: #7a5200;
+
+  /* Slate blue: networking goals */
+  --color-goal-tint: #e8eef6;
+  --color-goal-ink: #2f4a6b;
+
   --color-error: #b42318;
   --color-error-tint: #fef3f2;
 }

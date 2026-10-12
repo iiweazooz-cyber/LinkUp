@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, Clock3, MapPin, UsersRound } from "lucide-react";
+import { CalendarDays, Clock3, MapPin, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -48,37 +48,36 @@ export function SuggestionsPage() {
   if (!event) return null;
 
   return (
-    <AppShell role="ATTENDEE">
-      <Link to="/" className="inline-flex items-center gap-1 text-[14px] font-semibold text-muted hover:text-ink">
-        <ChevronLeft size={16} aria-hidden /> Home
-      </Link>
-
-      <div className="mb-7 mt-3 flex items-end justify-between gap-8">
-        <div>
-          <h1 className="font-display text-[30px] font-bold leading-[38px]">Connection suggestions</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px]">
-            <span className="font-semibold text-ink">{event.name}</span>
+    <AppShell
+      role="ATTENDEE"
+      header={{
+        title: "Connection suggestions",
+        back: { to: "/", label: "Home" },
+        meta: (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <span className="font-semibold text-white">{event.name}</span>
             <span className="inline-flex items-center gap-1.5">
-              <CalendarDays size={16} className="text-muted" aria-hidden />
+              <CalendarDays size={16} className="text-mint" aria-hidden />
               {formatDate(event.eventDate)}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Clock3 size={16} className="text-muted" aria-hidden />
+              <Clock3 size={16} className="text-mint" aria-hidden />
               {formatTime(event.startTime)} to {formatTime(event.endTime)}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <MapPin size={16} className="text-muted" aria-hidden />
+              <MapPin size={16} className="text-mint" aria-hidden />
               {event.location}
             </span>
           </div>
-        </div>
-        {!loading && items.length > 0 && (
-          <p className="max-w-[300px] text-right text-[13px] leading-5 text-muted">
-            {items.length} attendees from this event, ranked by shared skills, interests and networking goals
-          </p>
-        )}
-      </div>
-
+        ),
+        aside:
+          !loading && items.length > 0 ? (
+            <p className="max-w-[300px]">
+              {items.length} attendees from this event, ranked by shared skills, interests and networking goals
+            </p>
+          ) : undefined,
+      }}
+    >
       {loading ? (
         <LoadingBadges />
       ) : items.length === 0 ? (
@@ -126,7 +125,7 @@ export function SuggestionsPage() {
 function LoadingBadges() {
   return (
     <div>
-      <p className="mb-4 text-[14px] text-muted">Finding attendees with shared skills, interests and networking goals</p>
+      <p className="mb-4 rounded-xl bg-surface px-4 py-3 text-[14px] text-muted">Finding attendees with shared skills, interests and networking goals</p>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
         {[0, 1, 2].map((i) => (
           <div key={i} className="overflow-hidden rounded-2xl border border-line bg-surface">
