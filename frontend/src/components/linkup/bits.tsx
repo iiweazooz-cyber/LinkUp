@@ -32,7 +32,7 @@ export function Chip({ children, tone, shared = false }: { children: ReactNode; 
     <span
       className={cn(
         "inline-flex h-7 items-center rounded-full px-2.5 text-[13px] font-semibold",
-        shared && tone ? tones[tone] : "bg-transparent text-chip-fg ring-1 ring-inset ring-line-strong",
+        shared && tone ? tones[tone] : "bg-chip text-chip-fg",
       )}
     >
       {children}

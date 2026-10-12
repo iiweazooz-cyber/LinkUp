@@ -55,7 +55,7 @@ export function SuggestionsPage() {
         back: { to: "/", label: "Home" },
         meta: (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-8 items-center rounded-full bg-white/[0.14] px-3 text-[14px] font-semibold text-white ring-1 ring-inset ring-white/25">
+            <span className="inline-flex h-8 items-center rounded-full bg-pill-bg px-3 text-[14px] font-bold text-page-ink ring-1 ring-inset ring-pill-line">
               {event.name}
             </span>
             <MetaPill icon={CalendarDays}>{formatDate(event.eventDate)}</MetaPill>
@@ -122,7 +122,7 @@ function LoadingBadges() {
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
         {[0, 1, 2].map((i) => (
           <div key={i} className="overflow-hidden rounded-2xl border border-line bg-surface">
-            <div className="mx-5 mt-5 h-7 w-16 animate-pulse rounded-full bg-chip" />
+            <div className="h-12 animate-pulse bg-band" />
             <div className="space-y-4 p-5">
               <div className="flex items-center gap-3">
                 <div className="h-12 w-12 animate-pulse rounded-full bg-chip" />
@@ -147,8 +147,8 @@ function LoadingBadges() {
 
 function MetaPill({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
-    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.07] px-3 text-[14px] text-white/90 ring-1 ring-inset ring-white/15">
-      <Icon size={15} className="text-nav-accent" aria-hidden />
+    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-pill-bg px-3 text-[14px] text-page-ink ring-1 ring-inset ring-pill-line">
+      <Icon size={15} className="text-page-muted" aria-hidden />
       {children}
     </span>
   );
