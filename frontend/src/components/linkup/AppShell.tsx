@@ -1,5 +1,5 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { ChevronDown, Link2, LogOut } from "lucide-react";
+import { ChevronDown, LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { users, CURRENT_ATTENDEE_ID, CURRENT_ORGANIZER_ID } from "@/mocks/data";
@@ -7,13 +7,12 @@ import { pendingIncomingCount } from "@/api/store";
 import type { Role } from "@/types";
 import { cn } from "@/lib/format";
 import { Avatar } from "./bits";
+import { LogoMark } from "./LogoMark";
 
 export function Logo() {
   return (
     <span className="flex items-center gap-2">
-      <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-brand text-white">
-        <Link2 size={18} strokeWidth={2.5} aria-hidden />
-      </span>
+      <LogoMark size={32} />
       <span className="font-display text-[21px] font-bold tracking-tight text-ink">LinkUp</span>
     </span>
   );
