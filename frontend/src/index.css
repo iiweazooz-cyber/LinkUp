@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/bricolage-grotesque";
+
+/* LinkUp design tokens (docs/ui-spec.md, Section H of the plan). Use only these. */
+@theme {
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, sans-serif;
+
+  --color-ink: #16212b;
+  --color-body: #3d4a57;
+  --color-muted: #64707d;
+  --color-line: #dce2e5;
+  --color-line-strong: #c8d1d6;
+  --color-canvas: #f3f6f6;
+  --color-surface: #ffffff;
+  --color-chip: #eef2f3;
+
+  --color-brand: #0f766e;
+  --color-brand-dark: #0b5752;
+  --color-brand-tint: #e2f1ef;
+  --color-brand-soft: #bfdcd7;
+
+  --color-pending: #92400e;
+  --color-pending-tint: #fef3c7;
+  --color-error: #b42318;
+  --color-error-tint: #fef3f2;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 24px;
+  }
+  h1,
+  h2,
+  h3 {
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
