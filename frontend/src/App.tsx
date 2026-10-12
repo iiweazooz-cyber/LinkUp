@@ -31,8 +31,8 @@ export default function App() {
         toastOptions={{
           style: {
             background: "#ffffff",
-            border: "1px solid #e8e7f3",
-            color: "#161a33",
+            border: "1px solid #dfe4ee",
+            color: "#172033",
             fontFamily: '"Figtree Variable", sans-serif',
             borderRadius: 12,
           },

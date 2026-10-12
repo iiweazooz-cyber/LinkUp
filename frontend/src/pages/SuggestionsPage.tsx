@@ -67,11 +67,11 @@ export function SuggestionsPage() {
         ),
         aside:
           !loading && items.length > 0 ? (
-            <div className="max-w-[320px]">
+            <div>
               <p>
                 {items.length} attendees from this event, ranked by shared skills, interests and networking goals.
               </p>
-              <p className="mt-1 font-semibold text-ink">Coloured tags are the ones you share.</p>
+<p className="mt-1 font-semibold text-ink">Coloured tags are the ones you share.</p>
             </div>
           ) : undefined,
       }}
@@ -126,8 +126,8 @@ function LoadingBadges() {
       <p className="mb-4 rounded-xl bg-surface px-4 py-3 text-[14px] text-muted">Finding attendees with shared skills, interests and networking goals</p>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="overflow-hidden rounded-[22px] border border-line bg-surface">
-            <div className="h-1.5 bg-chip" />
+          <div key={i} className="overflow-hidden rounded-[18px] border border-line bg-surface">
+            <div className="h-16 animate-pulse bg-chip" />
             <div className="space-y-4 p-5">
               <div className="flex items-center gap-3">
                 <div className="h-12 w-12 animate-pulse rounded-full bg-chip" />
