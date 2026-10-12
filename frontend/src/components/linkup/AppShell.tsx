@@ -11,7 +11,7 @@ import { useDesign } from "@/lib/design";
 /** The LinkUp logo (L and U mark with the name), in the colours of the page theme. */
 export function Logo() {
   const design = useDesign();
-  return <img src={`./logo-${design}.svg`} alt="LinkUp" className="h-[36px] w-auto" />;
+  return <img src={`./logo-${design[0]}.svg`} alt="LinkUp" className="h-[36px] w-auto" />;
 }
 
 interface NavItem {

@@ -17,13 +17,22 @@ export function Avatar({ firstName, lastName, size = 40 }: { firstName: string; 
   );
 }
 
-/** A tag. Tags you share with the person are in the theme colour; the others are grey. */
-export function Chip({ children, shared = false }: { children: ReactNode; shared?: boolean }) {
+/** Each profile category has its own colour: skills orange, interests green, goals purple. */
+export type ChipTone = "skill" | "interest" | "goal";
+
+const tones: Record<ChipTone, string> = {
+  skill: "bg-skill-bg text-skill-fg",
+  interest: "bg-interest-bg text-interest-fg",
+  goal: "bg-goal-bg text-goal-fg",
+};
+
+/** A tag. Tags you share with the person are in their category colour; the others are plain. */
+export function Chip({ children, tone, shared = false }: { children: ReactNode; tone?: ChipTone; shared?: boolean }) {
   return (
     <span
       className={cn(
         "inline-flex h-7 items-center rounded-full px-2.5 text-[13px] font-semibold",
-        shared ? "bg-brand-tint text-brand-ink" : "bg-chip text-muted",
+        shared && tone ? tones[tone] : "bg-chip text-chip-fg",
       )}
     >
       {children}
@@ -33,30 +42,30 @@ export function Chip({ children, shared = false }: { children: ReactNode; shared
 
 const statusStyle: Record<RequestStatus, { label: string; cls: string; Icon: typeof Check }> = {
   PENDING: { label: "Pending", cls: "bg-pending-bg text-pending-fg", Icon: Clock3 },
-  ACCEPTED: { label: "Accepted", cls: "bg-brand-tint text-brand-ink", Icon: Check },
-  REJECTED: { label: "Rejected", cls: "bg-chip text-muted", Icon: X },
+  ACCEPTED: { label: "Accepted", cls: "bg-accepted-bg text-accepted-fg", Icon: Check },
+  REJECTED: { label: "Rejected", cls: "bg-chip text-chip-fg", Icon: X },
 };
 
 /** Status words are the database values in sentence case. */
 export function StatusPill({ status }: { status: RequestStatus }) {
   const s = statusStyle[status];
   return (
-    <span className={cn("inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold", s.cls)}>
-      <s.Icon size={14} strokeWidth={2.5} aria-hidden />
+    <span className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold", s.cls)}>
+      <s.Icon size={15} strokeWidth={2.75} aria-hidden />
       {s.label}
     </span>
   );
 }
 
 /** Shared items come first, in colour. Shows up to `max`, then "+N". */
-export function ChipList({ items, shared, max = 3 }: { items: string[]; shared: string[]; max?: number }) {
+export function ChipList({ items, shared, tone, max = 3 }: { items: string[]; shared: string[]; tone: ChipTone; max?: number }) {
   const ordered = [...items].sort((a, b) => Number(shared.includes(b)) - Number(shared.includes(a)));
   const shown = ordered.slice(0, max);
   const rest = ordered.length - shown.length;
   return (
     <div className="flex flex-wrap gap-1.5">
       {shown.map((t) => (
-        <Chip key={t} shared={shared.includes(t)}>
+        <Chip key={t} tone={tone} shared={shared.includes(t)}>
           {t}
         </Chip>
       ))}

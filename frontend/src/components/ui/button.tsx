@@ -1,14 +1,15 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/format";
 
-type Variant = "primary" | "outline" | "secondary" | "ghost";
+type Variant = "primary" | "soft" | "secondary" | "outline" | "ghost";
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-dark disabled:bg-line-strong",
-  outline: "bg-surface text-brand border-[1.5px] border-brand hover:bg-brand-tint disabled:border-line-strong disabled:text-muted",
-  secondary: "bg-surface text-ink border border-line-strong hover:bg-canvas disabled:text-muted",
-  ghost: "bg-transparent text-brand hover:bg-brand-tint disabled:text-muted",
+  primary: "bg-brand text-on-brand hover:bg-brand-hover disabled:opacity-50",
+  soft: "bg-brand-tint text-brand-ink hover:brightness-110 disabled:opacity-50",
+  secondary: "bg-chip text-ink hover:brightness-110 disabled:opacity-50",
+  outline: "bg-transparent text-brand-ink border-[1.5px] border-brand hover:bg-brand-tint disabled:opacity-50",
+  ghost: "bg-transparent text-brand-ink hover:bg-brand-tint disabled:opacity-50",
 };
 
 const sizes: Record<Size, string> = {
@@ -19,7 +20,7 @@ const sizes: Record<Size, string> = {
 
 export function buttonClasses(variant: Variant = "primary", size: Size = "md", className?: string) {
   return cn(
-    "inline-flex select-none items-center justify-center whitespace-nowrap rounded-xl font-semibold transition-colors",
+    "inline-flex select-none items-center justify-center whitespace-nowrap rounded-xl font-bold transition-colors",
     "disabled:cursor-not-allowed",
     variants[variant],
     sizes[size],

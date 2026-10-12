@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import type { SuggestionView } from "@/api/store";
 import { percent } from "@/lib/format";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { Avatar, ChipList, StatusPill } from "./bits";
+import { Avatar, ChipList, StatusPill, type ChipTone } from "./bits";
 
 interface Props {
   suggestion: SuggestionView;
@@ -18,26 +18,26 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_2px_6px_rgba(0,0,0,0.12)] transition-shadow hover:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.45)]">
       {/* Badge band: rank, lanyard slot, match score */}
-      <div className="relative flex h-12 items-center justify-between bg-brand-tint px-5">
-        <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-surface" />
-        <span className="grid h-7 min-w-10 place-items-center rounded-full bg-brand px-2.5 font-display text-[15px] font-bold text-white">
+      <div className="relative flex h-12 items-center justify-between bg-band px-5">
+        <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-slot" />
+        <span className="grid h-7 min-w-10 place-items-center rounded-full bg-rank-bg px-2.5 font-display text-[15px] font-bold text-rank-fg">
           #{rank}
         </span>
-        <span className="text-[16px] font-bold tabular-nums text-brand-ink">
-          {pct}% <span className="text-[13px] font-medium text-muted">match</span>
+        <span className="text-[16px] font-bold tabular-nums text-band-fg">
+          {pct}% <span className="text-[13px] font-medium text-band-muted">match</span>
         </span>
       </div>
 
       {/* Match bar: fills from left to right */}
       <div
-        className="h-1.5 bg-chip"
+        className="h-1.5 bg-track"
         role="meter"
         aria-label={`Match score ${pct} percent`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
       >
-        <div className="h-full rounded-r-full bg-brand" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-r-full bg-meter" style={{ width: `${pct}%` }} />
       </div>
 
       <div className="flex-1 px-5 pb-5 pt-4">
@@ -48,9 +48,9 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
           </h3>
         </div>
         <dl className="mt-4 space-y-3">
-          <Row label="Skills" items={person.skills} shared={shared.skills} />
-          <Row label="Interests" items={person.interests} shared={shared.interests} />
-          <Row label="Networking goals" items={person.networkingGoals} shared={shared.networkingGoals} />
+          <Row label="Skills" items={person.skills} shared={shared.skills} tone="skill" />
+          <Row label="Interests" items={person.interests} shared={shared.interests} tone="interest" />
+          <Row label="Networking goals" items={person.networkingGoals} shared={shared.networkingGoals} tone="goal" />
         </dl>
       </div>
 
@@ -61,12 +61,12 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
   );
 }
 
-function Row({ label, items, shared }: { label: string; items: string[]; shared: string[] }) {
+function Row({ label, items, shared, tone }: { label: string; items: string[]; shared: string[]; tone: ChipTone }) {
   return (
     <div>
       <dt className="mb-1.5 text-[13px] font-semibold text-muted">{label}</dt>
       <dd>
-        <ChipList items={items} shared={shared} />
+        <ChipList items={items} shared={shared} tone={tone} />
       </dd>
     </div>
   );
@@ -77,7 +77,7 @@ function Footer({ suggestion, onSend }: Props) {
 
   if (action.kind === "none") {
     return (
-      <Button variant="outline" className="w-full" onClick={() => onSend(suggestion)}>
+      <Button className="w-full" onClick={() => onSend(suggestion)}>
         <UserPlus size={18} aria-hidden />
         Send request
       </Button>
@@ -90,7 +90,7 @@ function Footer({ suggestion, onSend }: Props) {
         <span className="text-[14px] text-body">
           <span className="font-semibold text-ink">{person.firstName}</span> sent you a request
         </span>
-        <Link to="/requests" className={buttonClasses("secondary", "sm")}>
+        <Link to="/requests" className={buttonClasses("primary", "sm")}>
           Respond
         </Link>
       </>
@@ -109,10 +109,7 @@ function Footer({ suggestion, onSend }: Props) {
       <StatusPill status={action.status} />
       {note && <span className="text-[13px] text-muted">{note}</span>}
       {action.status === "ACCEPTED" && (
-        <Link
-          to={action.kind === "sent" ? "/summary" : "/requests"}
-          className="text-[14px] font-semibold text-brand hover:text-brand-dark"
-        >
+        <Link to={action.kind === "sent" ? "/summary" : "/requests"} className={buttonClasses("soft", "sm")}>
           View contact
         </Link>
       )}
