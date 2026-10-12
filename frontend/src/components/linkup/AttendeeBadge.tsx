@@ -16,24 +16,24 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
   const pct = percent(similarityScore);
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-shadow hover:shadow-[0_16px_40px_-16px_rgba(23,32,51,0.28)]">
       {/* Badge band: rank, lanyard slot, match score */}
-      <div className="relative flex h-11 items-center justify-between bg-brand-tint px-5">
-        <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-9 -translate-x-1/2 rounded-full bg-brand-soft" />
-        <span className="font-display text-[15px] font-bold text-deep">#{rank}</span>
+      <div className="relative flex h-11 items-center justify-between bg-linear-to-r from-band-from to-band-to px-5">
+        <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-9 -translate-x-1/2 rounded-full bg-white/90" />
+        <span className="font-display text-[15px] font-bold text-brand-dark">#{rank}</span>
         <span className="text-[15px] font-bold tabular-nums text-brand-dark">
           {pct}% <span className="text-[13px] font-medium text-muted">match</span>
         </span>
       </div>
       <div
-        className="h-1 bg-saffron-tint"
+        className="h-1 bg-chip"
         role="meter"
         aria-label={`Match score ${pct} percent`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
       >
-        <div className="h-full bg-saffron" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-r-full bg-linear-to-r from-bar-from to-bar-to" style={{ width: `${pct}%` }} />
       </div>
 
       <div className="flex-1 px-5 pb-5 pt-4">

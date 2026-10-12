@@ -57,15 +57,15 @@ export function SuggestionsPage() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <span className="font-semibold text-white">{event.name}</span>
             <span className="inline-flex items-center gap-1.5">
-              <CalendarDays size={16} className="text-mint" aria-hidden />
+              <CalendarDays size={16} className="text-white/75" aria-hidden />
               {formatDate(event.eventDate)}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Clock3 size={16} className="text-mint" aria-hidden />
+              <Clock3 size={16} className="text-white/75" aria-hidden />
               {formatTime(event.startTime)} to {formatTime(event.endTime)}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <MapPin size={16} className="text-mint" aria-hidden />
+              <MapPin size={16} className="text-white/75" aria-hidden />
               {event.location}
             </span>
           </div>

@@ -9,7 +9,7 @@ export function Avatar({ firstName, lastName, size = 40 }: { firstName: string; 
   return (
     <span
       aria-hidden
-      className={cn("grid shrink-0 place-items-center rounded-full bg-deep font-display font-bold text-mint", text)}
+      className={cn("grid shrink-0 place-items-center rounded-full bg-linear-to-br from-avatar-from to-avatar-to font-display font-bold text-white", text)}
       style={{ width: size, height: size }}
     >
       {initials(firstName, lastName)}
@@ -21,9 +21,9 @@ export function Avatar({ firstName, lastName, size = 40 }: { firstName: string; 
 export type ChipTone = "skill" | "interest" | "goal" | "more";
 
 const tones: Record<ChipTone, string> = {
-  skill: "bg-brand-tint text-brand-dark",
-  interest: "bg-saffron-tint text-saffron-ink",
-  goal: "bg-goal-tint text-goal-ink",
+  skill: "bg-skill-bg text-skill-fg",
+  interest: "bg-interest-bg text-interest-fg",
+  goal: "bg-goal-bg text-goal-fg",
   more: "border border-line text-muted",
 };
 
@@ -36,8 +36,8 @@ export function Chip({ children, tone }: { children: ReactNode; tone: ChipTone }
 }
 
 const statusStyle: Record<RequestStatus, { label: string; cls: string; Icon: typeof Check }> = {
-  PENDING: { label: "Pending", cls: "bg-saffron-tint text-saffron-ink", Icon: Clock3 },
-  ACCEPTED: { label: "Accepted", cls: "bg-brand-tint text-brand-dark", Icon: Check },
+  PENDING: { label: "Pending", cls: "bg-pending-bg text-pending-fg", Icon: Clock3 },
+  ACCEPTED: { label: "Accepted", cls: "bg-accepted-bg text-accepted-fg", Icon: Check },
   REJECTED: { label: "Rejected", cls: "bg-chip text-body", Icon: X },
 };
 
