@@ -34,6 +34,29 @@ export interface PageHeader {
   aside?: ReactNode;
 }
 
+/** Decoration for the blue header: a soft dot grid and two large faint circles. */
+function HeroPattern() {
+  return (
+    <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full">
+      <defs>
+        <pattern id="hero-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1.4" fill="white" fillOpacity="0.16" />
+        </pattern>
+        <linearGradient id="hero-fade" x1="0" x2="1">
+          <stop offset="0.35" stopColor="white" stopOpacity="0" />
+          <stop offset="1" stopColor="white" stopOpacity="1" />
+        </linearGradient>
+        <mask id="hero-mask">
+          <rect width="100%" height="100%" fill="url(#hero-fade)" />
+        </mask>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#hero-dots)" mask="url(#hero-mask)" />
+      <circle cx="88%" cy="-10%" r="220" fill="white" fillOpacity="0.07" />
+      <circle cx="98%" cy="85%" r="150" fill="white" fillOpacity="0.06" />
+    </svg>
+  );
+}
+
 export function AppShell({ role, header, children }: { role: Role; header?: PageHeader; children: ReactNode }) {
   const userId = role === "ATTENDEE" ? CURRENT_ATTENDEE_ID : CURRENT_ORGANIZER_ID;
   const user = users.find((u) => u.userId === userId)!;
@@ -55,9 +78,10 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
 
   return (
     <div className="min-h-screen">
-      <div className="bg-linear-to-r from-hero-from to-hero-to">
+      <div className="relative overflow-hidden bg-linear-to-r from-hero-from to-hero-to">
+        <HeroPattern />
         {/* Navigation bar */}
-        <header className="border-b border-white/15">
+        <header className="relative border-b border-white/15">
           <div className="mx-auto flex h-16 max-w-[1184px] items-center px-8">
             <Logo onHero />
             <nav aria-label="Main" className="ml-10 flex h-full items-stretch gap-1">
@@ -117,7 +141,7 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
 
         {/* Page heading inside the band */}
         {header && (
-          <div className="mx-auto flex max-w-[1184px] items-end justify-between gap-8 px-8 pb-20 pt-7">
+          <div className="relative mx-auto flex max-w-[1184px] items-end justify-between gap-8 px-8 pb-20 pt-7">
             <div>
               {header.back && (
                 <Link

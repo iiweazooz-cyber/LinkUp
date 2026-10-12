@@ -3,12 +3,12 @@
 @import "@fontsource-variable/bricolage-grotesque";
 
 /* LinkUp design tokens. Every colour in the app comes from this file.
-   Each palette is one block of values; the pages never change, only these names. */
+   Change a value here and every page follows. */
 @theme {
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, sans-serif;
 
-  /* Neutrals (shared by every palette) */
+  /* Neutrals */
   --color-ink: #172033;
   --color-body: #3b465a;
   --color-muted: #657083;
@@ -19,8 +19,8 @@
   --color-error: #b42318;
   --color-error-tint: #fef3f2;
 
-  /* Palette "Ocean" (default): royal blue to cyan */
-  --color-canvas: #f3f6fc;
+  /* Palette "Ocean": royal blue to cyan */
+  --color-canvas: #edf2ff;
   --color-brand: #2b59f0;
   --color-brand-dark: #1d3fb8;
   --color-brand-tint: #e8eefe;
@@ -47,59 +47,6 @@
   --color-logo-shared: #1a2f8a;
   --color-logo-u-on-hero: #a8ecf8;
   --color-logo-shared-on-hero: #1a2f8a;
-}
-
-/* Palette "Ocean and coral": blue base with a coral accent */
-[data-theme="ocean-coral"] {
-  --color-canvas: #f4f6fb;
-  --color-hero-from: #2b59f0;
-  --color-hero-to: #4a7cf7;
-  --color-band-from: #e8eefe;
-  --color-band-to: #ffece7;
-  --color-bar-from: #ff7a59;
-  --color-bar-to: #f2477e;
-  --color-avatar-from: #ff7a59;
-  --color-avatar-to: #f2477e;
-  --color-interest-bg: #ffece7;
-  --color-interest-fg: #b33a1b;
-  --color-goal-bg: #efeafe;
-  --color-goal-fg: #5a3dc2;
-  --color-logo-l: #2b59f0;
-  --color-logo-u: #ff7a59;
-  --color-logo-shared: #1a2f8a;
-  --color-logo-u-on-hero: #ffb39f;
-  --color-logo-shared-on-hero: #1a2f8a;
-}
-
-/* Palette "Coral sunset": rose to warm orange */
-[data-theme="coral"] {
-  --color-canvas: #f7f5f8;
-  --color-brand: #d63a5a;
-  --color-brand-dark: #a82843;
-  --color-brand-tint: #ffe9ee;
-  --color-hero-from: #d63a5a;
-  --color-hero-to: #ec6a4c;
-  --color-band-from: #ffe9ee;
-  --color-band-to: #fff0e6;
-  --color-bar-from: #d63a5a;
-  --color-bar-to: #f59a62;
-  --color-avatar-from: #d63a5a;
-  --color-avatar-to: #f08a52;
-  --color-skill-bg: #ffe9ee;
-  --color-skill-fg: #a82843;
-  --color-interest-bg: #fff0e6;
-  --color-interest-fg: #9a3d12;
-  --color-goal-bg: #e9eef8;
-  --color-goal-fg: #2b3f73;
-  --color-pending-bg: #fff0e6;
-  --color-pending-fg: #9a3d12;
-  --color-accepted-bg: #e9eef8;
-  --color-accepted-fg: #2b3f73;
-  --color-logo-l: #d63a5a;
-  --color-logo-u: #f5874f;
-  --color-logo-shared: #8e2340;
-  --color-logo-u-on-hero: #ffd2bd;
-  --color-logo-shared-on-hero: #8e2340;
 }
 
 @layer base {
