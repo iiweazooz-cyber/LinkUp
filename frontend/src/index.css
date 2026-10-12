@@ -8,29 +8,29 @@
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, sans-serif;
 
-  /* Neutrals */
-  --color-ink: #172033;
-  --color-body: #3b465a;
-  --color-muted: #5f6b80;
-  --color-line: #dfe4ee;
-  --color-line-strong: #c9d1de;
+  /* Neutrals: plain greys, so the logo's blue and cyan are the only colour */
+  --color-ink: #1b1f24;
+  --color-body: #3d434b;
+  --color-muted: #5f6873;
+  --color-line: #e2e5e9;
+  --color-line-strong: #cdd2d8;
   --color-surface: #ffffff;
-  --color-chip: #eef1f6;
-  --color-canvas: #eef4ff;
+  --color-chip: #f0f2f4;
+  --color-canvas: #f2f3f5;
   --color-error: #b42318;
   --color-error-tint: #fef3f2;
 
-  /* Logo colours: blue L, cyan U, navy where they overlap */
+  /* Logo colours: blue L, cyan U */
   --color-brand: #2b59f0;
   --color-brand-dark: #1d3fb8;
-  --color-brand-tint: #e8eefe;
+  --color-brand-tint: #eef2fe;
   --color-azure: #1c9be6;
   --color-cyan: #19c3e0;
   --color-navy: #1a2f8a;
 
   /* Badge band */
-  --color-band-from: #e3ebff;
-  --color-band-to: #d8f4fa;
+  --color-band-from: #eef2fe;
+  --color-band-to: #e8f7fb;
 
   /* Profile categories */
   --color-skill-bg: #e8eefe;
@@ -70,63 +70,53 @@
   }
 }
 
-/* Three looks to choose from (?design=a, b or c). The header is dark in all three.
+/* Three colour options (?design=a, b or c). Solid colours only: no glows, dots or waves.
    After the choice, the other two are deleted. */
 
-/* Dark colours for A and C: same names, so every component follows without changes. */
-html[data-design="a"],
+/* A: Charcoal menu bar, white page heading, light grey page. */
+.nav-a {
+  background: #1f2329;
+}
+.head-a {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* B: White menu bar, page heading on the light grey page. */
+.nav-b {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* C: Graphite. Dark greys (not navy); the menu bar is the darkest part. */
 html[data-design="c"] {
-  --color-ink: #eef3ff;
-  --color-body: #c3cde3;
-  --color-muted: #93a0bf;
-  --color-line: #253259;
-  --color-line-strong: #34436f;
-  --color-surface: #131d3c;
-  --color-chip: #1c2950;
-  --color-canvas: #0b1330;
-  --color-brand: #5c86ff;
-  --color-brand-dark: #8fabff;
-  --color-brand-tint: #1b2a5c;
-  --color-band-from: #1a2a62;
-  --color-band-to: #12395a;
-  --color-skill-bg: #1d3170;
-  --color-skill-fg: #b4c7ff;
-  --color-interest-bg: #0f4252;
-  --color-interest-fg: #86e6f6;
-  --color-goal-bg: #2b2566;
-  --color-goal-fg: #c9bcff;
-  --color-pending-bg: #4a2a14;
-  --color-pending-fg: #ffb47d;
-  --color-accepted-bg: #1d3170;
-  --color-accepted-fg: #b4c7ff;
+  --color-ink: #e8eaed;
+  --color-body: #c3c8cf;
+  --color-muted: #8f96a0;
+  --color-line: #343a43;
+  --color-line-strong: #454c57;
+  --color-surface: #23272e;
+  --color-chip: #2d323a;
+  --color-canvas: #1a1d22;
+  --color-brand: #5b82ff;
+  --color-brand-dark: #a3b8ff;
+  --color-brand-tint: #2a3452;
+  --color-band-from: #29304a;
+  --color-band-to: #23343d;
+  --color-skill-bg: #243159;
+  --color-skill-fg: #b9c9ff;
+  --color-interest-bg: #15383f;
+  --color-interest-fg: #8fe3f2;
+  --color-goal-bg: #2d2851;
+  --color-goal-fg: #cbbfff;
+  --color-pending-bg: #3e2a17;
+  --color-pending-fg: #f2b07e;
+  --color-accepted-bg: #243159;
+  --color-accepted-fg: #b9c9ff;
   color-scheme: dark;
 }
-
-/* A: Midnight. Everything dark navy, with a soft blue and cyan glow at the top. */
-.hero-a {
-  background:
-    radial-gradient(720px 380px at 0% -25%, rgb(43 89 240 / 0.45) 0%, transparent 70%),
-    radial-gradient(620px 360px at 100% -20%, rgb(25 195 224 / 0.28) 0%, transparent 70%);
-}
-
-/* B: Navy top. A deep navy header, then a light page with white cards. */
-.hero-b {
-  background:
-    radial-gradient(620px 340px at 100% 0%, rgb(25 195 224 / 0.28) 0%, transparent 70%),
-    linear-gradient(110deg, #0f1a48 0%, #14296b 55%, #123c74 100%);
-}
-
-/* C: Night glow. Dark like A, with a stronger glow and bright blue-to-cyan card bands. */
-.hero-c {
-  background:
-    radial-gradient(820px 440px at 8% -25%, rgb(43 89 240 / 0.7) 0%, transparent 70%),
-    radial-gradient(720px 420px at 96% -10%, rgb(25 195 224 / 0.5) 0%, transparent 70%);
-}
-.page-c {
-  background:
-    radial-gradient(900px 600px at 50% 120%, rgb(43 89 240 / 0.18) 0%, transparent 70%),
-    var(--color-canvas);
-  background-attachment: fixed;
+.nav-c {
+  background: #0b0c0f;
 }
 
 @media (prefers-reduced-motion: reduce) {

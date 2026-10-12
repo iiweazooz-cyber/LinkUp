@@ -55,7 +55,7 @@ export function SuggestionsPage() {
         back: { to: "/", label: "Home" },
         meta: (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-8 items-center rounded-full bg-white/[0.12] px-3 text-[14px] font-semibold text-white ring-1 ring-inset ring-white/20">
+            <span className="inline-flex h-8 items-center rounded-full bg-surface px-3 text-[14px] font-semibold text-ink ring-1 ring-inset ring-line">
               {event.name}
             </span>
             <MetaPill icon={CalendarDays}>{formatDate(event.eventDate)}</MetaPill>
@@ -65,15 +65,10 @@ export function SuggestionsPage() {
             <MetaPill icon={MapPin}>{event.location}</MetaPill>
           </div>
         ),
-        aside:
-          !loading && items.length > 0 ? (
-            <div>
-              <p>
-                {items.length} attendees from this event, ranked by shared skills, interests and networking goals.
-              </p>
-<p className="mt-1 font-semibold text-white">Coloured tags are the ones you share.</p>
-            </div>
-          ) : undefined,
+        note:
+          !loading && items.length > 0
+            ? `${items.length} attendees from this event, ranked by shared skills, interests and networking goals. Coloured tags are the ones you share.`
+            : undefined,
       }}
     >
       {loading ? (
@@ -126,8 +121,8 @@ function LoadingBadges() {
       <p className="mb-4 rounded-xl bg-surface px-4 py-3 text-[14px] text-muted">Finding attendees with shared skills, interests and networking goals</p>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="overflow-hidden rounded-[18px] border border-line bg-surface">
-            <div className="h-16 animate-pulse bg-chip" />
+          <div key={i} className="overflow-hidden rounded-2xl border border-line bg-surface">
+            <div className="h-12 animate-pulse bg-chip" />
             <div className="space-y-4 p-5">
               <div className="flex items-center gap-3">
                 <div className="h-12 w-12 animate-pulse rounded-full bg-chip" />
@@ -152,8 +147,8 @@ function LoadingBadges() {
 
 function MetaPill({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
-    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.07] px-3 text-[14px] text-white/85 ring-1 ring-inset ring-white/15">
-      <Icon size={15} className="text-cyan" aria-hidden />
+    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-[14px] text-body ring-1 ring-inset ring-line">
+      <Icon size={15} className="text-muted" aria-hidden />
       {children}
     </span>
   );

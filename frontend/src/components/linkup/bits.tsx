@@ -1,5 +1,5 @@
 import { Check, Clock3, X } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { RequestStatus } from "@/types";
 import { cn, initials } from "@/lib/format";
 
@@ -9,7 +9,7 @@ export function Avatar({ firstName, lastName, size = 40 }: { firstName: string; 
   return (
     <span
       aria-hidden
-      className={cn("grid shrink-0 place-items-center rounded-full bg-linear-to-br from-brand to-cyan font-display font-bold text-white", text)}
+      className={cn("grid shrink-0 place-items-center rounded-full bg-brand-tint font-display font-bold text-brand-dark", text)}
       style={{ width: size, height: size }}
     >
       {initials(firstName, lastName)}
@@ -81,53 +81,6 @@ export function ChipList({
         </Chip>
       ))}
       {rest > 0 && <Chip tone="more">+{rest}</Chip>}
-    </div>
-  );
-}
-
-/** Match score as a ring. `onColor` is the white version for coloured backgrounds. */
-export function MatchRing({ pct, size = 60, onColor = false }: { pct: number; size?: number; onColor?: boolean }) {
-  const id = useId().replace(/:/g, "");
-  const stroke = 6;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  return (
-    <div
-      className="relative grid shrink-0 place-items-center"
-      style={{ width: size, height: size }}
-      role="meter"
-      aria-label={`Match score ${pct} percent`}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={pct}
-    >
-      <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
-        <defs>
-          <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#4F7BFF" />
-            <stop offset="1" stopColor="#19C3E0" />
-          </linearGradient>
-        </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} stroke={onColor ? "rgb(255 255 255 / 0.3)" : "var(--color-chip)"} />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          stroke={onColor ? "#FFFFFF" : `url(#${id}g)`}
-          strokeDasharray={`${(c * pct) / 100} ${c}`}
-        />
-      </svg>
-      <span className={cn("relative text-center leading-none", onColor ? "text-white" : "text-ink")}>
-        <span className="block font-display font-bold tabular-nums" style={{ fontSize: Math.round(size * 0.27) }}>
-          {pct}%
-        </span>
-        <span className={cn("mt-0.5 block font-semibold", onColor ? "text-white/85" : "text-muted")} style={{ fontSize: Math.round(size * 0.18) }}>
-          match
-        </span>
-      </span>
     </div>
   );
 }
