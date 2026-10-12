@@ -8,9 +8,10 @@ import type { Role } from "@/types";
 import { cn, initials } from "@/lib/format";
 import { useDesign } from "@/lib/design";
 
-/** The LinkUp logo (L and U mark with the name). The night version is for dark bars. */
-export function Logo({ night = false }: { night?: boolean }) {
-  return <img src={night ? "./logo-lockup-night.svg" : "./logo-lockup.svg"} alt="LinkUp" className="h-[36px] w-auto" />;
+/** The LinkUp logo (L and U mark with the name), in the colours of the page theme. */
+export function Logo() {
+  const design = useDesign();
+  return <img src={`./logo-${design}.svg`} alt="LinkUp" className="h-[36px] w-auto" />;
 }
 
 interface NavItem {
@@ -34,7 +35,6 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const design = useDesign();
-  const darkBar = design !== "b";
 
   // The colour set lives on <html>, so dialogs and toasts (outside this tree) follow it too.
   useEffect(() => {
@@ -57,9 +57,9 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
   return (
     <div className="min-h-screen">
       {/* Menu bar */}
-      <header className={`nav-${design}`}>
+      <header className="bg-bar">
         <div className="mx-auto flex h-16 max-w-[1184px] items-center px-8">
-          <Logo night={darkBar} />
+          <Logo />
           <nav aria-label="Main" className="ml-10 flex h-full items-stretch gap-1">
             {items.map((item) => {
               const active = item.match ? item.match(pathname) : pathname === item.to;
@@ -69,31 +69,17 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
                   to={item.to}
                   className={cn(
                     "relative flex items-center gap-2 px-3 text-[15px] font-semibold transition-colors",
-                    darkBar
-                      ? active
-                        ? "text-white"
-                        : "text-white/70 hover:text-white"
-                      : active
-                        ? "text-ink"
-                        : "text-muted hover:text-ink",
+                    active ? "text-white" : "text-white/70 hover:text-white",
                   )}
                 >
                   {item.label}
                   {!!item.count && (
-                    <span
-                      className={cn(
-                        "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold",
-                        darkBar ? "bg-cyan text-[#0d0f12]" : "bg-brand text-white",
-                      )}
-                    >
+                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-white px-1.5 text-[11px] font-bold text-bar">
                       {item.count}
                     </span>
                   )}
                   {active && (
-                    <span
-                      aria-hidden
-                      className={cn("absolute inset-x-3 bottom-0 h-[3px] rounded-t-full", darkBar ? "bg-cyan" : "bg-brand")}
-                    />
+                    <span aria-hidden className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-white" />
                   )}
                 </NavLink>
               );
@@ -101,21 +87,19 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
           </nav>
 
           <Menu.Root>
-            <Menu.Trigger
-              className={cn("ml-auto flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left", darkBar ? "hover:bg-white/10" : "hover:bg-chip")}
-            >
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-brand font-display text-[14px] font-bold text-white">
+            <Menu.Trigger className="ml-auto flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-white/10">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-tint font-display text-[14px] font-bold text-brand-ink">
                 {initials(user.firstName, user.lastName)}
               </span>
               <span className="leading-tight">
-                <span className={cn("block text-[14px] font-semibold", darkBar ? "text-white" : "text-ink")}>
+                <span className="block text-[14px] font-semibold text-white">
                   {user.firstName} {user.lastName}
                 </span>
-                <span className={cn("block text-[12px]", darkBar ? "text-white/60" : "text-muted")}>
+                <span className="block text-[12px] text-white/60">
                   {role === "ATTENDEE" ? "Attendee" : "Event Organizer"}
                 </span>
               </span>
-              <ChevronDown size={16} className={darkBar ? "text-white/60" : "text-muted"} aria-hidden />
+              <ChevronDown size={16} className="text-white/60" aria-hidden />
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Content
@@ -137,16 +121,16 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
 
       {/* Page heading */}
       {header && (
-        <section className={design === "a" ? "head-a" : undefined}>
+        <section>
           <div className="mx-auto max-w-[1184px] px-8 pb-6 pt-6">
             {header.back && (
-              <Link to={header.back.to} className="mb-2 inline-flex items-center gap-1 text-[14px] font-semibold text-muted hover:text-ink">
+              <Link to={header.back.to} className="mb-2 inline-flex items-center gap-1 text-[14px] font-semibold text-white/70 hover:text-white">
                 <ChevronLeft size={16} aria-hidden /> {header.back.label}
               </Link>
             )}
-            <h1 className="font-display text-[32px] font-bold leading-[40px] tracking-[-0.01em]">{header.title}</h1>
+            <h1 className="font-display text-[32px] font-bold leading-[40px] tracking-[-0.01em] text-white">{header.title}</h1>
             {header.meta && <div className="mt-3">{header.meta}</div>}
-            {header.note && <div className="mt-3 text-[14px] text-muted">{header.note}</div>}
+            {header.note && <div className="mt-3 text-[14px] text-white/70">{header.note}</div>}
           </div>
         </section>
       )}

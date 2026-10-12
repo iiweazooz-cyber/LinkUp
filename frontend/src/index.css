@@ -8,43 +8,28 @@
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, sans-serif;
 
-  /* Neutrals: plain greys, so the logo's blue and cyan are the only colour */
+  /* Card neutrals: cards stay white on every theme */
   --color-ink: #1b1f24;
   --color-body: #3d434b;
   --color-muted: #5f6873;
-  --color-line: #e2e5e9;
+  --color-line: #e4e7eb;
   --color-line-strong: #cdd2d8;
   --color-surface: #ffffff;
-  --color-chip: #f0f2f4;
-  --color-canvas: #f2f3f5;
+  --color-chip: #eef0f3;
   --color-error: #b42318;
   --color-error-tint: #fef3f2;
 
-  /* Logo colours: blue L, cyan U */
-  --color-brand: #2b59f0;
-  --color-brand-dark: #1d3fb8;
-  --color-brand-tint: #eef2fe;
-  --color-azure: #1c9be6;
-  --color-cyan: #19c3e0;
-  --color-navy: #1a2f8a;
-
-  /* Badge band */
-  --color-band-from: #eef2fe;
-  --color-band-to: #e8f7fb;
-
-  /* Profile categories */
-  --color-skill-bg: #e8eefe;
-  --color-skill-fg: #1d3fb8;
-  --color-interest-bg: #ddf5fa;
-  --color-interest-fg: #0b6d85;
-  --color-goal-bg: #efeafe;
-  --color-goal-fg: #5a3dc2;
+  /* Theme colours (option A by default; B and C override them below) */
+  --color-bar: #2e3a4b; /* menu bar */
+  --color-canvas: #3f4c5f; /* page and page heading */
+  --color-brand: #2a74c9; /* buttons, rank, match bar, links */
+  --color-brand-dark: #1f5a9e;
+  --color-brand-tint: #e6f1fc; /* badge band, shared tags, avatars */
+  --color-brand-ink: #1c5594; /* text on the tint */
 
   /* Request status */
-  --color-pending-bg: #ffefe3;
-  --color-pending-fg: #b4470e;
-  --color-accepted-bg: #e8eefe;
-  --color-accepted-fg: #1d3fb8;
+  --color-pending-bg: #eef0f3;
+  --color-pending-fg: #3d434b;
 }
 
 @layer base {
@@ -70,53 +55,29 @@
   }
 }
 
-/* Three colour options (?design=a, b or c). Solid colours only: no glows, dots or waves.
+/* Three themes to choose from (?design=a, b or c). Same layout, different colours.
    After the choice, the other two are deleted. */
 
-/* A: Charcoal menu bar, white page heading, light grey page. */
-.nav-a {
-  background: #1f2329;
-}
-.head-a {
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-line);
+/* A: Slate and sky (default values above). */
+
+/* B: Warm graphite and copper. */
+html[data-design="b"] {
+  --color-bar: #35312e;
+  --color-canvas: #4a4541;
+  --color-brand: #c25418;
+  --color-brand-dark: #9b4110;
+  --color-brand-tint: #fdeee4;
+  --color-brand-ink: #973f0f;
 }
 
-/* B: White menu bar, page heading on the light grey page. */
-.nav-b {
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-line);
-}
-
-/* C: Graphite. Dark greys (not navy); the menu bar is the darkest part. */
+/* C: Graphite and aqua. */
 html[data-design="c"] {
-  --color-ink: #e8eaed;
-  --color-body: #c3c8cf;
-  --color-muted: #8f96a0;
-  --color-line: #343a43;
-  --color-line-strong: #454c57;
-  --color-surface: #23272e;
-  --color-chip: #2d323a;
-  --color-canvas: #1a1d22;
-  --color-brand: #5b82ff;
-  --color-brand-dark: #a3b8ff;
-  --color-brand-tint: #2a3452;
-  --color-band-from: #29304a;
-  --color-band-to: #23343d;
-  --color-skill-bg: #243159;
-  --color-skill-fg: #b9c9ff;
-  --color-interest-bg: #15383f;
-  --color-interest-fg: #8fe3f2;
-  --color-goal-bg: #2d2851;
-  --color-goal-fg: #cbbfff;
-  --color-pending-bg: #3e2a17;
-  --color-pending-fg: #f2b07e;
-  --color-accepted-bg: #243159;
-  --color-accepted-fg: #b9c9ff;
-  color-scheme: dark;
-}
-.nav-c {
-  background: #0b0c0f;
+  --color-bar: #2f3338;
+  --color-canvas: #454a51;
+  --color-brand: #0b7a9c;
+  --color-brand-dark: #075e78;
+  --color-brand-tint: #e1f4f9;
+  --color-brand-ink: #075e78;
 }
 
 @media (prefers-reduced-motion: reduce) {

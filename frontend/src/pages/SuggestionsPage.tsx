@@ -55,7 +55,7 @@ export function SuggestionsPage() {
         back: { to: "/", label: "Home" },
         meta: (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-8 items-center rounded-full bg-surface px-3 text-[14px] font-semibold text-ink ring-1 ring-inset ring-line">
+            <span className="inline-flex h-8 items-center rounded-full bg-white/[0.14] px-3 text-[14px] font-semibold text-white">
               {event.name}
             </span>
             <MetaPill icon={CalendarDays}>{formatDate(event.eventDate)}</MetaPill>
@@ -67,7 +67,7 @@ export function SuggestionsPage() {
         ),
         note:
           !loading && items.length > 0
-            ? `${items.length} attendees from this event, ranked by shared skills, interests and networking goals. Coloured tags are the ones you share.`
+            ? `${items.length} attendees from this event, ranked by shared skills, interests and networking goals. Coloured tags are the ones you share with them.`
             : undefined,
       }}
     >
@@ -147,8 +147,8 @@ function LoadingBadges() {
 
 function MetaPill({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
-    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-[14px] text-body ring-1 ring-inset ring-line">
-      <Icon size={15} className="text-muted" aria-hidden />
+    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.08] px-3 text-[14px] text-white/85">
+      <Icon size={15} className="text-white/60" aria-hidden />
       {children}
     </span>
   );

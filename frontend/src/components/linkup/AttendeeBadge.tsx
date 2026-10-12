@@ -1,9 +1,9 @@
 import { UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { SuggestionView } from "@/api/store";
-import { cn, percent } from "@/lib/format";
+import { percent } from "@/lib/format";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { Avatar, ChipList, StatusPill, type ChipTone } from "./bits";
+import { Avatar, ChipList, StatusPill } from "./bits";
 
 interface Props {
   suggestion: SuggestionView;
@@ -14,22 +14,16 @@ interface Props {
 export function AttendeeBadge({ suggestion, onSend }: Props) {
   const { person, rank, similarityScore, shared } = suggestion;
   const pct = percent(similarityScore);
-  const top = rank === 1;
 
   return (
-    <article
-      className={cn(
-        "flex h-full flex-col overflow-hidden rounded-2xl bg-surface",
-        top ? "border-2 border-brand" : "border border-line",
-      )}
-    >
+    <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_2px_6px_rgba(0,0,0,0.12)] transition-shadow hover:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.45)]">
       {/* Badge band: rank, lanyard slot, match score */}
-      <div className="relative flex h-12 items-center justify-between bg-linear-to-r from-band-from to-band-to px-5">
+      <div className="relative flex h-12 items-center justify-between bg-brand-tint px-5">
         <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-surface" />
         <span className="grid h-7 min-w-10 place-items-center rounded-full bg-brand px-2.5 font-display text-[15px] font-bold text-white">
           #{rank}
         </span>
-        <span className="text-[16px] font-bold tabular-nums text-brand-dark">
+        <span className="text-[16px] font-bold tabular-nums text-brand-ink">
           {pct}% <span className="text-[13px] font-medium text-muted">match</span>
         </span>
       </div>
@@ -43,7 +37,7 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
         aria-valuemax={100}
         aria-valuenow={pct}
       >
-        <div className="h-full rounded-r-full bg-linear-to-r from-brand to-cyan" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-r-full bg-brand" style={{ width: `${pct}%` }} />
       </div>
 
       <div className="flex-1 px-5 pb-5 pt-4">
@@ -54,9 +48,9 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
           </h3>
         </div>
         <dl className="mt-4 space-y-3">
-          <Row label="Skills" items={person.skills} shared={shared.skills} tone="skill" />
-          <Row label="Interests" items={person.interests} shared={shared.interests} tone="interest" />
-          <Row label="Networking goals" items={person.networkingGoals} shared={shared.networkingGoals} tone="goal" />
+          <Row label="Skills" items={person.skills} shared={shared.skills} />
+          <Row label="Interests" items={person.interests} shared={shared.interests} />
+          <Row label="Networking goals" items={person.networkingGoals} shared={shared.networkingGoals} />
         </dl>
       </div>
 
@@ -67,22 +61,12 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
   );
 }
 
-function Row({
-  label,
-  items,
-  shared,
-  tone,
-}: {
-  label: string;
-  items: string[];
-  shared: string[];
-  tone: Exclude<ChipTone, "more">;
-}) {
+function Row({ label, items, shared }: { label: string; items: string[]; shared: string[] }) {
   return (
     <div>
       <dt className="mb-1.5 text-[13px] font-semibold text-muted">{label}</dt>
       <dd>
-        <ChipList items={items} shared={shared} tone={tone} />
+        <ChipList items={items} shared={shared} />
       </dd>
     </div>
   );
