@@ -107,7 +107,7 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
   return (
     <div className="min-h-screen">
       {/* Menu bar on top */}
-      <header className="bg-bar">
+      <header className="border-b border-bar-line bg-bar">
         <div className="mx-auto flex h-16 max-w-[1184px] items-center px-8">
           <Logo />
           <nav aria-label="Main" className="ml-9 flex h-full items-stretch gap-1.5">
@@ -119,7 +119,7 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
                   to={item.to}
                   className={cn(
                     "relative flex items-center gap-2 px-3 text-[15px] font-semibold transition-colors",
-                    active ? "text-white" : "text-white/70 hover:text-white",
+                    active ? "text-nav-fg" : "text-nav-muted hover:text-nav-fg",
                   )}
                 >
                   <item.icon size={18} strokeWidth={2} className={active ? "text-nav-accent" : undefined} aria-hidden />
@@ -132,15 +132,15 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
           </nav>
 
           <Menu.Root>
-            <Menu.Trigger className="ml-auto flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-white/10">
+            <Menu.Trigger className="ml-auto flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-nav-hover">
               <UserAvatar firstName={user.firstName} lastName={user.lastName} />
               <span className="leading-tight">
-                <span className="block text-[14px] font-semibold text-white">
+                <span className="block text-[14px] font-semibold text-nav-fg">
                   {user.firstName} {user.lastName}
                 </span>
-                <span className="block text-[12px] text-white/70">{roleLabel}</span>
+                <span className="block text-[12px] text-nav-muted">{roleLabel}</span>
               </span>
-              <ChevronDown size={16} className="text-white/70" aria-hidden />
+              <ChevronDown size={16} className="text-nav-muted" aria-hidden />
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Content
