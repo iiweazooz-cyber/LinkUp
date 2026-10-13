@@ -1,8 +1,8 @@
 import { useSearchParams } from "react-router-dom";
 
-/** Temporary: four card colours to choose from (?design=...). After the choice,
- *  this file and the unused versions are deleted. Source: scratchpad/themes8.py. */
-export const DESIGNS = ["slate", "denim", "teal", "graphite"] as const;
+/** Temporary: six dark colour families to choose from (?design=...). After the choice,
+ *  this file and the unused versions are deleted. Source: scratchpad/themes9.py. */
+export const DESIGNS = ["slate", "navy", "teal", "graphite", "forest", "cocoa"] as const;
 export type Design = (typeof DESIGNS)[number];
 
 export function useDesign(): Design {
