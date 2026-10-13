@@ -17,9 +17,8 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_2px_6px_rgba(0,0,0,0.18)] transition-shadow hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.45)]">
-      {/* Badge band: rank, lanyard hole, match score */}
+      {/* Badge band: rank and match score */}
       <div className="relative flex h-12 items-center justify-between bg-band px-5">
-        <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-slot" />
         <span className="grid h-7 min-w-10 place-items-center rounded-full bg-rank-bg px-2.5 font-display text-[15px] font-bold text-rank-fg">
           #{rank}
         </span>
