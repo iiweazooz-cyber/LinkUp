@@ -1,8 +1,9 @@
+import { UserPlus } from "lucide-react";
+import { Link } from "react-router-dom";
 import type { SuggestionView } from "@/api/store";
-import { percent } from "@/lib/format";
-import { cn } from "@/lib/format";
-import { Avatar, ChipList, type ChipTone } from "./bits";
-import { SuggestionActions } from "./suggestion-parts";
+import { cn, percent } from "@/lib/format";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { Avatar, ChipList, StatusPill, type ChipTone } from "./bits";
 
 interface Props {
   suggestion: SuggestionView;
@@ -59,7 +60,7 @@ export function AttendeeBadge({ suggestion, onSend, className }: Props) {
       </div>
 
       <footer className="flex h-[72px] items-center justify-between gap-3 border-t border-line px-5">
-        <SuggestionActions suggestion={suggestion} onSend={onSend} />
+        <Footer suggestion={suggestion} onSend={onSend} />
       </footer>
     </article>
   );
@@ -73,5 +74,50 @@ function Row({ label, items, shared, tone }: { label: string; items: string[]; s
         <ChipList items={items} shared={shared} tone={tone} />
       </dd>
     </div>
+  );
+}
+
+function Footer({ suggestion, onSend }: Props) {
+  const { action, person } = suggestion;
+
+  if (action.kind === "none") {
+    return (
+      <Button className="w-full" onClick={() => onSend(suggestion)}>
+        <UserPlus size={18} aria-hidden />
+        Send request
+      </Button>
+    );
+  }
+
+  if (action.kind === "received" && action.status === "PENDING") {
+    return (
+      <>
+        <span className="text-[14px] text-body">
+          <span className="font-semibold text-ink">{person.firstName}</span> sent you a request
+        </span>
+        <Link to="/requests" className={buttonClasses("primary", "sm")}>
+          Respond
+        </Link>
+      </>
+    );
+  }
+
+  const note =
+    action.status === "PENDING"
+      ? `Waiting for ${person.firstName}'s response`
+      : action.status === "REJECTED"
+        ? "Request closed"
+        : null;
+
+  return (
+    <>
+      <StatusPill status={action.status} />
+      {note && <span className="text-[13px] text-muted">{note}</span>}
+      {action.status === "ACCEPTED" && (
+        <Link to={action.kind === "sent" ? "/summary" : "/requests"} className={buttonClasses("soft", "sm")}>
+          View contact
+        </Link>
+      )}
+    </>
   );
 }

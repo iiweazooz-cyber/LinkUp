@@ -1,4 +1,4 @@
-import { Check, Clock3, X } from "lucide-react";
+import { Check, Clock3, X, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { RequestStatus } from "@/types";
 import { cn, initials } from "@/lib/format";
@@ -53,6 +53,21 @@ export function StatusPill({ status }: { status: RequestStatus }) {
     <span className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold", s.cls)}>
       <s.Icon size={15} strokeWidth={2.75} aria-hidden />
       {s.label}
+    </span>
+  );
+}
+
+/** A state pill for things other than requests (Registered, Event full). Same look as StatusPill. */
+export function StatePill({ tone, icon: Icon, children }: { tone: "accepted" | "pending"; icon: LucideIcon; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold",
+        tone === "accepted" ? "bg-accepted-bg text-accepted-fg" : "bg-pending-bg text-pending-fg",
+      )}
+    >
+      <Icon size={15} strokeWidth={2.75} aria-hidden />
+      {children}
     </span>
   );
 }

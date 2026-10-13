@@ -13,13 +13,7 @@ import {
   skills,
   users,
 } from "@/mocks/data";
-import {
-  calculateSimilarity,
-  categoryScores,
-  generateRankedSuggestions,
-  profileVectors,
-  type CategoryScores,
-} from "@/services/matching";
+import { calculateSimilarity, generateRankedSuggestions, profileVectors } from "@/services/matching";
 
 /* ---------- ConnectionSuggestion rows (Table 22) ---------- */
 
@@ -104,8 +98,6 @@ export interface SuggestionView {
   similarityScore: number;
   person: PersonView;
   shared: SharedItems;
-  /** Per-category part of the score (computed, not stored). */
-  breakdown: CategoryScores;
   action: SuggestionAction;
 }
 
@@ -126,7 +118,6 @@ function requestBetween(senderId: number, recipientId: number, eventId: number) 
 
 export function getSuggestions(attendeeId: number, eventId: number): SuggestionView[] {
   const me = personView(attendeeId);
-  const myVectors = profileVectors(attendeeId);
   return generateRankedSuggestions(attendeeId, eventId).map((m) => {
     const row = upsertSuggestion(attendeeId, m.suggestedAttendeeId, eventId, m.similarityScore);
     const sent = requestBetween(attendeeId, m.suggestedAttendeeId, eventId);
@@ -142,7 +133,6 @@ export function getSuggestions(attendeeId: number, eventId: number): SuggestionV
       similarityScore: row.similarityScore,
       person: personView(m.suggestedAttendeeId),
       shared: sharedItems(me, personView(m.suggestedAttendeeId)),
-      breakdown: categoryScores(myVectors, profileVectors(m.suggestedAttendeeId)),
       action,
     };
   });
@@ -162,4 +152,88 @@ export function pendingIncomingCount(attendeeId: number): number {
     const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
     return s?.suggestedAttendeeId === attendeeId && r.status === "PENDING";
   }).length;
+}
+
+/* ---------- UC4: Register for Event ---------- */
+
+export interface EventView {
+  event: Event;
+  organizerName: string;
+  registeredCount: number;
+  spotsLeft: number;
+  isFull: boolean;
+  isRegistered: boolean;
+}
+
+function isRegistered(attendeeId: number, eventId: number) {
+  return eventRegistrations.some((r) => r.attendeeId === attendeeId && r.eventId === eventId && r.confirmed);
+}
+
+export function eventView(eventId: number, attendeeId: number): EventView {
+  const event = getEvent(eventId)!;
+  const organizer = users.find((u) => u.userId === event.organizerId)!;
+  const count = registeredCount(eventId);
+  return {
+    event,
+    organizerName: `${organizer.firstName} ${organizer.lastName}`,
+    registeredCount: count,
+    spotsLeft: Math.max(event.capacity - count, 0),
+    isFull: count >= event.capacity,
+    isRegistered: isRegistered(attendeeId, eventId),
+  };
+}
+
+/** Published events, soonest first (UC4 step 1: the list of published events). */
+export function getPublishedEvents(attendeeId: number): EventView[] {
+  return events
+    .filter((e) => e.published)
+    .sort((a, b) => (a.eventDate + a.startTime).localeCompare(b.eventDate + b.startTime))
+    .map((e) => eventView(e.eventId, attendeeId));
+}
+
+/** UC4 precondition: the profile has contact information and at least one skill, interest and goal. */
+export function hasCompleteProfile(userId: number): boolean {
+  const profile = professionalProfiles.find((p) => p.userId === userId);
+  const v = profileVectors(userId);
+  return !!profile?.contactInformation && v.skillIds.length > 0 && v.interestIds.length > 0 && v.goalIds.length > 0;
+}
+
+export type RegisterResult = "REGISTERED" | "FULL" | "ALREADY_REGISTERED" | "PROFILE_INCOMPLETE";
+
+export function registerForEvent(attendeeId: number, eventId: number): RegisterResult {
+  if (!hasCompleteProfile(attendeeId)) return "PROFILE_INCOMPLETE";
+  if (isRegistered(attendeeId, eventId)) return "ALREADY_REGISTERED"; // UNIQUE (attendeeId, eventId)
+  const view = eventView(eventId, attendeeId);
+  if (view.isFull) return "FULL"; // UC4 alternative flow
+  eventRegistrations.push({
+    registrationId: Math.max(0, ...eventRegistrations.map((r) => r.registrationId)) + 1,
+    attendeeId,
+    eventId,
+    confirmed: true,
+  });
+  return "REGISTERED";
+}
+
+/* ---------- Attendee home: your registered events ---------- */
+
+export interface MyEventView extends EventView {
+  suggestionCount: number;
+  requestsToAnswer: number;
+}
+
+export function isRegisteredFor(attendeeId: number, eventId: number) {
+  return isRegistered(attendeeId, eventId);
+}
+
+export function getMyEvents(attendeeId: number): MyEventView[] {
+  return getPublishedEvents(attendeeId)
+    .filter((v) => v.isRegistered)
+    .map((v) => ({
+      ...v,
+      suggestionCount: generateRankedSuggestions(attendeeId, v.event.eventId).length,
+      requestsToAnswer: connectionRequests.filter((r) => {
+        const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
+        return s?.suggestedAttendeeId === attendeeId && s.eventId === v.event.eventId && r.status === "PENDING";
+      }).length,
+    }));
 }

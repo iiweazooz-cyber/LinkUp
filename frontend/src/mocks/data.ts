@@ -132,6 +132,23 @@ addAttendee(12, "Abeer", "Alzahrani", {
   goals: ["Research collaboration"],
 });
 
+// Attendees of the events Faisal has not joined yet, so registering for them gives suggestions.
+addAttendee(13, "Bader", "Alshahrani", {
+  skills: ["Python", "Data Analysis", "Business Analysis"],
+  interests: ["Startups", "FinTech", "Artificial Intelligence"],
+  goals: ["Startup co-founding", "Career opportunities"],
+});
+addAttendee(14, "Wejdan", "Almalki", {
+  skills: ["Project Management", "Data Analysis"],
+  interests: ["Startups", "E-commerce"],
+  goals: ["Industry networking", "Career opportunities"],
+});
+addAttendee(15, "Nada", "Alqahtani", {
+  skills: ["Machine Learning", "Python", "Statistics"],
+  interests: ["Healthcare Technology", "Artificial Intelligence"],
+  goals: ["Research collaboration"],
+});
+
 // Other registered attendees. Their profiles share nothing with Faisal,
 // so they never appear in his suggestions (score 0 = not relevant).
 const fillerFirst = ["Ahmed", "Mohammed", "Abdullah", "Fahad", "Saud", "Nawaf", "Bandar", "Rakan", "Ziyad", "Hamad",
@@ -171,6 +188,14 @@ export const events: Event[] = [
     startTime: "18:00", endTime: "21:00", location: "Riyadh Tech Hub", capacity: 60, published: true },
   { eventId: 4, organizerId: 20, name: "Startup Pitch Exhibition", category: "Exhibition", eventDate: "2026-12-13",
     startTime: "10:00", endTime: "17:00", location: "Riyadh Exhibition Centre, Hall C", capacity: 200, published: true },
+  { eventId: 5, organizerId: 21, name: "HealthTech Innovation Summit", category: "Conference", eventDate: "2026-12-21",
+    startTime: "09:30", endTime: "15:30", location: "King Fahad Cultural Centre, Riyadh", capacity: 150, published: true },
+  { eventId: 6, organizerId: 21, name: "Cloud Skills Workshop", category: "Workshop", eventDate: "2027-01-07",
+    startTime: "17:00", endTime: "20:00", location: "CCIS Building, Lab 1.05, IMSIU", capacity: 40, published: true },
+  { eventId: 7, organizerId: 20, name: "Python Developers Meetup", category: "Meetup", eventDate: "2027-01-14",
+    startTime: "19:00", endTime: "21:30", location: "Riyadh Tech Hub", capacity: 80, published: true },
+  { eventId: 8, organizerId: 21, name: "FinTech Showcase", category: "Exhibition", eventDate: "2027-01-28",
+    startTime: "10:00", endTime: "16:00", location: "Riyadh Front Exhibition Centre", capacity: 300, published: true },
 ];
 
 export const eventRegistrations: EventRegistration[] = [];
@@ -183,7 +208,11 @@ function register(eventId: number, attendeeIds: number[]) {
 register(1, [1, 2, 3, 4, 5, 6, 7, 8, ...addFillers(70)]); // 78 of 120
 register(2, addFillers(30)); // 30 of 30: full
 register(3, [1, 9, 10, 11, 12, ...addFillers(30)]); // 35 of 60
-register(4, addFillers(12)); // 12 of 200
+register(4, [13, 14, ...addFillers(10)]); // 12 of 200
+register(5, [15, ...addFillers(45)]); // 46 of 150
+register(6, addFillers(37)); // 37 of 40: almost full
+register(7, addFillers(21)); // 21 of 80
+register(8, addFillers(64)); // 64 of 300
 
 /* ---------- Connection requests (Table 23) ----------
    Each request belongs to a suggestion: its attendee is the sender and its

@@ -1,6 +1,8 @@
 import { Link, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AppShell } from "@/components/linkup/AppShell";
+import { EventsPage } from "@/pages/EventsPage";
+import { HomePage } from "@/pages/HomePage";
 import { SuggestionsPage } from "@/pages/SuggestionsPage";
 
 function ComingNext({ title }: { title: string }) {
@@ -19,7 +21,8 @@ export default function App() {
   return (
     <>
       <Routes>
-        <Route path="/" element={<ComingNext title="Home" />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/events" element={<EventsPage />} />
         <Route path="/events/:eventId/suggestions" element={<SuggestionsPage />} />
         <Route path="/profile" element={<ComingNext title="My profile" />} />
         <Route path="/requests" element={<ComingNext title="Connection requests" />} />

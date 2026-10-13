@@ -2,6 +2,7 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
   CalendarDays,
   CalendarPlus,
+  CalendarSearch,
   ChartColumn,
   ChevronDown,
   ChevronLeft,
@@ -11,18 +12,16 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import type { ReactNode } from "react";
+import { Link, NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { users, CURRENT_ATTENDEE_ID, CURRENT_ORGANIZER_ID } from "@/mocks/data";
 import { pendingIncomingCount } from "@/api/store";
 import type { Role } from "@/types";
 import { cn, initials } from "@/lib/format";
-import { useDesign } from "@/lib/design";
 
-/** The LinkUp logo (L and U mark with the name), in the colours of the palette. */
+/** The LinkUp logo (L and U mark with the name). */
 export function Logo() {
-  const design = useDesign();
-  return <img src={`./logo-${design}.svg`} alt="LinkUp" className="h-8 w-auto sm:h-[36px]" />;
+  return <img src="./logo.svg" alt="LinkUp" className="h-8 w-auto sm:h-[36px]" />;
 }
 
 interface NavItem {
@@ -44,7 +43,9 @@ export interface PageHeader {
 function navItems(role: Role, userId: number): NavItem[] {
   return role === "ATTENDEE"
     ? [
-        { to: "/", label: "Home", icon: House, match: (p) => p === "/" || p.startsWith("/events") },
+        // Home is also active on an event's suggestions, which are opened from Home.
+        { to: "/", label: "Home", icon: House, match: (p) => p === "/" || /^\/events\/\d+/.test(p) },
+        { to: "/events", label: "Events", icon: CalendarSearch, match: (p) => p === "/events" },
         { to: "/profile", label: "Profile", icon: UserRound },
         { to: "/requests", label: "Requests", icon: Inbox, count: pendingIncomingCount(userId) },
         { to: "/summary", label: "Networking summary", icon: ChartColumn },
@@ -94,15 +95,11 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
   const user = users.find((u) => u.userId === userId)!;
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const design = useDesign();
-  const items = navItems(role, userId);
+  // Review state "noprofile" shows a first-time attendee, who has no requests yet.
+  const [params] = useSearchParams();
+  const items = navItems(role, userId).map((i) => (params.get("state") === "noprofile" ? { ...i, count: 0 } : i));
   const roleLabel = role === "ATTENDEE" ? "Attendee" : "Event Organizer";
   const isActive = (item: NavItem) => (item.match ? item.match(pathname) : pathname === item.to);
-
-  // The palette lives on <html>, so dialogs and toasts (outside this tree) follow it too.
-  useEffect(() => {
-    document.documentElement.dataset.design = design;
-  }, [design]);
 
   return (
     <div className="min-h-screen">
@@ -119,14 +116,14 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
                   to={item.to}
                   aria-label={item.label}
                   className={cn(
-                    "relative flex items-center gap-2 px-2 text-[15px] font-semibold transition-colors sm:px-3",
+                    "relative flex items-center gap-2 px-1.5 text-[15px] font-semibold transition-colors sm:px-3",
                     active ? "text-nav-fg" : "text-nav-muted hover:text-nav-fg",
                   )}
                 >
                   <item.icon size={18} strokeWidth={2} className={active ? "text-nav-accent" : undefined} aria-hidden />
                   <span className="hidden lg:inline">{item.label}</span>
                   {!!item.count && <Badge count={item.count} />}
-                  {active && <span aria-hidden className="absolute inset-x-2 bottom-0 sm:inset-x-3 h-[3px] rounded-t-full bg-nav-accent" />}
+                  {active && <span aria-hidden className="absolute inset-x-1.5 bottom-0 sm:inset-x-3 h-[3px] rounded-t-full bg-nav-accent" />}
                 </NavLink>
               );
             })}
