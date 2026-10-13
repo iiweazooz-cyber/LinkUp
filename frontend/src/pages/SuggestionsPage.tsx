@@ -2,7 +2,7 @@ import { CalendarDays, CalendarX2, Clock3, MapPin, UsersRound, type LucideIcon }
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { getEvent, getSuggestions, isRegisteredFor, sendConnectionRequest, type SuggestionView } from "@/api/store";
+import { getEvent, getSuggestions, hasEnded, isRegisteredFor, sendConnectionRequest, type SuggestionView } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/mocks/data";
 import { formatDate, formatTime } from "@/lib/format";
 import { AppShell } from "@/components/linkup/AppShell";
@@ -17,7 +17,9 @@ export function SuggestionsPage() {
   const [params] = useSearchParams();
   const forced = params.get("state"); // "loading" | "empty" for review screenshots
   const event = getEvent(eventId);
-  const registered = isRegisteredFor(CURRENT_ATTENDEE_ID, eventId);
+  // Suggestions are for your current event only: registered (UC5 precondition) and not over (1.7.4).
+  const ended = !!event && hasEnded(event);
+  const registered = isRegisteredFor(CURRENT_ATTENDEE_ID, eventId) && !ended;
 
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<SuggestionView[]>([]);
@@ -72,7 +74,19 @@ export function SuggestionsPage() {
             : undefined,
       }}
     >
-      {!registered ? (
+      {ended ? (
+        <EmptyState
+          icon={CalendarX2}
+          title="This event has ended"
+          action={
+            <Link to="/summary" className={buttonClasses("primary", "md")}>
+              Networking summary
+            </Link>
+          }
+        >
+          Suggestions are open while an event is your current one. Your connections from it are in your networking summary.
+        </EmptyState>
+      ) : !registered ? (
         <EmptyState
           icon={CalendarX2}
           title="You're not registered for this event"

@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link, NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { users, CURRENT_ATTENDEE_ID, CURRENT_ORGANIZER_ID } from "@/mocks/data";
 import { pendingIncomingCount } from "@/api/store";
 import type { Role } from "@/types";
@@ -46,7 +46,6 @@ function navItems(role: Role, userId: number): NavItem[] {
         // Home is also active on an event's suggestions, which are opened from Home.
         { to: "/", label: "Home", icon: House, match: (p) => p === "/" || /^\/events\/\d+/.test(p) },
         { to: "/events", label: "Events", icon: CalendarSearch, match: (p) => p === "/events" },
-        { to: "/profile", label: "Profile", icon: UserRound },
         { to: "/requests", label: "Requests", icon: Inbox, count: pendingIncomingCount(userId) },
         { to: "/summary", label: "Networking summary", icon: ChartColumn },
       ]
@@ -95,9 +94,7 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
   const user = users.find((u) => u.userId === userId)!;
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  // Review state "noprofile" shows a first-time attendee, who has no requests yet.
-  const [params] = useSearchParams();
-  const items = navItems(role, userId).map((i) => (params.get("state") === "noprofile" ? { ...i, count: 0 } : i));
+  const items = navItems(role, userId);
   const roleLabel = role === "ATTENDEE" ? "Attendee" : "Event Organizer";
   const isActive = (item: NavItem) => (item.match ? item.match(pathname) : pathname === item.to);
 
@@ -130,7 +127,13 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
           </nav>
 
           <Menu.Root>
-            <Menu.Trigger className="ml-auto flex items-center gap-2.5 rounded-xl py-1.5 text-left hover:bg-nav-hover md:px-2">
+            <Menu.Trigger
+              aria-label="Your account"
+              className={cn(
+                "ml-auto flex items-center gap-2.5 rounded-xl py-1.5 text-left hover:bg-nav-hover md:px-2",
+                pathname === "/profile" && "md:bg-nav-hover",
+              )}
+            >
               <UserAvatar firstName={user.firstName} lastName={user.lastName} />
               <span className="hidden leading-tight md:block">
                 <span className="block text-[14px] font-semibold text-nav-fg">
@@ -146,6 +149,14 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
                 sideOffset={6}
                 className="z-50 min-w-44 rounded-xl border border-line bg-surface p-1 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.35)]"
               >
+                {role === "ATTENDEE" && (
+                  <Menu.Item
+                    onSelect={() => navigate("/profile")}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[14px] font-medium text-ink outline-none data-[highlighted]:bg-chip"
+                  >
+                    <UserRound size={16} aria-hidden /> My profile
+                  </Menu.Item>
+                )}
                 <Menu.Item
                   onSelect={() => navigate("/login")}
                   className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[14px] font-medium text-ink outline-none data-[highlighted]:bg-chip"

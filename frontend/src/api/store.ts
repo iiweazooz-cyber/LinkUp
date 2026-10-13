@@ -9,8 +9,10 @@ import {
   interests,
   networkingGoals,
   professionalProfiles,
+  CURRENT_ATTENDEE_ID,
   requestSeeds,
   skills,
+  TODAY,
   users,
 } from "@/mocks/data";
 import { calculateSimilarity, generateRankedSuggestions, profileVectors } from "@/services/matching";
@@ -70,7 +72,7 @@ export function getEvent(eventId: number): Event | undefined {
 }
 
 export function registeredCount(eventId: number): number {
-  return eventRegistrations.filter((r) => r.eventId === eventId).length;
+  return registrations().filter((r) => r.eventId === eventId).length;
 }
 
 export function getContactInformation(userId: number): string {
@@ -148,63 +150,111 @@ export function sendConnectionRequest(suggestionId: number): RequestStatus {
 }
 
 export function pendingIncomingCount(attendeeId: number): number {
+  if (reviewStage === "noprofile" && attendeeId === CURRENT_ATTENDEE_ID) return 0; // a new attendee has no requests
   return connectionRequests.filter((r) => {
     const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
     return s?.suggestedAttendeeId === attendeeId && r.status === "PENDING";
   }).length;
 }
 
+/* ---------- Review stages (only for screenshots and the click-through) ----------
+   "before":    the attendee before registering for their current event (UC4 figure).
+   "noprofile": a first-time attendee: no profile and no registrations yet. */
+
+export type ReviewStage = "normal" | "before" | "noprofile";
+let reviewStage: ReviewStage = "normal";
+let hidden: { attendeeId: number; eventIds: number[] } | null = null;
+
+export function setReviewStage(stage: ReviewStage) {
+  if (stage === reviewStage) return;
+  reviewStage = stage;
+  hidden = null;
+  if (stage === "before") {
+    const current = activeRegistration(CURRENT_ATTENDEE_ID);
+    if (current) hidden = { attendeeId: CURRENT_ATTENDEE_ID, eventIds: [current.eventId] };
+  }
+  if (stage === "noprofile") {
+    hidden = {
+      attendeeId: CURRENT_ATTENDEE_ID,
+      eventIds: eventRegistrations.filter((r) => r.attendeeId === CURRENT_ATTENDEE_ID).map((r) => r.eventId),
+    };
+  }
+}
+
+/** EventRegistration rows, minus the ones a review stage hides. */
+function registrations() {
+  return eventRegistrations.filter((r) => !(hidden && r.attendeeId === hidden.attendeeId && hidden.eventIds.includes(r.eventId)));
+}
+
 /* ---------- UC4: Register for Event ---------- */
+
+/** An event is over once its date has passed (the prototype's today is fixed in the sample data). */
+export function hasEnded(event: Event) {
+  return event.eventDate < TODAY;
+}
+
+/** The attendee's current event: the one registration whose event has not ended (scope 1.7.4). */
+export function activeRegistration(attendeeId: number) {
+  return registrations().find((r) => r.attendeeId === attendeeId && r.confirmed && !hasEnded(getEvent(r.eventId)!));
+}
 
 export interface EventView {
   event: Event;
   organizerName: string;
-  registeredCount: number;
   spotsLeft: number;
   isFull: boolean;
   isRegistered: boolean;
+  /** Registered for another event that has not ended yet: one active event at a time. */
+  hasOtherActiveEvent: boolean;
 }
 
 function isRegistered(attendeeId: number, eventId: number) {
-  return eventRegistrations.some((r) => r.attendeeId === attendeeId && r.eventId === eventId && r.confirmed);
+  return registrations().some((r) => r.attendeeId === attendeeId && r.eventId === eventId && r.confirmed);
 }
 
 export function eventView(eventId: number, attendeeId: number): EventView {
   const event = getEvent(eventId)!;
   const organizer = users.find((u) => u.userId === event.organizerId)!;
   const count = registeredCount(eventId);
+  const active = activeRegistration(attendeeId);
   return {
     event,
     organizerName: `${organizer.firstName} ${organizer.lastName}`,
-    registeredCount: count,
     spotsLeft: Math.max(event.capacity - count, 0),
     isFull: count >= event.capacity,
     isRegistered: isRegistered(attendeeId, eventId),
+    hasOtherActiveEvent: !!active && active.eventId !== eventId,
   };
 }
 
-/** Published events, soonest first (UC4 step 1: the list of published events). */
+/** Published events that have not ended, soonest first (UC4 step 1: the list of published events). */
 export function getPublishedEvents(attendeeId: number): EventView[] {
   return events
-    .filter((e) => e.published)
+    .filter((e) => e.published && !hasEnded(e))
     .sort((a, b) => (a.eventDate + a.startTime).localeCompare(b.eventDate + b.startTime))
     .map((e) => eventView(e.eventId, attendeeId));
 }
 
 /** UC4 precondition: the profile has contact information and at least one skill, interest and goal. */
 export function hasCompleteProfile(userId: number): boolean {
+  if (reviewStage === "noprofile" && userId === CURRENT_ATTENDEE_ID) return false;
   const profile = professionalProfiles.find((p) => p.userId === userId);
   const v = profileVectors(userId);
   return !!profile?.contactInformation && v.skillIds.length > 0 && v.interestIds.length > 0 && v.goalIds.length > 0;
 }
 
-export type RegisterResult = "REGISTERED" | "FULL" | "ALREADY_REGISTERED" | "PROFILE_INCOMPLETE";
+export type RegisterResult = "REGISTERED" | "FULL" | "ALREADY_REGISTERED" | "HAS_ACTIVE_EVENT" | "PROFILE_INCOMPLETE";
 
 export function registerForEvent(attendeeId: number, eventId: number): RegisterResult {
   if (!hasCompleteProfile(attendeeId)) return "PROFILE_INCOMPLETE";
   if (isRegistered(attendeeId, eventId)) return "ALREADY_REGISTERED"; // UNIQUE (attendeeId, eventId)
   const view = eventView(eventId, attendeeId);
+  if (view.hasOtherActiveEvent) return "HAS_ACTIVE_EVENT"; // one active event at a time (1.7.4)
   if (view.isFull) return "FULL"; // UC4 alternative flow
+  if (hidden && hidden.attendeeId === attendeeId && hidden.eventIds.includes(eventId)) {
+    hidden.eventIds = hidden.eventIds.filter((id) => id !== eventId); // review stage: the hidden row comes back
+    return "REGISTERED";
+  }
   eventRegistrations.push({
     registrationId: Math.max(0, ...eventRegistrations.map((r) => r.registrationId)) + 1,
     attendeeId,
@@ -214,26 +264,12 @@ export function registerForEvent(attendeeId: number, eventId: number): RegisterR
   return "REGISTERED";
 }
 
-/* ---------- Attendee home: your registered events ---------- */
-
-export interface MyEventView extends EventView {
-  suggestionCount: number;
-  requestsToAnswer: number;
+/** The attendee's current event for Home, or null when there is none. */
+export function getCurrentEvent(attendeeId: number): EventView | null {
+  const active = activeRegistration(attendeeId);
+  return active ? eventView(active.eventId, attendeeId) : null;
 }
 
 export function isRegisteredFor(attendeeId: number, eventId: number) {
   return isRegistered(attendeeId, eventId);
-}
-
-export function getMyEvents(attendeeId: number): MyEventView[] {
-  return getPublishedEvents(attendeeId)
-    .filter((v) => v.isRegistered)
-    .map((v) => ({
-      ...v,
-      suggestionCount: generateRankedSuggestions(attendeeId, v.event.eventId).length,
-      requestsToAnswer: connectionRequests.filter((r) => {
-        const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
-        return s?.suggestedAttendeeId === attendeeId && s.eventId === v.event.eventId && r.status === "PENDING";
-      }).length,
-    }));
 }

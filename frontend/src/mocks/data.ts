@@ -172,30 +172,37 @@ function addFillers(count: number): number[] {
   return ids;
 }
 
-// Organizers (no profile: they don't network)
-users.push({ userId: 20, firstName: "Nasser", lastName: "Alfaraj", email: "nasser.alfaraj@example.com", role: "EVENT_ORGANIZER" });
-users.push({ userId: 21, firstName: "Mona", lastName: "Alqarni", email: "mona.alqarni@example.com", role: "EVENT_ORGANIZER" });
+// Organizers (no profile: they don't network). Each one manages one upcoming event (scope 1.7.4).
+const organizer = (userId: number, firstName: string, lastName: string) =>
+  users.push({ userId, firstName, lastName, email: `${firstName}.${lastName}@example.com`.toLowerCase(), role: "EVENT_ORGANIZER" });
+organizer(20, "Nasser", "Alfaraj");
+organizer(21, "Mona", "Alqarni");
+organizer(22, "Saad", "Alenezi");
+organizer(23, "Huda", "Alsalem");
+organizer(24, "Yazeed", "Albaqami");
 export const CURRENT_ORGANIZER_ID = 20;
 
-/* ---------- Events and registrations (Tables 20, 21) ---------- */
+/** The prototype's "today". Fixed, so every screenshot shows the same dates and states. */
+export const TODAY = "2026-10-14";
+
+/* ---------- Events and registrations (Tables 20, 21) ----------
+   LinkUp supports one active event at a time (1.7.4): an attendee is registered for at most
+   one event that has not ended yet. Faisal's current event is the Data & AI Career Forum;
+   the Cybersecurity Meetup is a past event he attended (it appears in his networking summary). */
 
 export const events: Event[] = [
   { eventId: 1, organizerId: 20, name: "Data & AI Career Forum", category: "Conference", eventDate: "2026-11-17",
     startTime: "09:00", endTime: "14:00", location: "IMSIU Conference Hall, Riyadh", capacity: 120, published: true },
-  { eventId: 2, organizerId: 20, name: "UX Design Workshop", category: "Workshop", eventDate: "2026-11-26",
+  { eventId: 2, organizerId: 21, name: "UX Design Workshop", category: "Workshop", eventDate: "2026-11-26",
     startTime: "16:00", endTime: "19:00", location: "CCIS Building, Room 2.14, IMSIU", capacity: 30, published: true },
-  { eventId: 3, organizerId: 21, name: "Cybersecurity Meetup", category: "Meetup", eventDate: "2026-12-02",
+  { eventId: 3, organizerId: 21, name: "Cybersecurity Meetup", category: "Meetup", eventDate: "2026-09-23",
     startTime: "18:00", endTime: "21:00", location: "Riyadh Tech Hub", capacity: 60, published: true },
-  { eventId: 4, organizerId: 20, name: "Startup Pitch Exhibition", category: "Exhibition", eventDate: "2026-12-13",
+  { eventId: 4, organizerId: 22, name: "Startup Pitch Exhibition", category: "Exhibition", eventDate: "2026-12-13",
     startTime: "10:00", endTime: "17:00", location: "Riyadh Exhibition Centre, Hall C", capacity: 200, published: true },
-  { eventId: 5, organizerId: 21, name: "HealthTech Innovation Summit", category: "Conference", eventDate: "2026-12-21",
+  { eventId: 5, organizerId: 23, name: "HealthTech Innovation Summit", category: "Conference", eventDate: "2026-12-21",
     startTime: "09:30", endTime: "15:30", location: "King Fahad Cultural Centre, Riyadh", capacity: 150, published: true },
-  { eventId: 6, organizerId: 21, name: "Cloud Skills Workshop", category: "Workshop", eventDate: "2027-01-07",
-    startTime: "17:00", endTime: "20:00", location: "CCIS Building, Lab 1.05, IMSIU", capacity: 40, published: true },
-  { eventId: 7, organizerId: 20, name: "Python Developers Meetup", category: "Meetup", eventDate: "2027-01-14",
+  { eventId: 6, organizerId: 24, name: "Python Developers Meetup", category: "Meetup", eventDate: "2027-01-14",
     startTime: "19:00", endTime: "21:30", location: "Riyadh Tech Hub", capacity: 80, published: true },
-  { eventId: 8, organizerId: 21, name: "FinTech Showcase", category: "Exhibition", eventDate: "2027-01-28",
-    startTime: "10:00", endTime: "16:00", location: "Riyadh Front Exhibition Centre", capacity: 300, published: true },
 ];
 
 export const eventRegistrations: EventRegistration[] = [];
@@ -205,14 +212,12 @@ function register(eventId: number, attendeeIds: number[]) {
     eventRegistrations.push({ registrationId: nextRegistration++, attendeeId, eventId, confirmed: true }),
   );
 }
+register(3, [1, 9, 10, 11, 12, ...addFillers(30)]); // past event: 35 attended
 register(1, [1, 2, 3, 4, 5, 6, 7, 8, ...addFillers(70)]); // 78 of 120
 register(2, addFillers(30)); // 30 of 30: full
-register(3, [1, 9, 10, 11, 12, ...addFillers(30)]); // 35 of 60
 register(4, [13, 14, ...addFillers(10)]); // 12 of 200
 register(5, [15, ...addFillers(45)]); // 46 of 150
-register(6, addFillers(37)); // 37 of 40: almost full
-register(7, addFillers(21)); // 21 of 80
-register(8, addFillers(64)); // 64 of 300
+register(6, addFillers(21)); // 21 of 80
 
 /* ---------- Connection requests (Table 23) ----------
    Each request belongs to a suggestion: its attendee is the sender and its
@@ -230,7 +235,7 @@ export const requestSeeds: RequestSeed[] = [
   { senderId: 1, recipientId: 6, eventId: 1, status: "ACCEPTED" }, // Faisal to Reem
   { senderId: 1, recipientId: 12, eventId: 3, status: "REJECTED" }, // Faisal to Abeer
   { senderId: 3, recipientId: 1, eventId: 1, status: "PENDING" }, // Omar to Faisal
-  { senderId: 9, recipientId: 1, eventId: 3, status: "PENDING" }, // Hessa to Faisal
+  { senderId: 9, recipientId: 1, eventId: 3, status: "ACCEPTED" }, // Hessa to Faisal (past event, answered)
   { senderId: 10, recipientId: 1, eventId: 3, status: "ACCEPTED" }, // Majed to Faisal
   { senderId: 11, recipientId: 1, eventId: 3, status: "REJECTED" }, // Turki to Faisal
 ];
