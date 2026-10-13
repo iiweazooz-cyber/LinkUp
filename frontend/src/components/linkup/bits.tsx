@@ -17,7 +17,7 @@ export function Avatar({ firstName, lastName, size = 40 }: { firstName: string; 
   );
 }
 
-/** Each profile category has its own colour: skills orange, interests green, goals purple. */
+/** Each profile category has its own colour: skills orange, interests green, goals blue. */
 export type ChipTone = "skill" | "interest" | "goal";
 
 const tones: Record<ChipTone, string> = {
