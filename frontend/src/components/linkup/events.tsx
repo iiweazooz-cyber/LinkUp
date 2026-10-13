@@ -1,12 +1,12 @@
 // Event pieces shared by the Events page (UC4) and the attendee Home.
 
-import { Ban, CalendarCheck, Check, Clock3, Lock, MapPin, UserRoundPen, type LucideIcon } from "lucide-react";
+import { Ban, CalendarCheck, CalendarDays, Check, Clock3, Lock, MapPin, UserRoundPen, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import type { EventView } from "@/api/store";
-import { cn, dayOfMonth, formatDate, formatTime, monthShort } from "@/lib/format";
+import type { EventView, PersonView } from "@/api/store";
+import { cn, dayOfMonth, formatDate, formatDateLong, formatTime, monthShort } from "@/lib/format";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { StatePill } from "./bits";
+import { Avatar, StatePill } from "./bits";
 import { pageButtonClasses } from "./page-controls";
 
 export const cardClasses =
@@ -155,47 +155,80 @@ function EventActions({ view, canRegister, onRegister }: CardProps) {
   );
 }
 
-/** Home: your current event as a ticket. The stub on the left carries the date. */
-export function CurrentEventTicket({ view, daysToGo }: { view: EventView; daysToGo: number }) {
+/** Home: your current event, in the same badge shape as the event cards, with the date written out. */
+export function CurrentEventCard({ view, topMatches }: { view: EventView; topMatches: PersonView[] }) {
   const { event, organizerName } = view;
-  const weekday = formatDate(event.eventDate).split(",")[0];
   return (
-    <article className={cn("flex flex-col sm:flex-row", cardClasses)}>
-      <div className="flex shrink-0 items-center gap-4 bg-band px-6 py-5 sm:w-[168px] sm:flex-col sm:items-center sm:justify-center sm:gap-0 sm:border-r sm:border-dashed sm:border-line sm:py-6">
-        <span className="text-[15px] font-bold text-band-fg">{monthShort(event.eventDate)}</span>
-        <span className="font-display text-[56px] font-bold leading-[60px] tabular-nums text-ink">{dayOfMonth(event.eventDate)}</span>
-        <span className="text-[14px] text-band-muted">{weekday}</span>
+    <article className={cardClasses}>
+      <div className="flex h-14 items-center justify-between bg-band px-6">
+        <CategoryChip>{event.category}</CategoryChip>
+        <StatePill tone="accepted" icon={Check}>
+          Registered
+        </StatePill>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex flex-1 flex-col gap-4 px-6 pb-5 pt-5 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0">
-            <div className="flex items-center gap-3">
-              <CategoryChip>{event.category}</CategoryChip>
-              <span className="text-[14px] font-semibold text-band-fg">
-                {daysToGo === 0 ? "Today" : daysToGo === 1 ? "Tomorrow" : `In ${daysToGo} days`}
-              </span>
-            </div>
-            <h2 className="mt-3 font-display text-[28px] font-bold leading-[34px] text-ink">{event.name}</h2>
-            <p className="mt-1 text-[14px] text-muted">By {organizerName}</p>
-          </div>
-          <ul className="space-y-2 text-[14px] leading-[22px] text-body lg:mt-10 lg:w-[300px]">
-            <Info icon={Clock3}>
-              {formatTime(event.startTime)} to {formatTime(event.endTime)}
-            </Info>
-            <Info icon={MapPin}>{event.location}</Info>
-          </ul>
-        </div>
-        <footer className="flex min-h-[72px] flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-3">
-          <StatePill tone="accepted" icon={Check}>
-            Registered
-          </StatePill>
-          <Link to={`/events/${event.eventId}/suggestions`} className={buttonClasses("primary", "md")}>
-            View suggestions
-          </Link>
-        </footer>
+      <div className="px-6 pb-6 pt-5">
+        <h2 className="font-display text-[26px] font-bold leading-8 text-ink">{event.name}</h2>
+        <p className="mt-1 text-[14px] text-muted">By {organizerName}</p>
+        <dl className="mt-6 grid gap-5 md:grid-cols-3">
+          <Fact icon={CalendarDays} label="Date">
+            {formatDateLong(event.eventDate)}
+          </Fact>
+          <Fact icon={Clock3} label="Time">
+            {formatTime(event.startTime)} to {formatTime(event.endTime)}
+          </Fact>
+          <Fact icon={MapPin} label="Place">
+            {event.location}
+          </Fact>
+        </dl>
       </div>
+
+      <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-line px-6 py-4">
+        {topMatches.length > 0 ? (
+          <div className="flex items-center gap-3">
+            <div className="flex">
+              {topMatches.map((p, i) => (
+                <Avatar
+                  key={p.userId}
+                  firstName={p.firstName}
+                  lastName={p.lastName}
+                  size={40}
+                  className={cn("bg-avatar-solid ring-2 ring-surface", i > 0 && "-ml-1")}
+                />
+              ))}
+            </div>
+            <p className="text-[14px] text-body">
+              <span className="font-semibold text-ink">{names(topMatches)}</span>{" "}
+              {topMatches.length === 1 ? "is your top match" : "are your top matches"}
+            </p>
+          </div>
+        ) : (
+          <p className="text-[14px] text-body">Your suggestions for this event are ready.</p>
+        )}
+        <Link to={`/events/${event.eventId}/suggestions`} className={buttonClasses("primary", "md")}>
+          View suggestions
+        </Link>
+      </footer>
     </article>
+  );
+}
+
+function names(people: PersonView[]) {
+  const first = people.map((p) => p.firstName);
+  return first.length <= 1 ? first.join("") : `${first.slice(0, -1).join(", ")} and ${first[first.length - 1]}`;
+}
+
+function Fact({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-ink">
+        <Icon size={19} aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <dt className="text-[13px] leading-5 text-muted">{label}</dt>
+        <dd className="text-[15px] font-semibold leading-[22px] text-ink">{children}</dd>
+      </div>
+    </div>
   );
 }
 

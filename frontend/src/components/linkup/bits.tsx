@@ -4,12 +4,22 @@ import type { RequestStatus } from "@/types";
 import { cn, initials } from "@/lib/format";
 
 /** Initials avatar. There is no photo column in the database, so there are no photos. */
-export function Avatar({ firstName, lastName, size = 40 }: { firstName: string; lastName: string; size?: 32 | 40 | 48 | 64 }) {
+export function Avatar({
+  firstName,
+  lastName,
+  size = 40,
+  className,
+}: {
+  firstName: string;
+  lastName: string;
+  size?: 32 | 40 | 48 | 64;
+  className?: string;
+}) {
   const text = { 32: "text-[13px]", 40: "text-[15px]", 48: "text-[17px]", 64: "text-[22px]" }[size];
   return (
     <span
       aria-hidden
-      className={cn("grid shrink-0 place-items-center rounded-full bg-avatar-bg font-display font-bold text-avatar-fg", text)}
+      className={cn("grid shrink-0 place-items-center rounded-full bg-avatar-bg font-display font-bold text-avatar-fg", text, className)}
       style={{ width: size, height: size }}
     >
       {initials(firstName, lastName)}

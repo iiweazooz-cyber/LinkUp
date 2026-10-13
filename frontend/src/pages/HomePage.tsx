@@ -1,16 +1,15 @@
 import { CalendarSearch } from "lucide-react";
 import { Link } from "react-router-dom";
-import { getCurrentEvent, hasCompleteProfile } from "@/api/store";
-import { CURRENT_ATTENDEE_ID, TODAY, users } from "@/mocks/data";
+import { getCurrentEvent, getTopMatches, hasCompleteProfile } from "@/api/store";
+import { CURRENT_ATTENDEE_ID, users } from "@/mocks/data";
+import { initials } from "@/lib/format";
 import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
 import { EmptyState } from "@/components/linkup/EmptyState";
-import { CurrentEventTicket, ProfileNotice } from "@/components/linkup/events";
+import { CurrentEventCard, ProfileNotice } from "@/components/linkup/events";
+import { NetworkArt } from "@/components/linkup/NetworkArt";
 import { SectionTitle } from "@/components/linkup/page-controls";
 import { buttonClasses } from "@/components/ui/button";
-
-const DAY = 24 * 60 * 60 * 1000;
-const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
 
 /** Attendee home (UC1 lands here). It shows your current event, the way into its
  *  connection suggestions (UC5 step 1). One active event at a time (1.7.4). */
@@ -18,30 +17,47 @@ export function HomePage() {
   useReviewStage(); // "before" | "noprofile" for review screenshots
   const me = users.find((u) => u.userId === CURRENT_ATTENDEE_ID)!;
   const current = getCurrentEvent(CURRENT_ATTENDEE_ID);
+  const topMatches = current ? getTopMatches(CURRENT_ATTENDEE_ID, current.event.eventId) : [];
 
   return (
-    <AppShell role="ATTENDEE" header={{ title: `Welcome back, ${me.firstName}` }}>
-      {!hasCompleteProfile(CURRENT_ATTENDEE_ID) && <ProfileNotice />}
+    <AppShell role="ATTENDEE">
+      <section className="relative mt-1 overflow-hidden rounded-3xl bg-[linear-gradient(115deg,var(--color-hero-from)_30%,var(--color-hero-to))] px-7 py-9 sm:px-10">
+        <div className="relative z-10 max-w-[520px]">
+          <h1 className="font-display text-[34px] font-bold leading-[42px] tracking-[-0.01em] text-white">
+            Welcome back, {me.firstName}
+          </h1>
+          <p className="mt-2 text-[16px] leading-6 text-hero-muted">
+            Meet the people at your event who share your skills, interests and networking goals.
+          </p>
+        </div>
+        <NetworkArt
+          initials={initials(me.firstName, me.lastName)}
+          className="pointer-events-none absolute right-8 top-0 hidden h-full lg:block"
+        />
+      </section>
 
-      <SectionTitle>Your event</SectionTitle>
-      {current ? (
-        <>
-          <CurrentEventTicket view={current} daysToGo={daysBetween(TODAY, current.event.eventDate)} />
-          <p className="mt-3 text-[14px] text-page-muted">You can register for your next event after this one ends.</p>
-        </>
-      ) : (
-        <EmptyState
-          icon={CalendarSearch}
-          title="You're not registered for an event"
-          action={
-            <Link to="/events" className={buttonClasses("primary", "md")}>
-              Browse events
-            </Link>
-          }
-        >
-          Register for an event to see who you should meet there.
-        </EmptyState>
-      )}
+      <div className="mt-8">
+        {!hasCompleteProfile(CURRENT_ATTENDEE_ID) && <ProfileNotice />}
+        <SectionTitle>Your event</SectionTitle>
+        {current ? (
+          <>
+            <CurrentEventCard view={current} topMatches={topMatches} />
+            <p className="mt-3 text-[14px] text-page-muted">You can register for your next event after this one ends.</p>
+          </>
+        ) : (
+          <EmptyState
+            icon={CalendarSearch}
+            title="You're not registered for an event"
+            action={
+              <Link to="/events" className={buttonClasses("primary", "md")}>
+                Browse events
+              </Link>
+            }
+          >
+            Register for an event to see who you should meet there.
+          </EmptyState>
+        )}
+      </div>
     </AppShell>
   );
 }

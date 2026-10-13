@@ -15,6 +15,15 @@ export function formatDate(iso: string) {
   return `${weekday}, ${d} ${months[m - 1]} ${y}`;
 }
 
+const monthsLong = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const daysLong = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** "2026-11-17" -> "Tuesday, 17 November 2026" */
+export function formatDateLong(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${daysLong[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} ${monthsLong[m - 1]} ${y}`;
+}
+
 export function monthShort(iso: string) {
   return months[Number(iso.slice(5, 7)) - 1];
 }

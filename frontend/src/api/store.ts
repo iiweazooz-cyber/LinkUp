@@ -270,6 +270,13 @@ export function getCurrentEvent(attendeeId: number): EventView | null {
   return active ? eventView(active.eventId, attendeeId) : null;
 }
 
+/** The first few people on the attendee's suggestion list for an event (Home preview). */
+export function getTopMatches(attendeeId: number, eventId: number, count = 3): PersonView[] {
+  return generateRankedSuggestions(attendeeId, eventId)
+    .slice(0, count)
+    .map((m) => personView(m.suggestedAttendeeId));
+}
+
 export function isRegisteredFor(attendeeId: number, eventId: number) {
   return isRegistered(attendeeId, eventId);
 }
