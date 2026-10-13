@@ -55,7 +55,7 @@ export function SuggestionsPage() {
         back: { to: "/", label: "Home" },
         meta: (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-8 items-center rounded-full bg-pill-bg px-3 text-[14px] font-bold text-page-ink ring-1 ring-inset ring-pill-line">
+            <span className="inline-flex h-8 items-center rounded-full bg-pill-bg px-3 text-[14px] font-bold text-pill-fg ring-1 ring-inset ring-pill-line">
               {event.name}
             </span>
             <MetaPill icon={CalendarDays}>{formatDate(event.eventDate)}</MetaPill>
@@ -147,8 +147,8 @@ function LoadingBadges() {
 
 function MetaPill({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
-    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-pill-bg px-3 text-[14px] text-page-ink ring-1 ring-inset ring-pill-line">
-      <Icon size={15} className="text-page-muted" aria-hidden />
+    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-pill-bg px-3 text-[14px] font-medium text-pill-fg ring-1 ring-inset ring-pill-line">
+      <Icon size={15} className="text-pill-icon" aria-hidden />
       {children}
     </span>
   );

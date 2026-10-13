@@ -5,7 +5,7 @@ type Variant = "primary" | "soft" | "secondary" | "outline" | "ghost";
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-on-brand hover:bg-brand-hover disabled:opacity-50",
+  primary: "bg-cta-bg text-cta-fg border-[1.5px] border-cta-border hover:bg-cta-hover disabled:opacity-50",
   soft: "bg-brand-tint text-brand-ink hover:brightness-110 disabled:opacity-50",
   secondary: "bg-chip text-ink hover:brightness-110 disabled:opacity-50",
   outline: "bg-transparent text-brand-ink border-[1.5px] border-brand hover:bg-brand-tint disabled:opacity-50",
