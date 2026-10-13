@@ -1,22 +1,27 @@
-import { UserPlus } from "lucide-react";
-import { Link } from "react-router-dom";
 import type { SuggestionView } from "@/api/store";
 import { percent } from "@/lib/format";
-import { Button, buttonClasses } from "@/components/ui/button";
-import { Avatar, ChipList, StatusPill, type ChipTone } from "./bits";
+import { cn } from "@/lib/format";
+import { Avatar, ChipList, type ChipTone } from "./bits";
+import { SuggestionActions } from "./suggestion-parts";
 
 interface Props {
   suggestion: SuggestionView;
   onSend: (s: SuggestionView) => void;
+  className?: string;
 }
 
 /** The LinkUp signature element: each suggested attendee is shown as a conference name badge. */
-export function AttendeeBadge({ suggestion, onSend }: Props) {
+export function AttendeeBadge({ suggestion, onSend, className }: Props) {
   const { person, rank, similarityScore, shared } = suggestion;
   const pct = percent(similarityScore);
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-card-edge bg-surface shadow-[0_2px_6px_rgba(0,0,0,0.12)] transition-shadow hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.45)]">
+    <article
+      className={cn(
+        "flex h-full flex-col overflow-hidden rounded-2xl border border-card-edge bg-surface shadow-[0_2px_6px_rgba(0,0,0,0.12)] transition-shadow hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.45)]",
+        className,
+      )}
+    >
       {/* Badge band: rank and match score */}
       <div className="relative flex h-12 items-center justify-between bg-band px-5">
         <span className="grid h-7 min-w-10 place-items-center rounded-full bg-rank-bg px-2.5 font-display text-[15px] font-bold text-rank-fg">
@@ -36,7 +41,7 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
         aria-valuemax={100}
         aria-valuenow={pct}
       >
-        <div className="h-full rounded-r-full bg-meter" style={{ width: `${pct}%` }} />
+        <div className="meter-fill h-full rounded-r-full bg-meter" style={{ width: `${pct}%` }} />
       </div>
 
       <div className="flex-1 px-5 pb-5 pt-4">
@@ -54,7 +59,7 @@ export function AttendeeBadge({ suggestion, onSend }: Props) {
       </div>
 
       <footer className="flex h-[72px] items-center justify-between gap-3 border-t border-line px-5">
-        <Footer suggestion={suggestion} onSend={onSend} />
+        <SuggestionActions suggestion={suggestion} onSend={onSend} />
       </footer>
     </article>
   );
@@ -68,50 +73,5 @@ function Row({ label, items, shared, tone }: { label: string; items: string[]; s
         <ChipList items={items} shared={shared} tone={tone} />
       </dd>
     </div>
-  );
-}
-
-function Footer({ suggestion, onSend }: Props) {
-  const { action, person } = suggestion;
-
-  if (action.kind === "none") {
-    return (
-      <Button className="w-full" onClick={() => onSend(suggestion)}>
-        <UserPlus size={18} aria-hidden />
-        Send request
-      </Button>
-    );
-  }
-
-  if (action.kind === "received" && action.status === "PENDING") {
-    return (
-      <>
-        <span className="text-[14px] text-body">
-          <span className="font-semibold text-ink">{person.firstName}</span> sent you a request
-        </span>
-        <Link to="/requests" className={buttonClasses("primary", "sm")}>
-          Respond
-        </Link>
-      </>
-    );
-  }
-
-  const note =
-    action.status === "PENDING"
-      ? `Waiting for ${person.firstName}'s response`
-      : action.status === "REJECTED"
-        ? "Request closed"
-        : null;
-
-  return (
-    <>
-      <StatusPill status={action.status} />
-      {note && <span className="text-[13px] text-muted">{note}</span>}
-      {action.status === "ACCEPTED" && (
-        <Link to={action.kind === "sent" ? "/summary" : "/requests"} className={buttonClasses("soft", "sm")}>
-          View contact
-        </Link>
-      )}
-    </>
   );
 }

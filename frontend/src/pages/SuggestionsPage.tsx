@@ -6,10 +6,40 @@ import { getEvent, getSuggestions, sendConnectionRequest, type SuggestionView } 
 import { CURRENT_ATTENDEE_ID } from "@/mocks/data";
 import { formatDate, formatTime } from "@/lib/format";
 import { AppShell } from "@/components/linkup/AppShell";
-import { AttendeeBadge } from "@/components/linkup/AttendeeBadge";
 import { EmptyState } from "@/components/linkup/EmptyState";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { ConfirmDialog, DialogClose } from "@/components/ui/dialog";
+import { useLayout, type Layout } from "@/lib/design";
+import { BadgeGrid, BreakdownLayout, PodiumLayout, SpotlightLayout, type LayoutProps } from "./suggestions/CardLayouts";
+import { BannerLayout, FiltersLayout, ListLayout, SplitLayout } from "./suggestions/ToolLayouts";
+
+/** Temporary: the eight layouts to choose from (?layout=...). */
+const LAYOUT_VIEWS: Record<Layout, (p: LayoutProps) => ReactNode> = {
+  badges: BadgeGrid,
+  spotlight: SpotlightLayout,
+  podium: PodiumLayout,
+  list: ListLayout,
+  banner: BannerLayout,
+  breakdown: BreakdownLayout,
+  split: SplitLayout,
+  filters: FiltersLayout,
+};
+
+function layoutNote(layout: Layout, n: number) {
+  const ranked = `${n} attendees from this event, ranked by shared skills, interests and networking goals.`;
+  switch (layout) {
+    case "list":
+      return `${ranked} The tags are what you share with each person.`;
+    case "banner":
+      return "Ranked by shared skills, interests and networking goals. Coloured tags are the ones you share with them.";
+    case "breakdown":
+      return `${n} attendees from this event. Each person gets a score for skills, interests and networking goals, and the match is the average of the three.`;
+    case "split":
+      return `${ranked} Select a person to see what you share.`;
+    default:
+      return `${ranked} Coloured tags are the ones you share with them.`;
+  }
+}
 
 /** UC5 View Connection Suggestions, with UC6 Send Connection Request. */
 export function SuggestionsPage() {
@@ -17,6 +47,8 @@ export function SuggestionsPage() {
   const [params] = useSearchParams();
   const forced = params.get("state"); // "loading" | "empty" for review screenshots
   const event = getEvent(eventId);
+  const layout = useLayout();
+  const View = LAYOUT_VIEWS[layout];
 
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<SuggestionView[]>([]);
@@ -53,7 +85,7 @@ export function SuggestionsPage() {
       header={{
         title: "Connection suggestions",
         back: { to: "/", label: "Home" },
-        meta: (
+        meta: layout === "banner" ? undefined : (
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex h-8 items-center rounded-full bg-pill-bg px-3 text-[14px] font-bold text-pill-fg ring-1 ring-inset ring-pill-line">
               {event.name}
@@ -65,10 +97,7 @@ export function SuggestionsPage() {
             <MetaPill icon={MapPin}>{event.location}</MetaPill>
           </div>
         ),
-        note:
-          !loading && items.length > 0
-            ? `${items.length} attendees from this event, ranked by shared skills, interests and networking goals. Coloured tags are the ones you share with them.`
-            : undefined,
+        note: !loading && items.length > 0 ? layoutNote(layout, items.length) : undefined,
       }}
     >
       {loading ? (
@@ -86,11 +115,7 @@ export function SuggestionsPage() {
           Add more skills, interests or networking goals to your profile to improve future suggestions.
         </EmptyState>
       ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {items.map((s) => (
-            <AttendeeBadge key={s.suggestionId} suggestion={s} onSend={setTarget} />
-          ))}
-        </div>
+        <View items={items} onSend={setTarget} event={event} />
       )}
 
       <ConfirmDialog

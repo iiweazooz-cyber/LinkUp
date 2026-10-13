@@ -38,12 +38,25 @@ function cosine(a: number[], b: number[]): number {
   return shared / Math.sqrt(a.length * b.length);
 }
 
+/** The three parts of the score, one per category (0 to 1). Used to show how the score is made. */
+export interface CategoryScores {
+  skills: number;
+  interests: number;
+  goals: number;
+}
+
+export function categoryScores(profileA: ProfileVectors, profileB: ProfileVectors): CategoryScores {
+  return {
+    skills: cosine(profileA.skillIds, profileB.skillIds),
+    interests: cosine(profileA.interestIds, profileB.interestIds),
+    goals: cosine(profileA.goalIds, profileB.goalIds),
+  };
+}
+
 export function calculateSimilarity(profileA: ProfileVectors, profileB: ProfileVectors): number {
   const w = MATCHING_WEIGHTS;
-  const score =
-    w.skills * cosine(profileA.skillIds, profileB.skillIds) +
-    w.interests * cosine(profileA.interestIds, profileB.interestIds) +
-    w.goals * cosine(profileA.goalIds, profileB.goalIds);
+  const c = categoryScores(profileA, profileB);
+  const score = w.skills * c.skills + w.interests * c.interests + w.goals * c.goals;
   return Math.round(score * 10000) / 10000;
 }
 

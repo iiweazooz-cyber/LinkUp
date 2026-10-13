@@ -4,8 +4,8 @@ import type { RequestStatus } from "@/types";
 import { cn, initials } from "@/lib/format";
 
 /** Initials avatar. There is no photo column in the database, so there are no photos. */
-export function Avatar({ firstName, lastName, size = 40 }: { firstName: string; lastName: string; size?: 32 | 40 | 48 }) {
-  const text = size === 32 ? "text-[13px]" : size === 48 ? "text-[17px]" : "text-[15px]";
+export function Avatar({ firstName, lastName, size = 40 }: { firstName: string; lastName: string; size?: 32 | 40 | 48 | 64 }) {
+  const text = { 32: "text-[13px]", 40: "text-[15px]", 48: "text-[17px]", 64: "text-[22px]" }[size];
   return (
     <span
       aria-hidden

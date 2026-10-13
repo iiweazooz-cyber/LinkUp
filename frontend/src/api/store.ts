@@ -13,7 +13,13 @@ import {
   skills,
   users,
 } from "@/mocks/data";
-import { calculateSimilarity, generateRankedSuggestions, profileVectors } from "@/services/matching";
+import {
+  calculateSimilarity,
+  categoryScores,
+  generateRankedSuggestions,
+  profileVectors,
+  type CategoryScores,
+} from "@/services/matching";
 
 /* ---------- ConnectionSuggestion rows (Table 22) ---------- */
 
@@ -98,6 +104,8 @@ export interface SuggestionView {
   similarityScore: number;
   person: PersonView;
   shared: SharedItems;
+  /** Per-category part of the score (computed, not stored). */
+  breakdown: CategoryScores;
   action: SuggestionAction;
 }
 
@@ -118,6 +126,7 @@ function requestBetween(senderId: number, recipientId: number, eventId: number) 
 
 export function getSuggestions(attendeeId: number, eventId: number): SuggestionView[] {
   const me = personView(attendeeId);
+  const myVectors = profileVectors(attendeeId);
   return generateRankedSuggestions(attendeeId, eventId).map((m) => {
     const row = upsertSuggestion(attendeeId, m.suggestedAttendeeId, eventId, m.similarityScore);
     const sent = requestBetween(attendeeId, m.suggestedAttendeeId, eventId);
@@ -133,6 +142,7 @@ export function getSuggestions(attendeeId: number, eventId: number): SuggestionV
       similarityScore: row.similarityScore,
       person: personView(m.suggestedAttendeeId),
       shared: sharedItems(me, personView(m.suggestedAttendeeId)),
+      breakdown: categoryScores(myVectors, profileVectors(m.suggestedAttendeeId)),
       action,
     };
   });

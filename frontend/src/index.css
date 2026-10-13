@@ -408,6 +408,61 @@ html[data-design="pearl"] {
   --color-pill-icon: #2a5f9e;
 }
 
+/* The one moving moment: match bars fill from left to right when the suggestions load. */
+@keyframes linkup-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.meter-fill {
+  transform-origin: left center;
+  animation: linkup-fill 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Slider in the filter panel (track coloured from the left by an inline gradient). */
+.range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  cursor: pointer;
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--color-meter);
+  border: 3px solid var(--color-surface);
+  box-shadow: 0 0 0 1.5px var(--color-meter);
+}
+.range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--color-meter);
+  border: 3px solid var(--color-surface);
+  box-shadow: 0 0 0 1.5px var(--color-meter);
+}
+.range:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 4px;
+}
+
+/* Answer to a click: the detail panel eases in when another person is selected. */
+@keyframes linkup-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.detail-in {
+  animation: linkup-in 0.25s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

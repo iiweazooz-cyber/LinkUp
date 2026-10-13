@@ -22,7 +22,7 @@ import { useDesign } from "@/lib/design";
 /** The LinkUp logo (L and U mark with the name), in the colours of the palette. */
 export function Logo() {
   const design = useDesign();
-  return <img src={`./logo-${design}.svg`} alt="LinkUp" className="h-[36px] w-auto" />;
+  return <img src={`./logo-${design}.svg`} alt="LinkUp" className="h-8 w-auto sm:h-[36px]" />;
 }
 
 interface NavItem {
@@ -108,39 +108,40 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
     <div className="min-h-screen">
       {/* Menu bar on top */}
       <header className="border-b border-bar-line bg-bar">
-        <div className="mx-auto flex h-16 max-w-[1184px] items-center px-8">
+        <div className="mx-auto flex h-16 max-w-[1184px] items-center px-4 sm:px-8">
           <Logo />
-          <nav aria-label="Main" className="ml-9 flex h-full items-stretch gap-1.5">
+          <nav aria-label="Main" className="ml-3 flex h-full items-stretch sm:ml-9 sm:gap-1.5">
             {items.map((item) => {
               const active = isActive(item);
               return (
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  aria-label={item.label}
                   className={cn(
-                    "relative flex items-center gap-2 px-3 text-[15px] font-semibold transition-colors",
+                    "relative flex items-center gap-2 px-2 text-[15px] font-semibold transition-colors sm:px-3",
                     active ? "text-nav-fg" : "text-nav-muted hover:text-nav-fg",
                   )}
                 >
                   <item.icon size={18} strokeWidth={2} className={active ? "text-nav-accent" : undefined} aria-hidden />
-                  {item.label}
+                  <span className="hidden lg:inline">{item.label}</span>
                   {!!item.count && <Badge count={item.count} />}
-                  {active && <span aria-hidden className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-nav-accent" />}
+                  {active && <span aria-hidden className="absolute inset-x-2 bottom-0 sm:inset-x-3 h-[3px] rounded-t-full bg-nav-accent" />}
                 </NavLink>
               );
             })}
           </nav>
 
           <Menu.Root>
-            <Menu.Trigger className="ml-auto flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-nav-hover">
+            <Menu.Trigger className="ml-auto flex items-center gap-2.5 rounded-xl py-1.5 text-left hover:bg-nav-hover md:px-2">
               <UserAvatar firstName={user.firstName} lastName={user.lastName} />
-              <span className="leading-tight">
+              <span className="hidden leading-tight md:block">
                 <span className="block text-[14px] font-semibold text-nav-fg">
                   {user.firstName} {user.lastName}
                 </span>
                 <span className="block text-[12px] text-nav-muted">{roleLabel}</span>
               </span>
-              <ChevronDown size={16} className="text-nav-muted" aria-hidden />
+              <ChevronDown size={16} className="hidden text-nav-muted md:block" aria-hidden />
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Content
@@ -160,8 +161,8 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
         </div>
       </header>
 
-      {header && <Heading header={header} className="mx-auto max-w-[1184px] px-8 pt-7" />}
-      <main className="mx-auto w-full max-w-[1184px] px-8 pb-14 pt-6">{children}</main>
+      {header && <Heading header={header} className="mx-auto max-w-[1184px] px-4 pt-7 sm:px-8" />}
+      <main className="mx-auto w-full max-w-[1184px] px-4 pb-14 pt-6 sm:px-8">{children}</main>
     </div>
   );
 }
