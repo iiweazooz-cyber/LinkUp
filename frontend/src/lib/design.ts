@@ -1,8 +1,8 @@
 import { useSearchParams } from "react-router-dom";
 
-/** Temporary: eight colour palettes to choose from (?design=...). After the choice,
- *  this file and the unused palettes are deleted. Generated names: see scratchpad/themes4.py. */
-export const DESIGNS = ["midnight", "charcoal", "plum", "graphite", "sky", "lilac", "butter", "peach"] as const;
+/** Temporary: sixteen colour palettes to choose from (?design=...). After the choice,
+ *  this file and the unused palettes are deleted. Generated names: see scratchpad/themes5.py. */
+export const DESIGNS = ["midnight", "charcoal", "plum", "graphite", "sky", "lilac", "butter", "peach", "steel", "slate", "navy", "wine", "cobalt", "violet", "terracotta", "berry"] as const;
 export type Design = (typeof DESIGNS)[number];
 
 export function useDesign(): Design {
