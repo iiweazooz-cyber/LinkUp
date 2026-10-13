@@ -17,7 +17,7 @@ import { users, CURRENT_ATTENDEE_ID, CURRENT_ORGANIZER_ID } from "@/mocks/data";
 import { pendingIncomingCount } from "@/api/store";
 import type { Role } from "@/types";
 import { cn, initials } from "@/lib/format";
-import { useDesign, useLayout } from "@/lib/design";
+import { useDesign } from "@/lib/design";
 
 /** The LinkUp logo (L and U mark with the name), in the colours of the palette. */
 export function Logo() {
@@ -95,7 +95,6 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const design = useDesign();
-  const layout = useLayout();
   const items = navItems(role, userId);
   const roleLabel = role === "ATTENDEE" ? "Attendee" : "Event Organizer";
   const isActive = (item: NavItem) => (item.match ? item.match(pathname) : pathname === item.to);
@@ -105,69 +104,13 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
     document.documentElement.dataset.design = design;
   }, [design]);
 
-  if (layout === "side") {
-    return (
-      <div className="min-h-screen">
-        {/* Menu on the left */}
-        <aside className="fixed inset-y-0 left-0 z-30 flex w-[248px] flex-col bg-bar px-4 pb-5 pt-6">
-          <div className="px-2">
-            <Logo />
-          </div>
-          <nav aria-label="Main" className="mt-9 flex flex-col gap-1">
-            {items.map((item) => {
-              const active = isActive(item);
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={cn(
-                    "relative flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition-colors",
-                    active ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/5 hover:text-white",
-                  )}
-                >
-                  {active && <span aria-hidden className="absolute -left-4 top-2 bottom-2 w-1 rounded-r-full bg-nav-accent" />}
-                  <item.icon size={19} strokeWidth={2} className={active ? "text-nav-accent" : undefined} aria-hidden />
-                  <span className="flex-1">{item.label}</span>
-                  {!!item.count && <Badge count={item.count} />}
-                </NavLink>
-              );
-            })}
-          </nav>
-
-          <div className="mt-auto flex items-center gap-3 rounded-xl border border-white/10 px-3 py-3">
-            <UserAvatar firstName={user.firstName} lastName={user.lastName} />
-            <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[14px] font-semibold text-white">
-                {user.firstName} {user.lastName}
-              </span>
-              <span className="block text-[12px] text-white/70">{roleLabel}</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => navigate("/login")}
-              aria-label="Log out"
-              className="grid h-8 w-8 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
-            >
-              <LogOut size={17} aria-hidden />
-            </button>
-          </div>
-        </aside>
-
-        <div className="pl-[248px]">
-          {header && <Heading header={header} className="max-w-[1100px] px-8 pt-8" />}
-          <main className="w-full max-w-[1100px] px-8 pb-14 pt-6">{children}</main>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen">
       {/* Menu bar on top */}
       <header className="bg-bar">
         <div className="mx-auto flex h-16 max-w-[1184px] items-center px-8">
           <Logo />
-          <nav aria-label="Main" className="ml-10 flex h-full items-stretch gap-1">
+          <nav aria-label="Main" className="ml-9 flex h-full items-stretch gap-1.5">
             {items.map((item) => {
               const active = isActive(item);
               return (
@@ -179,6 +122,7 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
                     active ? "text-white" : "text-white/70 hover:text-white",
                   )}
                 >
+                  <item.icon size={18} strokeWidth={2} className={active ? "text-nav-accent" : undefined} aria-hidden />
                   {item.label}
                   {!!item.count && <Badge count={item.count} />}
                   {active && <span aria-hidden className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-nav-accent" />}
