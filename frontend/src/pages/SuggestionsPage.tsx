@@ -85,7 +85,7 @@ export function SuggestionsPage() {
       header={{
         title: "Connection suggestions",
         back: { to: "/", label: "Home" },
-        meta: layout === "banner" ? undefined : (
+        meta: layout === "banner" && !loading && items.length > 0 ? undefined : (
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex h-8 items-center rounded-full bg-pill-bg px-3 text-[14px] font-bold text-pill-fg ring-1 ring-inset ring-pill-line">
               {event.name}
