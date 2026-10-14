@@ -1,5 +1,6 @@
 import { CalendarCheck, CalendarX2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { getCurrentEvent, getPublishedEvents, hasCompleteProfile, registerForEvent, type EventView } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/mocks/data";
@@ -14,7 +15,13 @@ import { ConfirmDialog, DialogClose } from "@/components/ui/dialog";
 
 /** UC4 Register for Event: the list of published events (the "event list page" in 3.5.1),
  *  with event search and filtering (MoSCoW: Should Have). One active event at a time (1.7.4). */
+/** Opens fresh when the review state (?state=...) changes, so its data matches the state. */
 export function EventsPage() {
+  const [params] = useSearchParams();
+  return <EventsPageContent key={params.get("state") ?? ""} />;
+}
+
+function EventsPageContent() {
   const state = useReviewStage(); // "before" | "noprofile" | "noevents" for review screenshots
   const profileComplete = hasCompleteProfile(CURRENT_ATTENDEE_ID);
 

@@ -201,6 +201,8 @@ export function activeRegistration(attendeeId: number) {
 export interface EventView {
   event: Event;
   organizerName: string;
+  /** EventRegistration rows for the event (computed, not stored). */
+  registeredCount: number;
   spotsLeft: number;
   isFull: boolean;
   isRegistered: boolean;
@@ -220,6 +222,7 @@ export function eventView(eventId: number, attendeeId: number): EventView {
   return {
     event,
     organizerName: `${organizer.firstName} ${organizer.lastName}`,
+    registeredCount: count,
     spotsLeft: Math.max(event.capacity - count, 0),
     isFull: count >= event.capacity,
     isRegistered: isRegistered(attendeeId, eventId),

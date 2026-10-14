@@ -54,33 +54,29 @@ interface CardProps {
 
 /** One published event, in the same badge shape as the suggestion cards. */
 export function EventCard({ view, canRegister, onRegister }: CardProps) {
-  const { event, spotsLeft, isFull, organizerName } = view;
-  const taken = Math.round(((event.capacity - spotsLeft) / event.capacity) * 100);
+  const { event, registeredCount, organizerName } = view;
+  const taken = Math.min(100, Math.round((registeredCount / event.capacity) * 100));
 
   return (
     <article className={cn("flex h-full flex-col transition-shadow hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.45)]", cardClasses)}>
-      {/* Band: category and places left */}
+      {/* Band: category and registrations against capacity */}
       <div className="flex h-12 items-center justify-between bg-band px-5">
         <CategoryChip>{event.category}</CategoryChip>
         <span className="text-[15px] font-bold tabular-nums text-band-fg">
-          {isFull ? (
-            "Full"
-          ) : (
-            <>
-              {spotsLeft} <span className="text-[13px] font-medium text-band-muted">{spotsLeft === 1 ? "place" : "places"} left</span>
-            </>
-          )}
+          {registeredCount}
+          <span className="text-band-muted">/{event.capacity}</span>{" "}
+          <span className="text-[13px] font-medium text-band-muted">registered</span>
         </span>
       </div>
 
-      {/* How full the event is: fills from left to right */}
+      {/* The same numbers as a bar: fills from left to right */}
       <div
         className="h-1.5 bg-track"
         role="meter"
-        aria-label={`${event.capacity - spotsLeft} of ${event.capacity} places taken`}
+        aria-label={`${registeredCount} of ${event.capacity} places taken`}
         aria-valuemin={0}
         aria-valuemax={event.capacity}
-        aria-valuenow={event.capacity - spotsLeft}
+        aria-valuenow={registeredCount}
       >
         <div className="meter-fill h-full rounded-r-full bg-meter" style={{ width: `${taken}%` }} />
       </div>

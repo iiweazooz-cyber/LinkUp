@@ -1,5 +1,5 @@
 import { CalendarSearch } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { getCurrentEvent, hasCompleteProfile } from "@/api/store";
 import { CURRENT_ATTENDEE_ID, users } from "@/mocks/data";
 import { initials } from "@/lib/format";
@@ -13,7 +13,13 @@ import { buttonClasses } from "@/components/ui/button";
 
 /** Attendee home (UC1 lands here). It shows your current event, the way into its
  *  connection suggestions (UC5 step 1). One active event at a time (1.7.4). */
+/** Opens fresh when the review state (?state=...) changes, so its data matches the state. */
 export function HomePage() {
+  const [params] = useSearchParams();
+  return <HomePageContent key={params.get("state") ?? ""} />;
+}
+
+function HomePageContent() {
   useReviewStage(); // "before" | "noprofile" for review screenshots
   const me = users.find((u) => u.userId === CURRENT_ATTENDEE_ID)!;
   const current = getCurrentEvent(CURRENT_ATTENDEE_ID);
