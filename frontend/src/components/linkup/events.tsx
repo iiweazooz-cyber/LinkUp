@@ -3,10 +3,10 @@
 import { Ban, CalendarCheck, CalendarDays, Check, Clock3, Lock, MapPin, UserRoundPen, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import type { EventView, PersonView } from "@/api/store";
+import type { EventView } from "@/api/store";
 import { cn, dayOfMonth, formatDate, formatDateLong, formatTime, monthShort } from "@/lib/format";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { Avatar, StatePill } from "./bits";
+import { StatePill } from "./bits";
 import { pageButtonClasses } from "./page-controls";
 
 export const cardClasses =
@@ -156,55 +156,34 @@ function EventActions({ view, canRegister, onRegister }: CardProps) {
 }
 
 /** Home: your current event, in the same badge shape as the event cards, with the date written out. */
-export function CurrentEventCard({ view, topMatches }: { view: EventView; topMatches: PersonView[] }) {
+export function CurrentEventCard({ view }: { view: EventView }) {
   const { event, organizerName } = view;
   return (
     <article className={cardClasses}>
-      <div className="flex h-14 items-center justify-between bg-band px-6">
+      <div className="flex h-14 items-center bg-band px-6">
         <CategoryChip>{event.category}</CategoryChip>
-        <StatePill tone="accepted" icon={Check}>
-          Registered
-        </StatePill>
       </div>
 
       <div className="px-6 pb-6 pt-5">
         <h2 className="font-display text-[26px] font-bold leading-8 text-ink">{event.name}</h2>
         <p className="mt-1 text-[14px] text-muted">By {organizerName}</p>
-        <dl className="mt-6 grid gap-5 md:grid-cols-3">
-          <Fact icon={CalendarDays} label="Date">
+        <dl className="mt-5 grid gap-3 md:grid-cols-3">
+          <FactTile icon={CalendarDays} label="Date">
             {formatDateLong(event.eventDate)}
-          </Fact>
-          <Fact icon={Clock3} label="Time">
+          </FactTile>
+          <FactTile icon={Clock3} label="Time">
             {formatTime(event.startTime)} to {formatTime(event.endTime)}
-          </Fact>
-          <Fact icon={MapPin} label="Place">
+          </FactTile>
+          <FactTile icon={MapPin} label="Place">
             {event.location}
-          </Fact>
+          </FactTile>
         </dl>
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-line px-6 py-4">
-        {topMatches.length > 0 ? (
-          <div className="flex items-center gap-3">
-            <div className="flex">
-              {topMatches.map((p, i) => (
-                <Avatar
-                  key={p.userId}
-                  firstName={p.firstName}
-                  lastName={p.lastName}
-                  size={40}
-                  className={cn("bg-avatar-solid ring-2 ring-surface", i > 0 && "-ml-1")}
-                />
-              ))}
-            </div>
-            <p className="text-[14px] text-body">
-              <span className="font-semibold text-ink">{names(topMatches)}</span>{" "}
-              {topMatches.length === 1 ? "is your top match" : "are your top matches"}
-            </p>
-          </div>
-        ) : (
-          <p className="text-[14px] text-body">Your suggestions for this event are ready.</p>
-        )}
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4">
+        <StatePill tone="accepted" icon={Check} size="lg">
+          Registered
+        </StatePill>
         <Link to={`/events/${event.eventId}/suggestions`} className={buttonClasses("primary", "md")}>
           View suggestions
         </Link>
@@ -213,19 +192,15 @@ export function CurrentEventCard({ view, topMatches }: { view: EventView; topMat
   );
 }
 
-function names(people: PersonView[]) {
-  const first = people.map((p) => p.firstName);
-  return first.length <= 1 ? first.join("") : `${first.slice(0, -1).join(", ")} and ${first[first.length - 1]}`;
-}
-
-function Fact({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
+/** One fact about the event as a small tile: icon, label, value. */
+function FactTile({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-center gap-3 rounded-xl bg-band px-4 py-3.5">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-ink">
         <Icon size={19} aria-hidden />
       </span>
       <div className="min-w-0">
-        <dt className="text-[13px] leading-5 text-muted">{label}</dt>
+        <dt className="text-[13px] leading-5 text-band-muted">{label}</dt>
         <dd className="text-[15px] font-semibold leading-[22px] text-ink">{children}</dd>
       </div>
     </div>

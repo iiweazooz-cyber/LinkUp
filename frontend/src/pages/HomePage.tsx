@@ -1,6 +1,6 @@
 import { CalendarSearch } from "lucide-react";
 import { Link } from "react-router-dom";
-import { getCurrentEvent, getTopMatches, hasCompleteProfile } from "@/api/store";
+import { getCurrentEvent, hasCompleteProfile } from "@/api/store";
 import { CURRENT_ATTENDEE_ID, users } from "@/mocks/data";
 import { initials } from "@/lib/format";
 import { useReviewStage } from "@/lib/review";
@@ -17,7 +17,6 @@ export function HomePage() {
   useReviewStage(); // "before" | "noprofile" for review screenshots
   const me = users.find((u) => u.userId === CURRENT_ATTENDEE_ID)!;
   const current = getCurrentEvent(CURRENT_ATTENDEE_ID);
-  const topMatches = current ? getTopMatches(CURRENT_ATTENDEE_ID, current.event.eventId) : [];
 
   return (
     <AppShell role="ATTENDEE">
@@ -41,7 +40,7 @@ export function HomePage() {
         <SectionTitle>Your event</SectionTitle>
         {current ? (
           <>
-            <CurrentEventCard view={current} topMatches={topMatches} />
+            <CurrentEventCard view={current} />
             <p className="mt-3 text-[14px] text-page-muted">You can register for your next event after this one ends.</p>
           </>
         ) : (

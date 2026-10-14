@@ -68,15 +68,27 @@ export function StatusPill({ status }: { status: RequestStatus }) {
 }
 
 /** A state pill for things other than requests (Registered, Event full). Same look as StatusPill. */
-export function StatePill({ tone, icon: Icon, children }: { tone: "accepted" | "pending"; icon: LucideIcon; children: ReactNode }) {
+export function StatePill({
+  tone,
+  icon: Icon,
+  size = "md",
+  children,
+}: {
+  tone: "accepted" | "pending";
+  icon: LucideIcon;
+  /** "lg" matches the height of a md button (40px), for a pill that sits beside one. */
+  size?: "md" | "lg";
+  children: ReactNode;
+}) {
   return (
     <span
       className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold",
+        "inline-flex items-center rounded-full font-bold",
+        size === "lg" ? "h-10 gap-2 px-4 text-[15px]" : "h-8 gap-1.5 px-3 text-[14px]",
         tone === "accepted" ? "bg-accepted-bg text-accepted-fg" : "bg-pending-bg text-pending-fg",
       )}
     >
-      <Icon size={15} strokeWidth={2.75} aria-hidden />
+      <Icon size={size === "lg" ? 17 : 15} strokeWidth={2.75} aria-hidden />
       {children}
     </span>
   );
