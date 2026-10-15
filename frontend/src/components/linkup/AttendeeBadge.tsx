@@ -52,17 +52,24 @@ export function AttendeeBadge({ suggestion, onSend, className }: Props) {
             {person.firstName} {person.lastName}
           </h3>
         </div>
-        <dl className="mt-4 space-y-3">
-          <Row label="Skills" items={person.skills} shared={shared.skills} tone="skill" />
-          <Row label="Interests" items={person.interests} shared={shared.interests} tone="interest" />
-          <Row label="Networking goals" items={person.networkingGoals} shared={shared.networkingGoals} tone="goal" />
-        </dl>
+        <ProfileRows person={person} shared={shared} />
       </div>
 
       <footer className="flex h-[72px] items-center justify-between gap-3 border-t border-line px-5">
         <Footer suggestion={suggestion} onSend={onSend} />
       </footer>
     </article>
+  );
+}
+
+/** Skills, interests and goals, with the ones you share in colour. Used on suggestions and requests. */
+export function ProfileRows({ person, shared }: { person: SuggestionView["person"]; shared: SuggestionView["shared"] }) {
+  return (
+    <dl className="mt-4 space-y-3">
+      <Row label="Skills" items={person.skills} shared={shared.skills} tone="skill" />
+      <Row label="Interests" items={person.interests} shared={shared.interests} tone="interest" />
+      <Row label="Networking goals" items={person.networkingGoals} shared={shared.networkingGoals} tone="goal" />
+    </dl>
   );
 }
 

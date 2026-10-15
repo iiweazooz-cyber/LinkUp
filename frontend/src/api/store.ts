@@ -160,6 +160,51 @@ export function pendingIncomingCount(attendeeId: number): number {
   }).length;
 }
 
+/* ---------- UC7: Respond to Connection Requests ---------- */
+
+/** A request someone sent to this attendee. The contact information is only filled in
+ *  once the request is ACCEPTED (UC7 step 4; data privacy, 3.5.2). */
+export interface IncomingRequestView {
+  requestId: number;
+  status: RequestStatus;
+  event: Event;
+  similarityScore: number;
+  person: PersonView;
+  shared: SharedItems;
+  contactInformation: string | null;
+}
+
+export function getIncomingRequests(attendeeId: number): IncomingRequestView[] {
+  if (reviewStage === "noprofile" && attendeeId === CURRENT_ATTENDEE_ID) return []; // a new attendee has no requests
+  const me = personView(attendeeId);
+  return connectionRequests.flatMap((r) => {
+    const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
+    if (!s || s.suggestedAttendeeId !== attendeeId) return [];
+    const person = personView(s.attendeeId);
+    return [
+      {
+        requestId: r.requestId,
+        status: r.status,
+        event: getEvent(s.eventId)!,
+        similarityScore: s.similarityScore,
+        person,
+        shared: sharedItems(me, person),
+        contactInformation: r.status === "ACCEPTED" ? getContactInformation(s.attendeeId) : null,
+      },
+    ];
+  });
+}
+
+/** Accept or reject a PENDING request sent to this attendee. Answers are final. */
+export function respondToRequest(attendeeId: number, requestId: number, answer: "ACCEPTED" | "REJECTED"): RequestStatus | null {
+  const r = connectionRequests.find((x) => x.requestId === requestId);
+  const s = r && connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
+  if (!r || !s || s.suggestedAttendeeId !== attendeeId) return null; // only the recipient can answer
+  if (r.status !== "PENDING") return r.status;
+  r.status = answer;
+  return answer;
+}
+
 /* ---------- Review stages (only for screenshots and the click-through) ----------
    "before":    the attendee before registering for their current event (UC4 figure).
    "noprofile": a first-time attendee: no profile and no registrations yet. */

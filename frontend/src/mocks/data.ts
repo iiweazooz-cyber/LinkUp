@@ -235,6 +235,8 @@ export const requestSeeds: RequestSeed[] = [
   { senderId: 1, recipientId: 6, eventId: 1, status: "ACCEPTED" }, // Faisal to Reem
   { senderId: 1, recipientId: 12, eventId: 3, status: "REJECTED" }, // Faisal to Abeer
   { senderId: 3, recipientId: 1, eventId: 1, status: "PENDING" }, // Omar to Faisal
+  { senderId: 8, recipientId: 1, eventId: 1, status: "PENDING" }, // Lama to Faisal
+  { senderId: 5, recipientId: 1, eventId: 1, status: "PENDING" }, // Khalid to Faisal
   { senderId: 9, recipientId: 1, eventId: 3, status: "ACCEPTED" }, // Hessa to Faisal (past event, answered)
   { senderId: 10, recipientId: 1, eventId: 3, status: "ACCEPTED" }, // Majed to Faisal
   { senderId: 11, recipientId: 1, eventId: 3, status: "REJECTED" }, // Turki to Faisal
