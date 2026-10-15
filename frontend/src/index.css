@@ -25,6 +25,7 @@
   --color-band: #2a3a55;
   --color-track: #1a2435;
   --color-line: #324667;
+  --color-field-line: #6a7fa1; /* edge of a text field or dropdown: 3.35:1 on the card (WCAG 1.4.11) */
   --color-ink: #f4f5f8;
   --color-body: #dde1e8;
   --color-muted: #b3bbc9;
