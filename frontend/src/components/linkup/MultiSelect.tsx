@@ -23,6 +23,7 @@ export function MultiSelect({
   selected,
   invalid = false,
   describedBy,
+  triggerId,
   onChange,
 }: {
   /** Name of the list for screen readers, e.g. "Skills". */
@@ -34,6 +35,8 @@ export function MultiSelect({
   selected: number[];
   invalid?: boolean;
   describedBy?: string;
+  /** id for the "Add …" button, so the page can move focus to this field. */
+  triggerId?: string;
   onChange: (ids: number[]) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -114,6 +117,7 @@ export function MultiSelect({
               type="button"
               aria-haspopup="listbox"
               aria-invalid={invalid}
+              id={triggerId}
               aria-describedby={describedBy}
               className="flex h-8 min-w-[160px] flex-1 items-center justify-between gap-2 rounded-lg px-2 text-[15px] font-medium text-placeholder hover:text-page-ink"
             >

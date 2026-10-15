@@ -1,5 +1,5 @@
 import { AlertCircle } from "lucide-react";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -26,6 +26,15 @@ export function ProfilePage() {
   return <ProfilePageContent key={params.get("state") ?? ""} />;
 }
 
+/** Fields in page order, and the element that takes focus when that field is missing. */
+const FIELD_ORDER: ProfileField[] = ["contactInformation", "skillIds", "interestIds", "goalIds"];
+const FIELD_ID: Record<ProfileField, string> = {
+  contactInformation: "contact",
+  skillIds: "skills-field",
+  interestIds: "interests-field",
+  goalIds: "goals-field",
+};
+
 const MAX_CONTACT = 255; // ProfessionalProfile.contactInformation VARCHAR(255)
 
 const sameIds = (a: number[], b: number[]) =>
@@ -47,7 +56,14 @@ function ProfilePageContent() {
   );
   const [form, setForm] = useState<ProfileForm>(saved);
   const [errors, setErrors] = useState<ProfileField[]>([]);
-  const errorRef = useRef<HTMLDivElement>(null);
+  // After a failed save: the field to move to, set once the red messages are on screen.
+  const [jumpTo, setJumpTo] = useState<{ field: ProfileField } | null>(null);
+  useEffect(() => {
+    if (!jumpTo) return;
+    const el = document.getElementById(FIELD_ID[jumpTo.field]);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [jumpTo]);
 
   const dirty = !sameForm(form, saved);
   // Once the attendee has tried to save, a field's error clears as soon as it is fixed.
@@ -60,12 +76,9 @@ function ProfilePageContent() {
     const result = saveProfile(CURRENT_ATTENDEE_ID, form);
     if (!result.ok) {
       setErrors(result.missing);
-      requestAnimationFrame(() =>
-        errorRef.current?.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        }),
-      );
+      // No banner: take the attendee straight to the first missing field (it is red, with its message under it).
+      const first = FIELD_ORDER.find((f) => result.missing.includes(f));
+      if (first) setJumpTo({ field: first });
       return;
     }
     setErrors([]);
@@ -93,21 +106,6 @@ function ProfilePageContent() {
         note: "LinkUp compares your skills, interests and networking goals with the other attendees at your event.",
       }}
     >
-      {shownErrors.length > 0 && (
-        <div
-          ref={errorRef}
-          role="alert"
-          className="mb-6 flex items-center gap-3 rounded-2xl bg-error-tint px-6 py-4 ring-1 ring-inset ring-error/25"
-        >
-          <AlertCircle size={22} className="shrink-0 text-error" aria-hidden />
-          <p className="text-[15px] text-page-ink">
-            <span className="font-bold">Your profile wasn't saved.</span>{" "}
-            Complete the highlighted{" "}
-            {shownErrors.length === 1 ? "part" : "parts"} and save again.
-          </p>
-        </div>
-      )}
-
       <article className="overflow-hidden rounded-2xl border border-pill-line bg-paper shadow-[0_1px_3px_rgba(18,23,34,0.06)]">
         {/* Who you are: from sign up, not edited here (UC2 covers the professional profile only).
             Initials, not a photo: the Users table has no photo column. */}
@@ -172,6 +170,7 @@ function ProfilePageContent() {
 
           <ChoiceRow
             title="Skills"
+          fieldId={FIELD_ID.skillIds}
             hint="The skills you have."
             noun="skills"
             error="Choose at least one skill."
@@ -183,6 +182,7 @@ function ProfilePageContent() {
           />
           <ChoiceRow
             title="Interests"
+          fieldId={FIELD_ID.interestIds}
             hint="The topics you are interested in."
             noun="interests"
             error="Choose at least one interest."
@@ -194,6 +194,7 @@ function ProfilePageContent() {
           />
           <ChoiceRow
             title="Networking goals"
+          fieldId={FIELD_ID.goalIds}
             hint="What you want from networking at events."
             noun="networking goals"
             error="Choose at least one networking goal."
@@ -278,6 +279,7 @@ function ChoiceRow({
   options,
   selected,
   invalid,
+  fieldId,
   onChange,
 }: {
   title: string;
@@ -288,6 +290,8 @@ function ChoiceRow({
   options: { id: number; name: string }[];
   selected: number[];
   invalid: boolean;
+  /** id of the dropdown button, so a failed save can move focus to it */
+  fieldId: string;
   onChange: (ids: number[]) => void;
 }) {
   const id = useId();
@@ -300,6 +304,7 @@ function ChoiceRow({
         options={options}
         selected={selected}
         invalid={invalid}
+        triggerId={fieldId}
         describedBy={invalid ? `${id}-error` : undefined}
         onChange={onChange}
       />
