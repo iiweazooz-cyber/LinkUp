@@ -107,24 +107,19 @@ function ProfilePageContent() {
       }}
     >
       <article className="overflow-hidden rounded-2xl border border-pill-line bg-paper shadow-[0_1px_3px_rgba(18,23,34,0.06)]">
-        {/* Who you are: from sign up, not edited here (UC2 covers the professional profile only).
-            Initials, not a photo: the Users table has no photo column. */}
-        <header className="flex flex-wrap items-center gap-4 border-b border-pill-line px-8 py-6">
+        {/* Whose profile this is: initials and name only (from sign up, not edited here).
+            No login email (it is not part of UC2 and would be confused with the contact information),
+            no role (the top bar shows it), no photo (the Users table has no photo column). */}
+        <header className="flex items-center gap-4 border-b border-pill-line px-8 py-6">
           <Avatar
             firstName={me.firstName}
             lastName={me.lastName}
             size={64}
             className="bg-canvas text-pill-icon"
           />
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate font-display text-[22px] font-bold leading-7 text-page-ink">
-              {me.firstName} {me.lastName}
-            </h2>
-            <p className="truncate text-[14px] text-page-muted">{me.email}</p>
-          </div>
-          <span className="inline-flex h-7 items-center rounded-full bg-canvas px-2.5 text-[13px] font-semibold text-page-muted">
-            Attendee
-          </span>
+          <h2 className="min-w-0 truncate font-display text-[22px] font-bold leading-7 text-page-ink">
+            {me.firstName} {me.lastName}
+          </h2>
         </header>
 
         <div className="space-y-7 px-8 py-7">
