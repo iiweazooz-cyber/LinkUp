@@ -1,14 +1,13 @@
-import { CalendarCheck, CalendarX2 } from "lucide-react";
+import { CalendarX2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { getCurrentEvent, getPublishedEvents, hasCompleteProfile, registerForEvent, type EventView } from "@/api/store";
+import { getPublishedEvents, hasCompleteProfile, registerForEvent, type EventView } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/mocks/data";
-import { dayOfMonth, monthShort } from "@/lib/format";
 import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
 import { EmptyState } from "@/components/linkup/EmptyState";
-import { EventCard, PageNotice, ProfileNotice } from "@/components/linkup/events";
+import { EventCard, ProfileNotice } from "@/components/linkup/events";
 import { NoResults, SearchBox, SegmentTabs } from "@/components/linkup/page-controls";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, DialogClose } from "@/components/ui/dialog";
@@ -27,7 +26,6 @@ function EventsPageContent() {
 
   const load = () => (state === "noevents" ? [] : getPublishedEvents(CURRENT_ATTENDEE_ID));
   const [events, setEvents] = useState(load);
-  const [current, setCurrent] = useState(() => getCurrentEvent(CURRENT_ATTENDEE_ID));
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [target, setTarget] = useState<EventView | null>(null);
@@ -49,19 +47,12 @@ function EventsPageContent() {
     if (result === "REGISTERED") toast.success("Registered", { description: `You're registered for ${target.event.name}.` });
     if (result === "FULL") toast.error("Registration is not possible", { description: "This event has reached its capacity." });
     setEvents(load());
-    setCurrent(getCurrentEvent(CURRENT_ATTENDEE_ID));
     setTarget(null);
   }
 
   return (
     <AppShell role="ATTENDEE" header={{ title: "Events", note: "Upcoming events, soonest first." }}>
       {!profileComplete && <ProfileNotice />}
-      {profileComplete && current && (
-        <PageNotice icon={CalendarCheck} title={`You're registered for ${current.event.name}`}>
-          LinkUp works with one event at a time. You can register for another event after this one ends on{" "}
-          {dayOfMonth(current.event.eventDate)} {monthShort(current.event.eventDate)}.
-        </PageNotice>
-      )}
 
       {events.length === 0 ? (
         <EmptyState icon={CalendarX2} title="No events are open for registration">

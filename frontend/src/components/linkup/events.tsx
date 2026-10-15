@@ -4,26 +4,13 @@ import { Ban, CalendarCheck, CalendarDays, Check, Clock3, Lock, MapPin, UserRoun
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { EventView } from "@/api/store";
-import { cn, dayOfMonth, formatDate, formatDateLong, formatTime, monthShort } from "@/lib/format";
+import { cn, formatDateLong, formatTime } from "@/lib/format";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { StatePill } from "./bits";
 import { pageButtonClasses } from "./page-controls";
 
 export const cardClasses =
   "overflow-hidden rounded-2xl border border-card-edge bg-surface shadow-[0_2px_6px_rgba(0,0,0,0.12)]";
-
-/** The date as a small calendar tile: it plays the role the avatar plays on a badge. */
-export function DateTile({ iso }: { iso: string }) {
-  return (
-    <span
-      aria-hidden
-      className="grid h-[60px] w-[54px] shrink-0 content-center justify-items-center rounded-xl bg-avatar-bg text-avatar-fg"
-    >
-      <span className="text-[12px] font-bold leading-4">{monthShort(iso)}</span>
-      <span className="font-display text-[24px] font-bold leading-none text-ink">{dayOfMonth(iso)}</span>
-    </span>
-  );
-}
 
 export function CategoryChip({ children }: { children: ReactNode }) {
   return (
@@ -38,11 +25,6 @@ export function Info({ icon: Icon, children }: { icon: LucideIcon; children: Rea
       <span>{children}</span>
     </li>
   );
-}
-
-function when(v: EventView) {
-  const e = v.event;
-  return `${formatDate(e.eventDate)}, ${formatTime(e.startTime)} to ${formatTime(e.endTime)}`;
 }
 
 interface CardProps {
@@ -82,15 +64,13 @@ export function EventCard({ view, canRegister, onRegister }: CardProps) {
       </div>
 
       <div className="flex-1 px-5 pb-5 pt-4">
-        <div className="flex items-center gap-3.5">
-          <DateTile iso={event.eventDate} />
-          <div className="min-w-0">
-            <h3 className="font-display text-[20px] font-bold leading-[26px] text-ink">{event.name}</h3>
-            <p className="mt-0.5 text-[13px] text-muted">By {organizerName}</p>
-          </div>
-        </div>
+        <h3 className="font-display text-[20px] font-bold leading-[26px] text-ink">{event.name}</h3>
+        <p className="mt-0.5 text-[13px] text-muted">By {organizerName}</p>
         <ul className="mt-4 space-y-2 text-[14px] leading-[22px] text-body">
-          <Info icon={Clock3}>{when(view)}</Info>
+          <Info icon={CalendarDays}>{formatDateLong(event.eventDate)}</Info>
+          <Info icon={Clock3}>
+            {formatTime(event.startTime)} to {formatTime(event.endTime)}
+          </Info>
           <Info icon={MapPin}>{event.location}</Info>
         </ul>
       </div>
