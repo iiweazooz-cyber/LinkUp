@@ -121,7 +121,7 @@ function Footer({ suggestion, onSend }: Props) {
       <StatusPill status={action.status} />
       {note && <span className="text-[13px] text-muted">{note}</span>}
       {action.status === "ACCEPTED" && (
-        <Link to={action.kind === "sent" ? "/summary" : "/requests"} className={buttonClasses("soft", "sm")}>
+        <Link to="/summary" className={buttonClasses("soft", "sm")}>
           View contact
         </Link>
       )}
