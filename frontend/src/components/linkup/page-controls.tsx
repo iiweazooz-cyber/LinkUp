@@ -24,7 +24,7 @@ export function SearchBox({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-11 w-full rounded-xl bg-pill-bg pl-9 pr-9 text-[14px] text-pill-fg ring-1 ring-inset ring-pill-line placeholder:text-page-muted focus:outline-none focus:ring-2 focus:ring-pill-icon"
+        className="h-11 w-full rounded-xl bg-paper pl-9 pr-9 text-[14px] text-pill-fg ring-1 ring-inset ring-field-line placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-pill-icon"
       />
       {value && (
         <button

@@ -3,13 +3,14 @@ import { Check, ChevronDown, Plus, Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { Option } from "@/api/store";
 import { cn } from "@/lib/format";
-import { Button } from "@/components/ui/button";
+import { pageButtonClasses } from "./page-controls";
 import type { ChipTone } from "./bits";
 
+// Light versions of the category colours, for the white form sheet.
 const toneClasses: Record<ChipTone, string> = {
-  skill: "bg-skill-bg text-skill-fg",
-  interest: "bg-interest-bg text-interest-fg",
-  goal: "bg-goal-bg text-goal-fg",
+  skill: "bg-skill-soft text-skill-ink",
+  interest: "bg-interest-soft text-interest-ink",
+  goal: "bg-goal-soft text-goal-ink",
 };
 
 /** A dropdown for choosing several items from a fixed list (no free text, so matching
@@ -91,8 +92,8 @@ export function MultiSelect({
           ref={fieldRef}
           onClick={(e) => e.target === e.currentTarget && openList()}
           className={cn(
-            "flex min-h-11 cursor-pointer flex-wrap items-center gap-1.5 rounded-xl bg-track p-1.5 ring-inset",
-            open ? "ring-2 ring-meter" : invalid ? "ring-1 ring-danger-line" : "ring-1 ring-field-line",
+            "flex min-h-11 cursor-pointer flex-wrap items-center gap-1.5 rounded-xl bg-paper p-1.5 ring-inset",
+            open ? "ring-2 ring-pill-icon" : invalid ? "ring-2 ring-error" : "ring-1 ring-field-line",
           )}
         >
           {chosen.map((o) => (
@@ -102,7 +103,7 @@ export function MultiSelect({
                 type="button"
                 aria-label={`Remove ${o.name}`}
                 onClick={() => toggle(o.id)}
-                className="grid h-6 w-6 place-items-center rounded-full hover:bg-white/15"
+                className="grid h-6 w-6 place-items-center rounded-full hover:bg-page-ink/10"
               >
                 <X size={14} strokeWidth={2.5} aria-hidden />
               </button>
@@ -114,7 +115,7 @@ export function MultiSelect({
               aria-haspopup="listbox"
               aria-invalid={invalid}
               aria-describedby={describedBy}
-              className="flex h-8 min-w-[160px] flex-1 items-center justify-between gap-2 rounded-lg px-2 text-[15px] font-medium text-muted hover:text-ink"
+              className="flex h-8 min-w-[160px] flex-1 items-center justify-between gap-2 rounded-lg px-2 text-[15px] font-medium text-placeholder hover:text-page-ink"
             >
               <span className="inline-flex items-center gap-1.5">
                 <Plus size={16} aria-hidden />
@@ -131,10 +132,10 @@ export function MultiSelect({
           align="start"
           sideOffset={6}
           collisionPadding={16}
-          className="z-50 w-[min(var(--radix-popover-trigger-width),26rem)] overflow-hidden rounded-xl border border-line bg-band shadow-[0_18px_40px_-12px_rgba(0,0,0,0.55)]"
+          className="z-50 w-[min(var(--radix-popover-trigger-width),26rem)] overflow-hidden rounded-xl border border-pill-line bg-paper shadow-[0_18px_40px_-12px_rgba(18,23,34,0.35)]"
         >
-          <div className="flex items-center gap-2 border-b border-line px-3.5">
-            <Search size={17} className="shrink-0 text-muted" aria-hidden />
+          <div className="flex items-center gap-2 border-b border-pill-line px-3.5">
+            <Search size={17} className="shrink-0 text-pill-icon" aria-hidden />
             <input
               role="combobox"
               aria-expanded
@@ -149,7 +150,7 @@ export function MultiSelect({
                 setActive(0);
               }}
               onKeyDown={onKeyDown}
-              className="h-11 w-full bg-transparent text-[15px] text-ink placeholder:text-muted focus:outline-none"
+              className="h-11 w-full bg-transparent text-[15px] text-page-ink placeholder:text-placeholder focus:outline-none"
             />
           </div>
 
@@ -167,13 +168,13 @@ export function MultiSelect({
                   onMouseMove={() => setActive(i)}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => toggle(o.id)}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-[15px] text-ink data-[active]:bg-chip"
+                  className="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-[15px] text-page-ink data-[active]:bg-canvas"
                 >
                   <span
                     aria-hidden
                     className={cn(
                       "grid h-5 w-5 shrink-0 place-items-center rounded-md",
-                      on ? "bg-brand text-on-brand" : "ring-1 ring-inset ring-muted",
+                      on ? "bg-pill-icon text-paper" : "ring-1 ring-inset ring-field-line",
                     )}
                   >
                     {on && <Check size={14} strokeWidth={3} />}
@@ -184,18 +185,16 @@ export function MultiSelect({
             })}
           </ul>
           {shown.length === 0 && (
-            <p className="px-4 pb-4 text-[14px] text-muted">
+            <p className="px-4 pb-4 text-[14px] text-page-muted">
               No {noun} match “{query.trim()}”.
             </p>
           )}
 
-          <div className="flex items-center justify-between border-t border-line px-3.5 py-2.5">
-            <span className="text-[14px] text-band-muted">
-              <span className="font-bold tabular-nums text-band-fg">{selected.length}</span> selected
+          <div className="flex items-center justify-between border-t border-pill-line bg-pill-bg px-3.5 py-2.5">
+            <span className="text-[14px] text-page-muted">
+              <span className="font-bold tabular-nums text-page-ink">{selected.length}</span> selected
             </span>
-            <Popover.Close asChild>
-              <Button size="sm">Done</Button>
-            </Popover.Close>
+            <Popover.Close className={pageButtonClasses("h-9 px-3.5")}>Done</Popover.Close>
           </div>
         </Popover.Content>
       </Popover.Portal>
