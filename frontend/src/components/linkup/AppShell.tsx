@@ -89,7 +89,19 @@ function Heading({ header, className }: { header: PageHeader; className?: string
   );
 }
 
-export function AppShell({ role, header, children }: { role: Role; header?: PageHeader; children: ReactNode }) {
+export function AppShell({
+  role,
+  header,
+  narrow = false,
+  children,
+}: {
+  role: Role;
+  header?: PageHeader;
+  /** Forms use one narrow column (720px of content), centred, like most websites' form pages. */
+  narrow?: boolean;
+  children: ReactNode;
+}) {
+  const column = narrow ? "max-w-[784px]" : "max-w-[1184px]";
   const userId = role === "ATTENDEE" ? CURRENT_ATTENDEE_ID : CURRENT_ORGANIZER_ID;
   const user = users.find((u) => u.userId === userId)!;
   const { pathname } = useLocation();
@@ -169,8 +181,8 @@ export function AppShell({ role, header, children }: { role: Role; header?: Page
         </div>
       </header>
 
-      {header && <Heading header={header} className="mx-auto max-w-[1184px] px-4 pt-7 sm:px-8" />}
-      <main className="mx-auto w-full max-w-[1184px] px-4 pb-14 pt-6 sm:px-8">{children}</main>
+      {header && <Heading header={header} className={cn("mx-auto px-4 pt-7 sm:px-8", column)} />}
+      <main className={cn("mx-auto w-full px-4 pb-14 pt-6 sm:px-8", column)}>{children}</main>
     </div>
   );
 }

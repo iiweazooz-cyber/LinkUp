@@ -28,7 +28,8 @@ export function ProfilePage() {
 
 const MAX_CONTACT = 255; // ProfessionalProfile.contactInformation VARCHAR(255)
 
-const sameIds = (a: number[], b: number[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
+const sameIds = (a: number[], b: number[]) =>
+  a.length === b.length && [...a].sort().join() === [...b].sort().join();
 const sameForm = (a: ProfileForm, b: ProfileForm) =>
   a.contactInformation.trim() === b.contactInformation.trim() &&
   sameIds(a.skillIds, b.skillIds) &&
@@ -41,21 +42,30 @@ function ProfilePageContent() {
   const me = users.find((u) => u.userId === CURRENT_ATTENDEE_ID)!;
   const options = profileOptions();
 
-  const [saved, setSaved] = useState<ProfileForm>(() => getProfileForm(CURRENT_ATTENDEE_ID));
+  const [saved, setSaved] = useState<ProfileForm>(() =>
+    getProfileForm(CURRENT_ATTENDEE_ID),
+  );
   const [form, setForm] = useState<ProfileForm>(saved);
   const [errors, setErrors] = useState<ProfileField[]>([]);
   const errorRef = useRef<HTMLDivElement>(null);
 
   const dirty = !sameForm(form, saved);
   // Once the attendee has tried to save, a field's error clears as soon as it is fixed.
-  const shownErrors = errors.filter((f) => missingProfileFields(form).includes(f));
+  const shownErrors = errors.filter((f) =>
+    missingProfileFields(form).includes(f),
+  );
   const invalid = (f: ProfileField) => shownErrors.includes(f);
 
   function save() {
     const result = saveProfile(CURRENT_ATTENDEE_ID, form);
     if (!result.ok) {
       setErrors(result.missing);
-      requestAnimationFrame(() => errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+      requestAnimationFrame(() =>
+        errorRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        }),
+      );
       return;
     }
     setErrors([]);
@@ -68,13 +78,16 @@ function ProfilePageContent() {
         action: { label: "Browse events", onClick: () => navigate("/events") },
       });
     } else {
-      toast.success("Profile saved", { description: "Your next suggestions use your updated profile." });
+      toast.success("Profile saved", {
+        description: "Your next suggestions use your updated profile.",
+      });
     }
   }
 
   return (
     <AppShell
       role="ATTENDEE"
+      narrow
       header={{
         title: "My profile",
         note: "LinkUp compares your skills, interests and networking goals with the other attendees at your event.",
@@ -88,7 +101,8 @@ function ProfilePageContent() {
         >
           <AlertCircle size={22} className="shrink-0 text-error" aria-hidden />
           <p className="text-[15px] text-page-ink">
-            <span className="font-bold">Your profile wasn't saved.</span> Complete the highlighted{" "}
+            <span className="font-bold">Your profile wasn't saved.</span>{" "}
+            Complete the highlighted{" "}
             {shownErrors.length === 1 ? "part" : "parts"} and save again.
           </p>
         </div>
@@ -97,78 +111,101 @@ function ProfilePageContent() {
       <article className="overflow-hidden rounded-2xl border border-pill-line bg-paper shadow-[0_1px_3px_rgba(18,23,34,0.06)]">
         {/* Who you are: from sign up, not edited here (UC2 covers the professional profile only).
             Initials, not a photo: the Users table has no photo column. */}
-        <header className="flex flex-wrap items-center gap-4 px-6 py-5">
-          <Avatar firstName={me.firstName} lastName={me.lastName} size={64} className="bg-canvas text-pill-icon" />
+        <header className="flex flex-wrap items-center gap-4 border-b border-pill-line px-8 py-6">
+          <Avatar
+            firstName={me.firstName}
+            lastName={me.lastName}
+            size={64}
+            className="bg-canvas text-pill-icon"
+          />
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-display text-[22px] font-bold leading-7 text-page-ink">
               {me.firstName} {me.lastName}
             </h2>
             <p className="truncate text-[14px] text-page-muted">{me.email}</p>
           </div>
-          <span className="inline-flex h-7 items-center rounded-full bg-canvas px-2.5 text-[13px] font-semibold text-page-muted">Attendee</span>
+          <span className="inline-flex h-7 items-center rounded-full bg-canvas px-2.5 text-[13px] font-semibold text-page-muted">
+            Attendee
+          </span>
         </header>
 
-        <FormRow title="Contact information" hint="How people you connect with can reach you." htmlFor="contact">
-          <input
-            id="contact"
-            value={form.contactInformation}
-            maxLength={MAX_CONTACT}
-            onChange={(e) => setForm((f) => ({ ...f, contactInformation: e.target.value }))}
-            placeholder="Your email, phone number or LinkedIn link"
-            aria-invalid={invalid("contactInformation")}
-            aria-describedby="contact-help"
-            className={cn(
-              "h-11 w-full rounded-xl bg-paper px-3.5 text-[15px] text-page-ink ring-inset placeholder:text-placeholder focus:outline-none focus:ring-2",
-              invalid("contactInformation") ? "ring-2 ring-error focus:ring-error" : "ring-1 ring-field-line focus:ring-pill-icon",
-            )}
+        <div className="space-y-7 px-8 py-7">
+          <FormRow
+            title="Contact information"
+            hint="How people you connect with can reach you."
+            htmlFor="contact"
+          >
+            <input
+              id="contact"
+              value={form.contactInformation}
+              maxLength={MAX_CONTACT}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, contactInformation: e.target.value }))
+              }
+              placeholder="Your email, phone number or LinkedIn link"
+              aria-invalid={invalid("contactInformation")}
+              aria-describedby="contact-help"
+              className={cn(
+                "h-11 w-full rounded-xl bg-paper px-3.5 text-[15px] text-page-ink ring-inset placeholder:text-placeholder focus:outline-none focus:ring-2",
+                invalid("contactInformation")
+                  ? "ring-2 ring-error focus:ring-error"
+                  : "ring-1 ring-field-line focus:ring-pill-icon",
+              )}
+            />
+            <div
+              id="contact-help"
+              className="mt-2 flex items-start justify-between gap-4 text-[13px]"
+            >
+              {invalid("contactInformation") ? (
+                <FieldError>Add your contact information.</FieldError>
+              ) : (
+                <span className="text-page-muted">
+                  Shared only with people whose connection request you accept,
+                  or who accept yours.
+                </span>
+              )}
+              <span className="shrink-0 tabular-nums text-page-muted">
+                {form.contactInformation.length}/{MAX_CONTACT}
+              </span>
+            </div>
+          </FormRow>
+
+          <ChoiceRow
+            title="Skills"
+            hint="The skills you have."
+            noun="skills"
+            error="Choose at least one skill."
+            tone="skill"
+            options={options.skills}
+            selected={form.skillIds}
+            invalid={invalid("skillIds")}
+            onChange={(ids) => setForm((f) => ({ ...f, skillIds: ids }))}
           />
-          <div id="contact-help" className="mt-2 flex items-start justify-between gap-4 text-[13px]">
-            {invalid("contactInformation") ? (
-              <FieldError>Add your contact information.</FieldError>
-            ) : (
-              <span className="text-page-muted">Shared only with people whose connection request you accept, or who accept yours.</span>
-            )}
-            <span className="shrink-0 tabular-nums text-page-muted">
-              {form.contactInformation.length}/{MAX_CONTACT}
-            </span>
-          </div>
-        </FormRow>
+          <ChoiceRow
+            title="Interests"
+            hint="The topics you are interested in."
+            noun="interests"
+            error="Choose at least one interest."
+            tone="interest"
+            options={options.interests}
+            selected={form.interestIds}
+            invalid={invalid("interestIds")}
+            onChange={(ids) => setForm((f) => ({ ...f, interestIds: ids }))}
+          />
+          <ChoiceRow
+            title="Networking goals"
+            hint="What you want from networking at events."
+            noun="networking goals"
+            error="Choose at least one networking goal."
+            tone="goal"
+            options={options.goals}
+            selected={form.goalIds}
+            invalid={invalid("goalIds")}
+            onChange={(ids) => setForm((f) => ({ ...f, goalIds: ids }))}
+          />
+        </div>
 
-        <ChoiceRow
-          title="Skills"
-          hint="The skills you have."
-          noun="skills"
-          error="Choose at least one skill."
-          tone="skill"
-          options={options.skills}
-          selected={form.skillIds}
-          invalid={invalid("skillIds")}
-          onChange={(ids) => setForm((f) => ({ ...f, skillIds: ids }))}
-        />
-        <ChoiceRow
-          title="Interests"
-          hint="The topics you are interested in."
-          noun="interests"
-          error="Choose at least one interest."
-          tone="interest"
-          options={options.interests}
-          selected={form.interestIds}
-          invalid={invalid("interestIds")}
-          onChange={(ids) => setForm((f) => ({ ...f, interestIds: ids }))}
-        />
-        <ChoiceRow
-          title="Networking goals"
-          hint="What you want from networking at events."
-          noun="networking goals"
-          error="Choose at least one networking goal."
-          tone="goal"
-          options={options.goals}
-          selected={form.goalIds}
-          invalid={invalid("goalIds")}
-          onChange={(ids) => setForm((f) => ({ ...f, goalIds: ids }))}
-        />
-
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-pill-line bg-pill-bg px-6 py-4">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-pill-line bg-pill-bg px-8 py-4">
           <p className="text-[14px] text-page-muted" aria-live="polite">
             {dirty ? "You have unsaved changes." : "No unsaved changes."}
           </p>
@@ -185,7 +222,11 @@ function ProfilePageContent() {
                 Discard changes
               </button>
             )}
-            <button type="button" onClick={save} className={pageButtonClasses("min-w-[140px]")}>
+            <button
+              type="button"
+              onClick={save}
+              className={pageButtonClasses("min-w-[140px]")}
+            >
               Save profile
             </button>
           </div>
@@ -195,8 +236,8 @@ function ProfilePageContent() {
   );
 }
 
-/** One row of the form: the title and a short hint on the left, the field on the right.
- *  Every field runs to the same right edge as the header and the buttons. */
+/** One field of the form: the title and a short hint above, the field below.
+ *  Every field runs the full width of the sheet, so all edges line up. */
 function FormRow({
   title,
   hint,
@@ -212,18 +253,18 @@ function FormRow({
 }) {
   const Title = htmlFor ? "label" : "h3";
   return (
-    <section
-      aria-labelledby={titleId}
-      className="grid gap-3 border-t border-pill-line px-6 py-6 md:grid-cols-[240px_minmax(0,1fr)] md:gap-8"
-    >
-      {/* pt-2.5 lines the title up with the text inside the field */}
-      <div className="md:pt-2.5">
-        <Title id={titleId} htmlFor={htmlFor} className="block font-display text-[16px] font-bold leading-6 text-page-ink">
-          {title}
-        </Title>
-        <p className="mt-0.5 text-[14px] leading-[21px] text-page-muted">{hint}</p>
-      </div>
-      <div className="min-w-0">{children}</div>
+    <section aria-labelledby={titleId}>
+      <Title
+        id={titleId}
+        htmlFor={htmlFor}
+        className="block font-display text-[16px] font-bold leading-6 text-page-ink"
+      >
+        {title}
+      </Title>
+      <p className="mb-2.5 text-[14px] leading-[21px] text-page-muted">
+        {hint}
+      </p>
+      {children}
     </section>
   );
 }

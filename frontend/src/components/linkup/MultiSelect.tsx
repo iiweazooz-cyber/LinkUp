@@ -132,7 +132,7 @@ export function MultiSelect({
           align="start"
           sideOffset={6}
           collisionPadding={16}
-          className="z-50 w-[min(var(--radix-popover-trigger-width),26rem)] overflow-hidden rounded-xl border border-pill-line bg-paper shadow-[0_18px_40px_-12px_rgba(18,23,34,0.35)]"
+          className="z-50 w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-xl border border-pill-line bg-paper shadow-[0_18px_40px_-12px_rgba(18,23,34,0.35)]"
         >
           <div className="flex items-center gap-2 border-b border-pill-line px-3.5">
             <Search size={17} className="shrink-0 text-pill-icon" aria-hidden />
