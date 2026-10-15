@@ -9,6 +9,9 @@ import {
   interests,
   networkingGoals,
   professionalProfiles,
+  profileGoals,
+  profileInterests,
+  profileSkills,
   CURRENT_ATTENDEE_ID,
   requestSeeds,
   skills,
@@ -164,11 +167,14 @@ export function pendingIncomingCount(attendeeId: number): number {
 export type ReviewStage = "normal" | "before" | "noprofile";
 let reviewStage: ReviewStage = "normal";
 let hidden: { attendeeId: number; eventIds: number[] } | null = null;
+/** "noprofile": the attendee's profile reads as empty until they save it on My Profile. */
+let profileHidden = false;
 
 export function setReviewStage(stage: ReviewStage) {
   if (stage === reviewStage) return;
   reviewStage = stage;
   hidden = null;
+  profileHidden = stage === "noprofile";
   if (stage === "before") {
     const current = activeRegistration(CURRENT_ATTENDEE_ID);
     if (current) hidden = { attendeeId: CURRENT_ATTENDEE_ID, eventIds: [current.eventId] };
@@ -240,7 +246,7 @@ export function getPublishedEvents(attendeeId: number): EventView[] {
 
 /** UC4 precondition: the profile has contact information and at least one skill, interest and goal. */
 export function hasCompleteProfile(userId: number): boolean {
-  if (reviewStage === "noprofile" && userId === CURRENT_ATTENDEE_ID) return false;
+  if (profileHidden && userId === CURRENT_ATTENDEE_ID) return false;
   const profile = professionalProfiles.find((p) => p.userId === userId);
   const v = profileVectors(userId);
   return !!profile?.contactInformation && v.skillIds.length > 0 && v.interestIds.length > 0 && v.goalIds.length > 0;
@@ -275,4 +281,76 @@ export function getCurrentEvent(attendeeId: number): EventView | null {
 
 export function isRegisteredFor(attendeeId: number, eventId: number) {
   return isRegistered(attendeeId, eventId);
+}
+
+/* ---------- UC2: Manage Professional Profile ---------- */
+
+export interface Option {
+  id: number;
+  name: string;
+}
+
+/** The seeded lists the attendee chooses from (Tables 14 to 16). */
+export function profileOptions() {
+  return {
+    skills: skills.map((x) => ({ id: x.skillId, name: x.skillName })),
+    interests: interests.map((x) => ({ id: x.interestId, name: x.interestName })),
+    goals: networkingGoals.map((x) => ({ id: x.goalId, name: x.goalName })),
+  };
+}
+
+export interface ProfileForm {
+  contactInformation: string;
+  skillIds: number[];
+  interestIds: number[];
+  goalIds: number[];
+}
+
+export type ProfileField = keyof ProfileForm;
+
+export function getProfileForm(userId: number): ProfileForm {
+  if (profileHidden && userId === CURRENT_ATTENDEE_ID) return { contactInformation: "", skillIds: [], interestIds: [], goalIds: [] };
+  const v = profileVectors(userId);
+  return {
+    contactInformation: professionalProfiles.find((p) => p.userId === userId)?.contactInformation ?? "",
+    skillIds: v.skillIds,
+    interestIds: v.interestIds,
+    goalIds: v.goalIds,
+  };
+}
+
+/** Required fields (UC2 alternative flow): contact information (VARCHAR(255)) and at least one
+ *  skill, interest and networking goal, since the matching compares all three. */
+export function missingProfileFields(form: ProfileForm): ProfileField[] {
+  const missing: ProfileField[] = [];
+  const contact = form.contactInformation.trim();
+  if (!contact || contact.length > 255) missing.push("contactInformation");
+  if (form.skillIds.length === 0) missing.push("skillIds");
+  if (form.interestIds.length === 0) missing.push("interestIds");
+  if (form.goalIds.length === 0) missing.push("goalIds");
+  return missing;
+}
+
+export type SaveProfileResult = { ok: true; wasComplete: boolean } | { ok: false; missing: ProfileField[] };
+
+export function saveProfile(userId: number, form: ProfileForm): SaveProfileResult {
+  const missing = missingProfileFields(form);
+  if (missing.length) return { ok: false, missing }; // nothing is saved
+  const wasComplete = hasCompleteProfile(userId);
+  let profile = professionalProfiles.find((p) => p.userId === userId);
+  if (!profile) {
+    profile = { profileId: Math.max(0, ...professionalProfiles.map((p) => p.profileId)) + 1, userId, contactInformation: "" };
+    professionalProfiles.push(profile);
+  }
+  profile.contactInformation = form.contactInformation.trim();
+  const id = profile.profileId;
+  const replace = <T extends { profileId: number }>(rows: T[], next: T[]) => {
+    for (let i = rows.length - 1; i >= 0; i--) if (rows[i].profileId === id) rows.splice(i, 1);
+    rows.push(...next);
+  };
+  replace(profileSkills, form.skillIds.map((skillId) => ({ profileId: id, skillId })));
+  replace(profileInterests, form.interestIds.map((interestId) => ({ profileId: id, interestId })));
+  replace(profileGoals, form.goalIds.map((goalId) => ({ profileId: id, goalId })));
+  if (userId === CURRENT_ATTENDEE_ID) profileHidden = false;
+  return { ok: true, wasComplete };
 }

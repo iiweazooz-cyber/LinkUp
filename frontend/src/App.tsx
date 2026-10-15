@@ -3,6 +3,7 @@ import { Toaster } from "sonner";
 import { AppShell } from "@/components/linkup/AppShell";
 import { EventsPage } from "@/pages/EventsPage";
 import { HomePage } from "@/pages/HomePage";
+import { ProfilePage } from "@/pages/ProfilePage";
 import { SuggestionsPage } from "@/pages/SuggestionsPage";
 
 function ComingNext({ title }: { title: string }) {
@@ -24,7 +25,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/events" element={<EventsPage />} />
         <Route path="/events/:eventId/suggestions" element={<SuggestionsPage />} />
-        <Route path="/profile" element={<ComingNext title="My profile" />} />
+        <Route path="/profile" element={<ProfilePage />} />
         <Route path="/requests" element={<ComingNext title="Connection requests" />} />
         <Route path="/summary" element={<ComingNext title="Networking summary" />} />
         <Route path="*" element={<ComingNext title="Not built yet" />} />
