@@ -11,9 +11,13 @@ import { EmptyState } from "@/components/linkup/EmptyState";
 import { cardClasses } from "@/components/linkup/events";
 import { buttonClasses } from "@/components/ui/button";
 
-/** UC8 View Networking Summary, the "personal networking dashboard" (Table 1, Must Have):
+/** UC8 View Networking Summary: Table 1 Must Have 7, "Personal networking summary".
  *  "registered events, sent connection requests, and accepted connections" (Table 11), in that order.
- *  Calculated from EventRegistration and ConnectionRequest records (4.2.1). */
+ *  The three tiles are NetworkingSummary's registeredEventsCount, sentRequestsCount and
+ *  acceptedConnectionsCount (Figure 16); the lists are getRegisteredEvents(), getSentRequests() and
+ *  getAcceptedConnections(). Calculated from EventRegistration and ConnectionRequest records (4.2.1).
+ *  Not called a "dashboard": in the report that word is only used for the organizer engagement
+ *  dashboard (Table 1, Should Have). */
 export function SummaryPage() {
   const [params] = useSearchParams();
   return <SummaryPageContent key={params.get("state") ?? ""} />;
