@@ -41,7 +41,9 @@ function RequestsPageContent() {
     if (status === "ACCEPTED") {
       const updated = getIncomingRequests(CURRENT_ATTENDEE_ID).find((x) => x.requestId === r.requestId)!;
       setItems((list) => list.map((x) => (x.requestId === r.requestId ? updated : x)));
-      toast.success("Request accepted", { description: `You and ${name} can now see each other's contact information.` });
+      toast.success("Request accepted", {
+        description: `You and ${name} can now see each other's contact information. It's also kept in your networking summary.`,
+      });
     } else {
       setItems((list) => list.filter((x) => x.requestId !== r.requestId));
       toast.success("Request rejected", { description: `${name} won't see your contact information.` });
@@ -112,11 +114,11 @@ function RequestCard({ request, onAnswer }: { request: IncomingRequestView; onAn
 
   return (
     <article className={`flex h-full flex-col ${cardClasses}`}>
-      {/* Band: what this is, and how well you match */}
+      {/* Band: what happened, and how well you match */}
       <div className="flex h-12 items-center justify-between gap-3 bg-band px-5">
         <span className="flex items-center gap-2 text-[14px] font-semibold text-band-fg">
-          {accepted ? <Check size={16} strokeWidth={2.75} aria-hidden /> : <UserPlus size={16} aria-hidden />}
-          {accepted ? "Connected" : "Wants to connect"}
+          <UserPlus size={16} aria-hidden />
+          Sent you a request
         </span>
         <span className="text-[16px] font-bold tabular-nums text-band-fg">
           {pct}% <span className="text-[13px] font-medium text-band-muted">match</span>
@@ -154,14 +156,10 @@ function RequestCard({ request, onAnswer }: { request: IncomingRequestView; onAn
 
       <footer className="flex h-[72px] items-center gap-3 border-t border-line px-5">
         {accepted ? (
-          <>
-            <StatePill tone="accepted" icon={Check}>
-              Accepted
-            </StatePill>
-            <Link to="/summary" className={`ml-auto ${buttonClasses("soft", "sm")}`}>
-              Networking summary
-            </Link>
-          </>
+          // Your answer, in place of the two buttons, as wide as them
+          <StatePill tone="accepted" icon={Check} size="lg" className="w-full justify-center">
+            Accepted
+          </StatePill>
         ) : (
           <>
             <Button variant="secondary" className="flex-1" onClick={() => onAnswer(request, "REJECTED")} aria-label={`Reject ${name}`}>

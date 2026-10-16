@@ -72,12 +72,14 @@ export function StatePill({
   tone,
   icon: Icon,
   size = "md",
+  className,
   children,
 }: {
   tone: "accepted" | "pending";
   icon: LucideIcon;
   /** "lg" matches the height of a md button (40px), for a pill that sits beside one. */
   size?: "md" | "lg";
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -86,6 +88,7 @@ export function StatePill({
         "inline-flex items-center rounded-full font-bold",
         size === "lg" ? "h-10 gap-2 px-4 text-[15px]" : "h-8 gap-1.5 px-3 text-[14px]",
         tone === "accepted" ? "bg-accepted-bg text-accepted-fg" : "bg-pending-bg text-pending-fg",
+        className,
       )}
     >
       <Icon size={size === "lg" ? 17 : 15} strokeWidth={2.75} aria-hidden />
