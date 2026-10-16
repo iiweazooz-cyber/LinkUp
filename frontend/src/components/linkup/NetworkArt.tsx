@@ -1,5 +1,4 @@
-/** Decoration for the home banners and the log in and sign up pages: you in the middle,
- *  connected to people around you.
+/** Decoration for the home banners: you in the middle, connected to people around you.
  *  The dots use the tag colours (skills orange, interests green, goals blue). */
 const nodes = [
   { x: 132, y: 58, r: 9, c: "var(--color-skill-fg)" },
