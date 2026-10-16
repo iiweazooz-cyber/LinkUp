@@ -1,7 +1,7 @@
 // Mock API for the prototype. In Chapter 5 each function here calls the FastAPI
 // backend instead, with the same name and return shape, so the pages don't change.
 
-import type { ConnectionSuggestion, Event, RequestStatus, Users } from "@/types";
+import type { ConnectionSuggestion, Event, RequestStatus, Role, Users } from "@/types";
 import {
   connectionRequests,
   events,
@@ -12,7 +12,8 @@ import {
   profileGoals,
   profileInterests,
   profileSkills,
-  CURRENT_ATTENDEE_ID,
+  DEMO_ATTENDEE_ID,
+  DEMO_PASSWORD,
   requestSeeds,
   skills,
   TODAY,
@@ -169,7 +170,7 @@ function requests() {
 }
 
 export function pendingIncomingCount(attendeeId: number): number {
-  if (reviewStage === "noprofile" && attendeeId === CURRENT_ATTENDEE_ID) return 0; // a new attendee has no requests
+  if (reviewStage === "noprofile" && attendeeId === DEMO_ATTENDEE_ID) return 0; // a new attendee has no requests
   return requests().filter((r) => {
     const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
     return s?.suggestedAttendeeId === attendeeId && r.status === "PENDING";
@@ -191,7 +192,7 @@ export interface IncomingRequestView {
 }
 
 export function getIncomingRequests(attendeeId: number): IncomingRequestView[] {
-  if (reviewStage === "noprofile" && attendeeId === CURRENT_ATTENDEE_ID) return []; // a new attendee has no requests
+  if (reviewStage === "noprofile" && attendeeId === DEMO_ATTENDEE_ID) return []; // a new attendee has no requests
   const me = personView(attendeeId);
   return requests().flatMap((r) => {
     const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
@@ -237,13 +238,13 @@ export function setReviewStage(stage: ReviewStage) {
   hidden = null;
   profileHidden = stage === "noprofile";
   if (stage === "before") {
-    const current = activeRegistration(CURRENT_ATTENDEE_ID);
-    if (current) hidden = { attendeeId: CURRENT_ATTENDEE_ID, eventIds: [current.eventId] };
+    const current = activeRegistration(DEMO_ATTENDEE_ID);
+    if (current) hidden = { attendeeId: DEMO_ATTENDEE_ID, eventIds: [current.eventId] };
   }
   if (stage === "noprofile") {
     hidden = {
-      attendeeId: CURRENT_ATTENDEE_ID,
-      eventIds: eventRegistrations.filter((r) => r.attendeeId === CURRENT_ATTENDEE_ID).map((r) => r.eventId),
+      attendeeId: DEMO_ATTENDEE_ID,
+      eventIds: eventRegistrations.filter((r) => r.attendeeId === DEMO_ATTENDEE_ID).map((r) => r.eventId),
     };
   }
 }
@@ -307,7 +308,7 @@ export function getPublishedEvents(attendeeId: number): EventView[] {
 
 /** UC4 precondition: the profile has contact information and at least one skill, interest and goal. */
 export function hasCompleteProfile(userId: number): boolean {
-  if (profileHidden && userId === CURRENT_ATTENDEE_ID) return false;
+  if (profileHidden && userId === DEMO_ATTENDEE_ID) return false;
   const profile = professionalProfiles.find((p) => p.userId === userId);
   const v = profileVectors(userId);
   return !!profile?.contactInformation && v.skillIds.length > 0 && v.interestIds.length > 0 && v.goalIds.length > 0;
@@ -370,7 +371,7 @@ export interface ProfileForm {
 export type ProfileField = keyof ProfileForm;
 
 export function getProfileForm(userId: number): ProfileForm {
-  if (profileHidden && userId === CURRENT_ATTENDEE_ID) return { contactInformation: "", skillIds: [], interestIds: [], goalIds: [] };
+  if (profileHidden && userId === DEMO_ATTENDEE_ID) return { contactInformation: "", skillIds: [], interestIds: [], goalIds: [] };
   const v = profileVectors(userId);
   return {
     contactInformation: professionalProfiles.find((p) => p.userId === userId)?.contactInformation ?? "",
@@ -412,7 +413,7 @@ export function saveProfile(userId: number, form: ProfileForm): SaveProfileResul
   replace(profileSkills, form.skillIds.map((skillId) => ({ profileId: id, skillId })));
   replace(profileInterests, form.interestIds.map((interestId) => ({ profileId: id, interestId })));
   replace(profileGoals, form.goalIds.map((goalId) => ({ profileId: id, goalId })));
-  if (userId === CURRENT_ATTENDEE_ID) profileHidden = false;
+  if (userId === DEMO_ATTENDEE_ID) profileHidden = false;
   return { ok: true, wasComplete };
 }
 
@@ -445,7 +446,7 @@ export interface NetworkingSummaryView {
 }
 
 export function getNetworkingSummary(attendeeId: number): NetworkingSummaryView {
-  const noActivity = reviewStage === "noprofile" && attendeeId === CURRENT_ATTENDEE_ID; // a new attendee
+  const noActivity = reviewStage === "noprofile" && attendeeId === DEMO_ATTENDEE_ID; // a new attendee
   const registeredEvents: SummaryEvent[] = noActivity
     ? []
     : registrations()
@@ -571,4 +572,92 @@ export function createEvent(organizerId: number, form: EventForm): PublishResult
   };
   events.push(event);
   return { ok: true, event };
+}
+
+/* ---------- UC1: Sign Up and Log In ----------
+   Figure 17: valid and complete account information creates an Attendee or an EventOrganizer
+   according to the selected role. Figure 18: the account is found by email, then
+   User.authenticate(password) checks the password. Either way the user goes to their role's home. */
+
+/** Prototype only: passwords of accounts created in this session (sample accounts use DEMO_PASSWORD).
+ *  The backend never keeps a password: it stores an Argon2id hash in Users.passwordHash (3.5.2). */
+const newPasswords = new Map<number, string>();
+
+/** OWASP ASVS 6.2.1 (Level 1): at least 8 characters; no rules about character types. */
+export const MIN_PASSWORD = 8;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function findByEmail(email: string) {
+  const e = email.trim().toLowerCase();
+  return users.find((u) => u.email.toLowerCase() === e);
+}
+
+/** User.authenticate(password) in Figure 16. */
+function authenticate(user: Users, password: string) {
+  return (newPasswords.get(user.userId) ?? DEMO_PASSWORD) === password;
+}
+
+export interface LogInForm { email: string; password: string }
+export type LogInField = keyof LogInForm;
+export type LogInResult =
+  | { ok: true; user: Users }
+  | { ok: false; errors: Partial<Record<LogInField, string>> }
+  | { ok: false; invalid: true };
+
+/** What is missing in the log in form (UC1 alternative flow: "incomplete"). */
+export function logInFormErrors(form: LogInForm): Partial<Record<LogInField, string>> {
+  const e: Partial<Record<LogInField, string>> = {};
+  if (!form.email.trim()) e.email = "Enter your email.";
+  else if (!EMAIL.test(form.email.trim())) e.email = "Enter an email address like name@example.com.";
+  if (!form.password) e.password = "Enter your password.";
+  return e;
+}
+
+/** UC1 Log In. Wrong email and wrong password give the same answer, so the page can't be used
+ *  to find out who has an account (OWASP Authentication Cheat Sheet). */
+export function logIn(form: LogInForm): LogInResult {
+  const errors = logInFormErrors(form);
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const user = findByEmail(form.email);
+  if (!user || !authenticate(user, form.password)) return { ok: false, invalid: true };
+  return { ok: true, user };
+}
+
+export interface SignUpForm { role: Role | ""; firstName: string; lastName: string; email: string; password: string }
+export type SignUpField = keyof SignUpForm;
+export type SignUpErrors = Partial<Record<SignUpField, string>>;
+export const EMPTY_SIGN_UP: SignUpForm = { role: "", firstName: "", lastName: "", email: "", password: "" };
+
+/** What is missing or wrong in the sign up form, field by field, in page order (UC1 alternative flow).
+ *  Lengths follow Table 12: firstName and lastName VARCHAR(50), email VARCHAR(100) UNIQUE. */
+export function signUpFormErrors(form: SignUpForm): SignUpErrors {
+  const e: SignUpErrors = {};
+  if (!form.role) e.role = "Choose Attendee or Event Organizer.";
+  if (!form.firstName.trim()) e.firstName = "Add your first name.";
+  if (!form.lastName.trim()) e.lastName = "Add your last name.";
+  if (!form.email.trim()) e.email = "Add your email.";
+  else if (!EMAIL.test(form.email.trim())) e.email = "Enter an email address like name@example.com.";
+  else if (findByEmail(form.email)) e.email = "An account with this email already exists. Log in instead.";
+  if (!form.password) e.password = "Add a password.";
+  else if (form.password.length < MIN_PASSWORD) e.password = `Use at least ${MIN_PASSWORD} characters.`;
+  return e;
+}
+
+export type SignUpResult = { ok: true; user: Users } | { ok: false; errors: SignUpErrors };
+
+/** UC1 Sign Up: creates the Users row (an Attendee or an EventOrganizer). A new attendee has no
+ *  professional profile yet; Home and Events ask them to complete it (UC2, UC4 precondition). */
+export function signUp(form: SignUpForm): SignUpResult {
+  const errors = signUpFormErrors(form);
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const user: Users = {
+    userId: Math.max(...users.map((u) => u.userId)) + 1,
+    firstName: form.firstName.trim(),
+    lastName: form.lastName.trim(),
+    email: form.email.trim().toLowerCase(),
+    role: form.role as Role,
+  };
+  users.push(user);
+  newPasswords.set(user.userId, form.password);
+  return { ok: true, user };
 }

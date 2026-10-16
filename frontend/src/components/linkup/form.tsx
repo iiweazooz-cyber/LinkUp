@@ -1,8 +1,8 @@
 // Form pieces shared by every form page (My profile, Create event, and later Log In and Sign Up):
 // a white sheet in one narrow column, labels above fields, errors under the field.
 
-import { AlertCircle } from "lucide-react";
-import type { ReactNode } from "react";
+import { AlertCircle, Eye, EyeOff } from "lucide-react";
+import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/format";
 
 /** The white sheet a form sits on. */
@@ -60,4 +60,28 @@ export function FieldError({ id, children }: { id?: string; children: ReactNode 
       {children}
     </span>
   );
+}
+
+/** A password field with a Show/Hide button inside it, so the user can check what they typed. */
+export function PasswordInput({ invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid: boolean; id: string }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <input {...rest} type={shown ? "text" : "password"} aria-invalid={invalid} className={fieldClasses(invalid, "pr-12")} />
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        aria-label={shown ? "Hide password" : "Show password"}
+        aria-controls={rest.id}
+        className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-page-muted hover:bg-canvas hover:text-page-ink"
+      >
+        {shown ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+      </button>
+    </div>
+  );
+}
+
+/** The line under a log in or sign up form that switches to the other one (UC1 step 2). */
+export function SwitchLine({ children }: { children: ReactNode }) {
+  return <p className="text-[14px] text-page-muted">{children}</p>;
 }

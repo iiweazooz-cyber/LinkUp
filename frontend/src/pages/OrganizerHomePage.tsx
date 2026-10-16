@@ -1,7 +1,7 @@
 import { CalendarPlus, Check, History, UsersRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getOrganizerEvents, getUser } from "@/api/store";
-import { CURRENT_ORGANIZER_ID } from "@/api/session";
+import { CURRENT_ORGANIZER_ID, NEW_ACCOUNT } from "@/api/session";
 import { AppShell } from "@/components/linkup/AppShell";
 import { StatePill } from "@/components/linkup/bits";
 import { EmptyState } from "@/components/linkup/EmptyState";
@@ -23,6 +23,7 @@ export function OrganizerHomePage() {
       <HomeHero
         firstName={me.firstName}
         lastName={me.lastName}
+        newAccount={NEW_ACCOUNT}
         note="Publish your events so attendees can register and meet the people who match them best."
       />
 

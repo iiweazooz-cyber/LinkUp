@@ -68,8 +68,8 @@ function addAttendee(
   p.goals.forEach((n) => profileGoals.push({ profileId, goalId: goalId(n) }));
 }
 
-/** The attendee shown in the prototype. */
-export const CURRENT_ATTENDEE_ID = 1;
+/** The demo attendee: logged in when the prototype opens, and the one the review states change. */
+export const DEMO_ATTENDEE_ID = 1;
 
 addAttendee(1, "Faisal", "Alotaibi", {
   skills: ["Python", "Data Analysis", "Machine Learning", "SQL"],
@@ -172,7 +172,7 @@ function addFillers(count: number): number[] {
   return ids;
 }
 
-// Organizers (no profile: they don't network). Each one manages one upcoming event (scope 1.7.4).
+// Organizers (no profile: they don't network). In the sample data each has one upcoming event.
 const organizer = (userId: number, firstName: string, lastName: string) =>
   users.push({ userId, firstName, lastName, email: `${firstName}.${lastName}@example.com`.toLowerCase(), role: "EVENT_ORGANIZER" });
 organizer(20, "Nasser", "Alfaraj");
@@ -180,7 +180,12 @@ organizer(21, "Mona", "Alqarni");
 organizer(22, "Saad", "Alenezi");
 organizer(23, "Huda", "Alsalem");
 organizer(24, "Yazeed", "Albaqami");
-export const CURRENT_ORGANIZER_ID = 20;
+/** The demo organizer: logged in when the prototype opens. */
+export const DEMO_ORGANIZER_ID = 20;
+
+/** Prototype only: every sample account logs in with this password (e.g. faisal.alotaibi@example.com,
+ *  nasser.alfaraj@example.com). The backend stores an Argon2id hash in Users.passwordHash instead (3.5.2). */
+export const DEMO_PASSWORD = "linkup2026";
 
 /** The prototype's "today". Fixed, so every screenshot shows the same dates and states. */
 export const TODAY = "2026-10-14";

@@ -4,9 +4,11 @@ import { AppShell } from "@/components/linkup/AppShell";
 import { CreateEventPage } from "@/pages/CreateEventPage";
 import { EventsPage } from "@/pages/EventsPage";
 import { HomePage } from "@/pages/HomePage";
+import { LogInPage } from "@/pages/LogInPage";
 import { OrganizerHomePage } from "@/pages/OrganizerHomePage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { RequestsPage } from "@/pages/RequestsPage";
+import { SignUpPage } from "@/pages/SignUpPage";
 import { SummaryPage } from "@/pages/SummaryPage";
 import { SuggestionsPage } from "@/pages/SuggestionsPage";
 
@@ -32,6 +34,8 @@ export default function App() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/requests" element={<RequestsPage />} />
         <Route path="/summary" element={<SummaryPage />} />
+        <Route path="/login" element={<LogInPage />} />
+        <Route path="/signup" element={<SignUpPage />} />
         <Route path="/organizer" element={<OrganizerHomePage />} />
         <Route path="/organizer/new" element={<CreateEventPage />} />
         <Route path="*" element={<ComingNext title="Not built yet" />} />

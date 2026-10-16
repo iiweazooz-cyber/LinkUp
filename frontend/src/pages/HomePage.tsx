@@ -1,7 +1,7 @@
 import { CalendarSearch } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getCurrentEvent, hasCompleteProfile, getUser } from "@/api/store";
-import { CURRENT_ATTENDEE_ID } from "@/api/session";
+import { CURRENT_ATTENDEE_ID, NEW_ACCOUNT } from "@/api/session";
 import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
 import { EmptyState } from "@/components/linkup/EmptyState";
@@ -28,6 +28,7 @@ function HomePageContent() {
       <HomeHero
         firstName={me.firstName}
         lastName={me.lastName}
+        newAccount={NEW_ACCOUNT}
         note="Meet the people at your event who share your skills, interests and networking goals."
       />
 
