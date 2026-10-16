@@ -123,6 +123,21 @@
   animation: linkup-fill 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
+/* Log in and sign up: the suggestion cards fan out once when the page opens. */
+@keyframes linkup-fan {
+  from {
+    transform: translateY(18px) rotate(0deg);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) rotate(var(--r, 0deg));
+    opacity: var(--o, 1);
+  }
+}
+.fan-in {
+  animation: linkup-fan 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
