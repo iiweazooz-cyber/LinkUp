@@ -6,3 +6,6 @@ dist/
 
 # TypeScript build cache (changes on every build)
 *.tsbuildinfo
+
+# Review screenshots and their PDF (they come with the zip and are retaken at the freeze)
+screens/
