@@ -81,7 +81,11 @@ export function PasswordInput({ invalid, ...rest }: InputHTMLAttributes<HTMLInpu
   );
 }
 
-/** The line under a log in or sign up form that switches to the other one (UC1 step 2). */
+/** The line under the log in or sign up button that switches to the other one (UC1 step 2). */
 export function SwitchLine({ children }: { children: ReactNode }) {
-  return <p className="text-[14px] text-page-muted">{children}</p>;
+  return <p className="text-center text-[14px] text-page-muted">{children}</p>;
 }
+
+/** The full-width button at the end of the log in and sign up forms. */
+export const authButtonClasses =
+  "inline-flex h-11 w-full items-center justify-center rounded-xl bg-bar px-4 text-[15px] font-bold text-nav-fg transition-colors hover:brightness-125";

@@ -231,8 +231,7 @@ export function AppShell({
   narrow = false,
   children,
 }: {
-  /** Leave out before logging in (Log In, Sign Up): the bar then shows only the logo. */
-  role?: Role;
+  role: Role;
   header?: PageHeader;
   /** Forms use one narrow column (720px of content), centred, like most websites' form pages. */
   narrow?: boolean;
@@ -246,7 +245,7 @@ export function AppShell({
       <header className="border-b border-bar-line bg-bar">
         <div className="mx-auto flex h-16 max-w-[1184px] items-center px-4 sm:px-8">
           <Logo />
-          {role && <UserBar role={role} />}
+          <UserBar role={role} />
         </div>
       </header>
 
