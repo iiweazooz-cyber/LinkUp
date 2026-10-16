@@ -399,3 +399,72 @@ export function saveProfile(userId: number, form: ProfileForm): SaveProfileResul
   if (userId === CURRENT_ATTENDEE_ID) profileHidden = false;
   return { ok: true, wasComplete };
 }
+
+/* ---------- UC8: View Networking Summary ----------
+   Calculated from EventRegistration and ConnectionRequest records (4.2.1); nothing is stored. */
+
+export interface SummaryEvent {
+  event: Event;
+  organizerName: string;
+  ended: boolean;
+}
+export interface SummaryRequest {
+  requestId: number;
+  status: RequestStatus;
+  event: Event;
+  person: PersonView;
+}
+export interface SummaryConnection {
+  requestId: number;
+  event: Event;
+  person: PersonView;
+  contactInformation: string;
+}
+export interface NetworkingSummaryView {
+  registeredEvents: SummaryEvent[];
+  sentRequests: SummaryRequest[];
+  acceptedConnections: SummaryConnection[];
+  /** UC8 alternative flow: no networking activity yet. */
+  isEmpty: boolean;
+}
+
+export function getNetworkingSummary(attendeeId: number): NetworkingSummaryView {
+  const noActivity = reviewStage === "noprofile" && attendeeId === CURRENT_ATTENDEE_ID; // a new attendee
+  const registeredEvents: SummaryEvent[] = noActivity
+    ? []
+    : registrations()
+        .filter((r) => r.attendeeId === attendeeId)
+        .map((r) => {
+          const event = getEvent(r.eventId)!;
+          const o = users.find((u) => u.userId === event.organizerId)!;
+          return { event, organizerName: `${o.firstName} ${o.lastName}`, ended: hasEnded(event) };
+        })
+        // the current event first, then past events, latest first
+        .sort((a, b) => Number(a.ended) - Number(b.ended) || b.event.eventDate.localeCompare(a.event.eventDate));
+
+  const rows = noActivity
+    ? []
+    : connectionRequests.flatMap((r) => {
+        const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
+        if (!s || (s.attendeeId !== attendeeId && s.suggestedAttendeeId !== attendeeId)) return [];
+        const otherId = s.attendeeId === attendeeId ? s.suggestedAttendeeId : s.attendeeId;
+        return [{ r, s, sent: s.attendeeId === attendeeId, event: getEvent(s.eventId)!, person: personView(otherId), otherId }];
+      });
+
+  const eventOrder = (e: Event) => registeredEvents.findIndex((x) => x.event.eventId === e.eventId);
+  const sentRequests = rows
+    .filter((x) => x.sent)
+    .map((x) => ({ requestId: x.r.requestId, status: x.r.status, event: x.event, person: x.person }));
+  // Accepted connections: accepted requests in both directions (requests you sent and requests you accepted)
+  const acceptedConnections = rows
+    .filter((x) => x.r.status === "ACCEPTED")
+    .map((x) => ({ requestId: x.r.requestId, event: x.event, person: x.person, contactInformation: getContactInformation(x.otherId) }))
+    .sort((a, b) => eventOrder(a.event) - eventOrder(b.event));
+
+  return {
+    registeredEvents,
+    sentRequests,
+    acceptedConnections,
+    isEmpty: registeredEvents.length === 0 && sentRequests.length === 0 && acceptedConnections.length === 0,
+  };
+}
