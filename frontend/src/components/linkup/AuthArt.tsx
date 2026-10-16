@@ -1,7 +1,9 @@
 import { Link2, Send, UserRound } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
+import type { PersonView, SharedItems } from "@/api/store";
 import { cn } from "@/lib/format";
-import { Chip, type ChipTone } from "./bits";
+import { ProfileRows } from "./AttendeeBadge";
+import { type ChipTone } from "./bits";
 import { cardClasses } from "./events";
 import { buttonClasses } from "@/components/ui/button";
 
@@ -9,12 +11,22 @@ import { buttonClasses } from "@/components/ui/button";
  *  same cards as the suggestions page (rank and match bar in the band, shared tags in colour,
  *  Send request), with a note of why the first one is on top: three tags in common. An
  *  illustration only: no real person, no name and no score. The cards fan out once when the page opens. */
+const EXAMPLE: PersonView = {
+  userId: 0,
+  firstName: "",
+  lastName: "",
+  skills: ["Python", "SQL"],
+  interests: ["FinTech", "Startups"],
+  networkingGoals: ["Mentorship"],
+};
+const EXAMPLE_SHARED: SharedItems = { skills: ["Python"], interests: ["FinTech"], networkingGoals: ["Mentorship"], total: 3 };
+
 export function AuthArt({ className }: { className?: string }) {
   return (
     <div
       role="img"
       aria-label="Example: your connection suggestions at an event, ranked by the skills, interests and networking goals you share."
-      className={cn("relative h-[400px]", className)}
+      className={cn("relative h-[452px]", className)}
     >
       <BackCard rank={3} style={{ left: "0%", top: 46, ["--r" as string]: "-9deg", ["--o" as string]: 0.55, animationDelay: "0.15s" }} />
       <BackCard rank={2} style={{ right: "0%", top: 14, ["--r" as string]: "8deg", ["--o" as string]: 0.75, animationDelay: "0.05s" }} />
@@ -39,19 +51,8 @@ export function AuthArt({ className }: { className?: string }) {
                 <p className="text-[12px] text-muted">Registered at your event</p>
               </div>
             </div>
-            <div className="mt-3.5 space-y-2.5">
-              <Row label="Skills">
-                <Chip tone="skill" shared>Python</Chip>
-                <Chip>SQL</Chip>
-              </Row>
-              <Row label="Interests">
-                <Chip tone="interest" shared>FinTech</Chip>
-                <Chip>Startups</Chip>
-              </Row>
-              <Row label="Goals">
-                <Chip tone="goal" shared>Mentorship</Chip>
-              </Row>
-            </div>
+            {/* The same rows as on the suggestions page; the shared tags are in colour */}
+            <ProfileRows person={EXAMPLE} shared={EXAMPLE_SHARED} />
           </div>
           <div className="border-t border-line px-4 py-3">
             <span className={buttonClasses("primary", "sm", "pointer-events-none w-full")}>
@@ -63,20 +64,12 @@ export function AuthArt({ className }: { className?: string }) {
       </div>
 
       {/* Why it is the top match: the three tags they share */}
-      <div className="fan-in absolute right-[3%] top-[128px]" style={{ ["--r" as string]: "-4deg", ["--o" as string]: 1, animationDelay: "0.7s" } as CSSProperties}>
+      <div className="fan-in absolute right-[3%] top-[124px]" style={{ ["--r" as string]: "-4deg", ["--o" as string]: 1, animationDelay: "0.7s" } as CSSProperties}>
         <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#173352] px-3 text-[14px] font-bold text-band-fg shadow-[0_14px_30px_-10px_rgba(0,0,0,0.6)] ring-1 ring-meter/40">
-          <Link2 size={15} strokeWidth={2.75} />3 in common
+          <Link2 size={15} strokeWidth={2.75} />
+          {EXAMPLE_SHARED.total} in common
         </span>
       </div>
-    </div>
-  );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-[62px] shrink-0 text-[12px] font-semibold text-muted">{label}</span>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
     </div>
   );
 }

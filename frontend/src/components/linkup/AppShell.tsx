@@ -17,6 +17,7 @@ import { CURRENT_ATTENDEE_ID, CURRENT_ORGANIZER_ID } from "@/api/session";
 import { pendingIncomingCount, getUser } from "@/api/store";
 import type { Role } from "@/types";
 import { cn, initials } from "@/lib/format";
+import { usePageTitle } from "@/lib/title";
 
 /** The LinkUp logo (L and U mark with the name). */
 export function Logo() {
@@ -238,6 +239,7 @@ export function AppShell({
   children: ReactNode;
 }) {
   const column = narrow ? "max-w-[784px]" : "max-w-[1184px]";
+  usePageTitle(header?.title ?? "Home"); // the two home pages have a welcome banner instead of a heading
 
   return (
     <div className="min-h-screen">

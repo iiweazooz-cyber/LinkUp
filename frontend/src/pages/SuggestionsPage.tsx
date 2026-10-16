@@ -48,7 +48,23 @@ export function SuggestionsPage() {
     setTarget(null);
   }
 
-  if (!event) return null;
+  if (!event) {
+    return (
+      <AppShell role="ATTENDEE" header={{ title: "Connection suggestions", back: { to: "/", label: "Home" } }}>
+        <EmptyState
+          icon={CalendarX2}
+          title="This event doesn't exist"
+          action={
+            <Link to="/events" className={buttonClasses("primary", "md")}>
+              Browse events
+            </Link>
+          }
+        >
+          Check the link, or choose an event from the event list.
+        </EmptyState>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell

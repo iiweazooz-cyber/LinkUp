@@ -1,28 +1,16 @@
-import { Link, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
-import { AppShell } from "@/components/linkup/AppShell";
 import { CreateEventPage } from "@/pages/CreateEventPage";
 import { EventsPage } from "@/pages/EventsPage";
 import { HomePage } from "@/pages/HomePage";
 import { LogInPage } from "@/pages/LogInPage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
 import { OrganizerHomePage } from "@/pages/OrganizerHomePage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { RequestsPage } from "@/pages/RequestsPage";
 import { SignUpPage } from "@/pages/SignUpPage";
 import { SummaryPage } from "@/pages/SummaryPage";
 import { SuggestionsPage } from "@/pages/SuggestionsPage";
-
-function ComingNext({ title }: { title: string }) {
-  return (
-    <AppShell role="ATTENDEE">
-      <h1 className="font-display text-[30px] font-bold leading-[38px]">{title}</h1>
-      <p className="mt-2">This screen is built in a later step.</p>
-      <Link to="/events/1/suggestions" className="mt-4 inline-block font-semibold text-brand">
-        Open Connection suggestions
-      </Link>
-    </AppShell>
-  );
-}
 
 export default function App() {
   return (
@@ -38,7 +26,7 @@ export default function App() {
         <Route path="/signup" element={<SignUpPage />} />
         <Route path="/organizer" element={<OrganizerHomePage />} />
         <Route path="/organizer/new" element={<CreateEventPage />} />
-        <Route path="*" element={<ComingNext title="Not built yet" />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Toaster
         position="bottom-right"

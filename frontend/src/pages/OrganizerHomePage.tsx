@@ -52,8 +52,10 @@ export function OrganizerHomePage() {
                     <StatePill tone="accepted" icon={Check}>
                       Published
                     </StatePill>
-                    {/* UC3 postcondition */}
-                    <span className="text-[13px] text-muted">Open for registration</span>
+                    {/* UC3 postcondition; once full, the event list says "Event full" to attendees */}
+                    <span className="text-[13px] text-muted">
+                      {registeredCount >= event.capacity ? "Registration is closed" : "Open for registration"}
+                    </span>
                   </>
                 }
               />

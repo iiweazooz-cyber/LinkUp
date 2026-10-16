@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+import { usePageTitle } from "@/lib/title";
 import { AuthArt } from "./AuthArt";
 
 /** Log In and Sign Up (UC1): no menu bar before logging in. The left half carries the brand and
  *  shows what LinkUp gives you (ranked connection suggestions at your event); the right half is
  *  the form, in one narrow column on white. The left half stays in place while a long form scrolls. */
 export function AuthLayout({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+  usePageTitle(title);
   return (
     <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[minmax(0,46fr)_minmax(0,54fr)]">
       {/* The colour fills the whole height of the page; its content stays in view while a long form scrolls.
@@ -30,7 +32,7 @@ export function AuthLayout({ title, note, children }: { title: string; note: str
             <p className="mt-4 max-w-[440px] text-[16px] leading-[26px] text-hero-muted">
               LinkUp ranks the attendees at your event by the skills, interests and networking goals you share.
             </p>
-            <AuthArt className="mt-10 max-w-[520px] [@media(max-height:820px)]:-mb-[60px] [@media(max-height:820px)]:mt-6 [@media(max-height:820px)]:origin-top [@media(max-height:820px)]:scale-[0.85]" />
+            <AuthArt className="mt-10 max-w-[520px] [@media(max-height:860px)]:-mb-[92px] [@media(max-height:860px)]:mt-6 [@media(max-height:860px)]:origin-top [@media(max-height:860px)]:scale-[0.8]" />
           </div>
         </div>
       </aside>
