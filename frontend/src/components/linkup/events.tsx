@@ -38,8 +38,29 @@ interface CardProps {
 
 /** One published event, in the same badge shape as the suggestion cards. */
 export function EventCard({ view, canRegister, onRegister }: CardProps) {
-  const { event, registeredCount, organizerName } = view;
+  return (
+    <EventCardShell
+      event={view.event}
+      registeredCount={view.registeredCount}
+      by={view.organizerName}
+      footer={<EventActions view={view} canRegister={canRegister} onRegister={onRegister} />}
+    />
+  );
+}
 
+/** The event card itself: category and registrations in the band, the bar under it, then name,
+ *  date, time and place, then a footer. The attendee's event list and the organizer's events use it. */
+export function EventCardShell({
+  event,
+  registeredCount,
+  by,
+  footer,
+}: {
+  event: Event;
+  registeredCount: number;
+  by?: string;
+  footer: ReactNode;
+}) {
   return (
     <article className={cn("flex h-full flex-col transition-shadow hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.45)]", cardClasses)}>
       {/* Band: category and registrations against capacity, then the same numbers as a bar */}
@@ -51,7 +72,7 @@ export function EventCard({ view, canRegister, onRegister }: CardProps) {
 
       <div className="flex-1 px-5 pb-5 pt-4">
         <h3 className="font-display text-[20px] font-bold leading-[26px] text-ink">{event.name}</h3>
-        <p className="mt-0.5 text-[13px] text-muted">By {organizerName}</p>
+        {by && <p className="mt-0.5 text-[13px] text-muted">By {by}</p>}
         <ul className="mt-4 space-y-2 text-[14px] leading-[22px] text-body">
           <Info icon={CalendarDays}>{formatDateLong(event.eventDate)}</Info>
           <Info icon={Clock3}>
@@ -61,9 +82,7 @@ export function EventCard({ view, canRegister, onRegister }: CardProps) {
         </ul>
       </div>
 
-      <footer className="flex h-[72px] items-center justify-between gap-3 border-t border-line px-5">
-        <EventActions view={view} canRegister={canRegister} onRegister={onRegister} />
-      </footer>
+      <footer className="flex h-[72px] items-center justify-between gap-3 border-t border-line px-5">{footer}</footer>
     </article>
   );
 }
@@ -165,27 +184,14 @@ export function CurrentEventCard({ view }: { view: EventView }) {
   );
 }
 
-/** The large event card used on both home pages: band, name, then date, time and place as
- *  three equal tiles, then a footer. The organizer's version adds the registration count. */
-export function EventDetailsCard({
-  event,
-  by,
-  registered,
-  footer,
-}: {
-  event: Event;
-  by?: string;
-  /** Show "N/capacity registered" in the band and the bar under it (organizer). */
-  registered?: number;
-  footer: ReactNode;
-}) {
+/** The large event card on the attendee home: band, name, then date, time and place as
+ *  three equal tiles, then a footer. */
+export function EventDetailsCard({ event, by, footer }: { event: Event; by?: string; footer: ReactNode }) {
   return (
     <article className={cardClasses}>
-      <div className="flex h-14 items-center justify-between bg-band px-6">
+      <div className="flex h-14 items-center bg-band px-6">
         <CategoryChip>{event.category}</CategoryChip>
-        {registered !== undefined && <RegisteredCount count={registered} capacity={event.capacity} />}
       </div>
-      {registered !== undefined && <CapacityMeter count={registered} capacity={event.capacity} />}
 
       <div className="px-6 pb-6 pt-5">
         <h2 className="font-display text-[26px] font-bold leading-8 text-ink">{event.name}</h2>

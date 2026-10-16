@@ -1,58 +1,63 @@
 import { CalendarPlus, Check, History, UsersRound } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { getOrganizerEvents, getUser } from "@/api/store";
 import { CURRENT_ORGANIZER_ID } from "@/api/session";
-import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
 import { StatePill } from "@/components/linkup/bits";
 import { EmptyState } from "@/components/linkup/EmptyState";
-import { cardClasses, EventDetailsCard, EventRow, IconText } from "@/components/linkup/events";
+import { cardClasses, EventCardShell, EventRow, IconText } from "@/components/linkup/events";
 import { HomeHero } from "@/components/linkup/HomeHero";
-import { SectionTitle } from "@/components/linkup/page-controls";
+import { pageButtonClasses, SectionTitle } from "@/components/linkup/page-controls";
 import { buttonClasses } from "@/components/ui/button";
 
 /** Organizer home (UC1 lands here): the event management section of UC3 step 1.
- *  The organizer's current event, and the way to create the next one (UC3 step 2).
- *  One event that has not ended at a time (1.7.4), like attendees' registrations.
- *  No engagement numbers beyond the registrations: the organizer engagement dashboard
- *  is a Should Have with no use case (Table 1). */
+ *  The organizer's upcoming events, the way to create another one (UC3 step 2), and past events.
+ *  Only registrations against capacity are shown: the organizer engagement dashboard is a
+ *  Should Have with no use case (Table 1), and attendee profiles stay private (3.5.2). */
 export function OrganizerHomePage() {
-  const [params] = useSearchParams();
-  return <OrganizerHomeContent key={params.get("state") ?? ""} />;
-}
-
-function OrganizerHomeContent() {
-  useReviewStage(); // "before": the organizer before creating the current event (UC3 figure)
   const me = getUser(CURRENT_ORGANIZER_ID);
-  const { current, past } = getOrganizerEvents(CURRENT_ORGANIZER_ID);
+  const { upcoming, past } = getOrganizerEvents(CURRENT_ORGANIZER_ID);
 
   return (
     <AppShell role="EVENT_ORGANIZER">
       <HomeHero
         firstName={me.firstName}
         lastName={me.lastName}
-        note="Publish your event so attendees can register and meet the people who match them best."
+        note="Publish your events so attendees can register and meet the people who match them best."
       />
 
-      <div className="mt-8">
-        <SectionTitle>Your event</SectionTitle>
-        {current ? (
-          <>
-            <EventDetailsCard
-              event={current.event}
-              registered={current.registeredCount}
-              footer={
-                <>
-                  <StatePill tone="accepted" icon={Check} size="lg">
-                    Published
-                  </StatePill>
-                  {/* UC3 postcondition */}
-                  <p className="text-[14px] text-muted">Visible to attendees for registration</p>
-                </>
-              }
-            />
-            <p className="mt-3 text-[14px] text-page-muted">You can create your next event after this one ends.</p>
-          </>
+      <section className="mt-8">
+        <SectionTitle
+          aside={
+            upcoming.length > 0 && (
+              <Link to="/organizer/new" className={pageButtonClasses()}>
+                <CalendarPlus size={17} aria-hidden />
+                Create event
+              </Link>
+            )
+          }
+        >
+          Upcoming events
+        </SectionTitle>
+        {upcoming.length > 0 ? (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {upcoming.map(({ event, registeredCount }) => (
+              <EventCardShell
+                key={event.eventId}
+                event={event}
+                registeredCount={registeredCount}
+                footer={
+                  <>
+                    <StatePill tone="accepted" icon={Check}>
+                      Published
+                    </StatePill>
+                    {/* UC3 postcondition */}
+                    <span className="text-[13px] text-muted">Open for registration</span>
+                  </>
+                }
+              />
+            ))}
+          </div>
         ) : (
           <EmptyState
             icon={CalendarPlus}
@@ -66,7 +71,7 @@ function OrganizerHomeContent() {
             Create an event and publish it so attendees can register.
           </EmptyState>
         )}
-      </div>
+      </section>
 
       {past.length > 0 && (
         <section className="mt-10">

@@ -13,7 +13,6 @@ import {
   profileInterests,
   profileSkills,
   CURRENT_ATTENDEE_ID,
-  CURRENT_ORGANIZER_ID,
   requestSeeds,
   skills,
   TODAY,
@@ -224,7 +223,6 @@ export function respondToRequest(attendeeId: number, requestId: number, answer: 
 
 /* ---------- Review stages (only for screenshots and the click-through) ----------
    "before":    the attendee before registering for their current event (UC4 figure),
-                and the organizer before creating their current event (UC3 figure).
    "noprofile": a first-time attendee: no profile and no registrations yet. */
 
 export type ReviewStage = "normal" | "before" | "noprofile";
@@ -232,19 +230,15 @@ let reviewStage: ReviewStage = "normal";
 let hidden: { attendeeId: number; eventIds: number[] } | null = null;
 /** "noprofile": the attendee's profile reads as empty until they save it on My Profile. */
 let profileHidden = false;
-/** "before": the organizer's current event, hidden from the organizer pages only. */
-let organizerHiddenEventId: number | null = null;
 
 export function setReviewStage(stage: ReviewStage) {
   if (stage === reviewStage) return;
   reviewStage = stage;
   hidden = null;
-  organizerHiddenEventId = null;
   profileHidden = stage === "noprofile";
   if (stage === "before") {
     const current = activeRegistration(CURRENT_ATTENDEE_ID);
     if (current) hidden = { attendeeId: CURRENT_ATTENDEE_ID, eventIds: [current.eventId] };
-    organizerHiddenEventId = organizerActiveEvent(CURRENT_ORGANIZER_ID)?.eventId ?? null;
   }
   if (stage === "noprofile") {
     hidden = {
@@ -492,8 +486,8 @@ export function getNetworkingSummary(attendeeId: number): NetworkingSummaryView 
 }
 
 /* ---------- UC3: Create and Publish Event ----------
-   One active event at a time (1.7.4) applies to organizers too: an organizer can create the
-   next event once the current one has ended. */
+   An organizer can create and publish several events (EventOrganizer 1 creates 0..* Event,
+   Figure 16). The one-event-at-a-time limit (1.7.4) is on attendees' registrations only. */
 
 /** Event categories (Table 20 category). A fixed list, so the category filter on the event
  *  list page always matches (free text would give "Conference" and "conference"). */
@@ -506,28 +500,17 @@ export interface OrganizerEventView {
   event: Event;
   /** EventRegistration rows for the event (computed, not stored). */
   registeredCount: number;
-  ended: boolean;
 }
 
-function organizerEventRows(organizerId: number): Event[] {
-  return events.filter((e) => e.organizerId === organizerId && e.eventId !== organizerHiddenEventId);
-}
-
-/** The organizer's event that has not ended, if any. */
-export function organizerActiveEvent(organizerId: number): Event | null {
-  return organizerEventRows(organizerId).find((e) => !hasEnded(e)) ?? null;
-}
-
-/** The event management section (UC3 step 1): the current event and past events, latest first. */
-export function getOrganizerEvents(organizerId: number): { current: OrganizerEventView | null; past: OrganizerEventView[] } {
-  const rows = organizerEventRows(organizerId).map((event) => ({
-    event,
-    registeredCount: registeredCount(event.eventId),
-    ended: hasEnded(event),
-  }));
+/** The event management section (UC3 step 1): upcoming events soonest first, past events latest first. */
+export function getOrganizerEvents(organizerId: number): { upcoming: OrganizerEventView[]; past: OrganizerEventView[] } {
+  const rows = events
+    .filter((e) => e.organizerId === organizerId)
+    .map((event) => ({ event, registeredCount: registeredCount(event.eventId) }));
+  const when = (v: OrganizerEventView) => v.event.eventDate + v.event.startTime;
   return {
-    current: rows.find((r) => !r.ended) ?? null,
-    past: rows.filter((r) => r.ended).sort((a, b) => b.event.eventDate.localeCompare(a.event.eventDate)),
+    upcoming: rows.filter((r) => !hasEnded(r.event)).sort((a, b) => when(a).localeCompare(when(b))),
+    past: rows.filter((r) => hasEnded(r.event)).sort((a, b) => when(b).localeCompare(when(a))),
   };
 }
 
@@ -565,17 +548,13 @@ export function validateRequiredDetails(form: EventForm): EventFormErrors {
   return e;
 }
 
-export type PublishResult =
-  | { ok: true; event: Event }
-  | { ok: false; errors: EventFormErrors }
-  | { ok: false; reason: "HAS_ACTIVE_EVENT" };
+export type PublishResult = { ok: true; event: Event } | { ok: false; errors: EventFormErrors };
 
 /** UC3 steps 4 and 5, as in Figure 20: EventOrganizer.createEvent(name, category, eventDate,
  *  startTime, endTime, location, capacity) creates the Event, Event.publish() calls
  *  validateRequiredDetails(); only complete details are stored and made available for registration.
  *  In the backend: one POST that takes the organizer from the login session, never from the form. */
 export function createEvent(organizerId: number, form: EventForm): PublishResult {
-  if (organizerActiveEvent(organizerId)) return { ok: false, reason: "HAS_ACTIVE_EVENT" };
   const errors = validateRequiredDetails(form);
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   const event: Event = {

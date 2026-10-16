@@ -1,35 +1,23 @@
-import { CalendarCheck, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   createEvent,
   EMPTY_EVENT_FORM,
   EVENT_CATEGORIES,
   validateRequiredDetails,
-  organizerActiveEvent,
   TODAY_DATE,
   type EventField,
   type EventForm,
 } from "@/api/store";
 import { CURRENT_ORGANIZER_ID } from "@/api/session";
 import { cn } from "@/lib/format";
-import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
-import { EmptyState } from "@/components/linkup/EmptyState";
 import { FieldError, fieldClasses, FormRow, lightButtonClasses, sheetClasses } from "@/components/linkup/form";
 import { pageButtonClasses } from "@/components/linkup/page-controls";
-import { Button, buttonClasses } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog, DialogClose } from "@/components/ui/dialog";
-
-/** UC3 Create and Publish Event: the organizer sets the event details (name, category, date,
- *  start and end time, location, capacity: Table 20) and publishes the event (steps 2 to 5).
- *  Missing details stop publishing and are marked on the form (alternative flow).
- *  One event that has not ended at a time (1.7.4): with one already, the form is closed. */
-export function CreateEventPage() {
-  const [params] = useSearchParams();
-  return <CreateEventContent key={params.get("state") ?? ""} />;
-}
 
 /** Fields in page order, and the id of each one's input (a failed publish moves to the first error). */
 const FIELD_ID: Record<EventField, string> = {
@@ -43,10 +31,11 @@ const FIELD_ID: Record<EventField, string> = {
 };
 const FIELD_ORDER = Object.keys(FIELD_ID) as EventField[];
 
-function CreateEventContent() {
-  useReviewStage(); // "before": the organizer before creating the current event (UC3 figure)
+/** UC3 Create and Publish Event: the organizer sets the event details (name, category, date,
+ *  start and end time, location, capacity: Table 20) and publishes the event (steps 2 to 5).
+ *  Missing details stop publishing and are marked on the form (alternative flow). */
+export function CreateEventPage() {
   const navigate = useNavigate();
-  const active = organizerActiveEvent(CURRENT_ORGANIZER_ID);
 
   const [form, setForm] = useState<EventForm>(EMPTY_EVENT_FORM);
   // After the first try, each field's message shows until it is fixed.
@@ -96,24 +85,6 @@ function CreateEventContent() {
     if (!result.ok) return;
     toast.success("Event published", { description: `Attendees can now register for ${result.event.name}.` });
     navigate("/organizer");
-  }
-
-  if (active) {
-    return (
-      <AppShell role="EVENT_ORGANIZER" narrow header={{ title: "Create event" }}>
-        <EmptyState
-          icon={CalendarCheck}
-          title="You already have an upcoming event"
-          action={
-            <Link to="/organizer" className={buttonClasses("primary", "md")}>
-              View your event
-            </Link>
-          }
-        >
-          You can create your next event after {active.name} ends.
-        </EmptyState>
-      </AppShell>
-    );
   }
 
   return (
