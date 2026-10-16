@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  createAndPublishEvent,
+  createEvent,
   EMPTY_EVENT_FORM,
   EVENT_CATEGORIES,
-  eventFormErrors,
+  validateRequiredDetails,
   organizerActiveEvent,
   TODAY_DATE,
   type EventField,
@@ -60,7 +60,7 @@ function CreateEventContent() {
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [jumpTo]);
 
-  const errors = tried ? eventFormErrors(form) : {};
+  const errors = tried ? validateRequiredDetails(form) : {};
   const set = (field: EventField) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [field]: e.target.value }));
   /** The props every field shares: id, value, red edge and the message under it. */
   const field = (name: EventField, className?: string) => ({
@@ -79,7 +79,7 @@ function CreateEventContent() {
     );
 
   function publish() {
-    const found = eventFormErrors(form);
+    const found = validateRequiredDetails(form);
     const first = FIELD_ORDER.find((f) => found[f]);
     if (first) {
       // UC3 alternative flow: no banner, take the organizer straight to the first field to complete.
@@ -92,7 +92,7 @@ function CreateEventContent() {
 
   function confirmPublish() {
     setConfirming(false);
-    const result = createAndPublishEvent(CURRENT_ORGANIZER_ID, form);
+    const result = createEvent(CURRENT_ORGANIZER_ID, form);
     if (!result.ok) return;
     toast.success("Event published", { description: `Attendees can now register for ${result.event.name}.` });
     navigate("/organizer");

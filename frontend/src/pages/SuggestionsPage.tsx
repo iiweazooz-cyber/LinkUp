@@ -2,7 +2,7 @@ import { CalendarDays, CalendarX2, Clock3, MapPin, UsersRound, type LucideIcon }
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { getEvent, getSuggestions, hasEnded, isRegisteredFor, sendConnectionRequest, type SuggestionView } from "@/api/store";
+import { eventView, getEvent, getSuggestions, hasEnded, isRegisteredFor, sendConnectionRequest, type SuggestionView } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/api/session";
 import { formatDateLong, formatTime } from "@/lib/format";
 import { AppShell } from "@/components/linkup/AppShell";
@@ -110,7 +110,10 @@ export function SuggestionsPage() {
             </Link>
           }
         >
-          Add more skills, interests or networking goals to your profile to improve future suggestions.
+          {/* A new event where you are the only attendee so far: say so, instead of blaming the profile */}
+          {eventView(eventId, CURRENT_ATTENDEE_ID).registeredCount <= 1
+            ? "No one else has registered for this event yet. Check back as attendees register, and keep your profile up to date to improve future suggestions."
+            : "Add more skills, interests or networking goals to your profile to improve future suggestions."}
         </EmptyState>
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">

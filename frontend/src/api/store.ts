@@ -158,9 +158,20 @@ export function sendConnectionRequest(suggestionId: number): RequestStatus {
   return "PENDING";
 }
 
+/** ConnectionRequest rows, minus the ones at an event a review stage hides: before you register
+ *  for an event, nobody there can have sent you a request (the menu badge and lists must agree). */
+function requests() {
+  return connectionRequests.filter((r) => {
+    if (!hidden) return true;
+    const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
+    const involved = s && (s.attendeeId === hidden.attendeeId || s.suggestedAttendeeId === hidden.attendeeId);
+    return !(involved && hidden.eventIds.includes(s.eventId));
+  });
+}
+
 export function pendingIncomingCount(attendeeId: number): number {
   if (reviewStage === "noprofile" && attendeeId === CURRENT_ATTENDEE_ID) return 0; // a new attendee has no requests
-  return connectionRequests.filter((r) => {
+  return requests().filter((r) => {
     const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
     return s?.suggestedAttendeeId === attendeeId && r.status === "PENDING";
   }).length;
@@ -183,7 +194,7 @@ export interface IncomingRequestView {
 export function getIncomingRequests(attendeeId: number): IncomingRequestView[] {
   if (reviewStage === "noprofile" && attendeeId === CURRENT_ATTENDEE_ID) return []; // a new attendee has no requests
   const me = personView(attendeeId);
-  return connectionRequests.flatMap((r) => {
+  return requests().flatMap((r) => {
     const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
     if (!s || s.suggestedAttendeeId !== attendeeId) return [];
     const person = personView(s.attendeeId);
@@ -455,7 +466,7 @@ export function getNetworkingSummary(attendeeId: number): NetworkingSummaryView 
 
   const rows = noActivity
     ? []
-    : connectionRequests.flatMap((r) => {
+    : requests().flatMap((r) => {
         const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
         if (!s || (s.attendeeId !== attendeeId && s.suggestedAttendeeId !== attendeeId)) return [];
         const otherId = s.attendeeId === attendeeId ? s.suggestedAttendeeId : s.attendeeId;
@@ -535,9 +546,10 @@ export type EventFormErrors = Partial<Record<EventField, string>>;
 
 export const EMPTY_EVENT_FORM: EventForm = { name: "", category: "", eventDate: "", startTime: "", endTime: "", location: "", capacity: "" };
 
-/** What is wrong with the form, field by field, in page order. Missing details are the UC3
- *  alternative flow; the end time and capacity rules are Table 20's CHECK constraints. */
-export function eventFormErrors(form: EventForm): EventFormErrors {
+/** Event.validateRequiredDetails() (Figure 16): what is missing or wrong, field by field, in page
+ *  order; the details are valid when it is empty. Missing details are the UC3 alternative flow;
+ *  the end time and capacity rules are Table 20's CHECK constraints. The backend repeats every check. */
+export function validateRequiredDetails(form: EventForm): EventFormErrors {
   const e: EventFormErrors = {};
   if (!form.name.trim()) e.name = "Add the event name.";
   if (!form.category) e.category = "Choose a category.";
@@ -558,10 +570,13 @@ export type PublishResult =
   | { ok: false; errors: EventFormErrors }
   | { ok: false; reason: "HAS_ACTIVE_EVENT" };
 
-/** UC3 steps 4 and 5: publish the event, then it is stored and open for registration. */
-export function createAndPublishEvent(organizerId: number, form: EventForm): PublishResult {
+/** UC3 steps 4 and 5, as in Figure 20: EventOrganizer.createEvent(name, category, eventDate,
+ *  startTime, endTime, location, capacity) creates the Event, Event.publish() calls
+ *  validateRequiredDetails(); only complete details are stored and made available for registration.
+ *  In the backend: one POST that takes the organizer from the login session, never from the form. */
+export function createEvent(organizerId: number, form: EventForm): PublishResult {
   if (organizerActiveEvent(organizerId)) return { ok: false, reason: "HAS_ACTIVE_EVENT" };
-  const errors = eventFormErrors(form);
+  const errors = validateRequiredDetails(form);
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   const event: Event = {
     eventId: Math.max(...events.map((x) => x.eventId)) + 1,
