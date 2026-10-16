@@ -1,7 +1,7 @@
 import { CalendarDays, ChartColumn, Check, Contact, History, MapPin, Send, UsersRound, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getNetworkingSummary, type PersonView, type SummaryRequest } from "@/api/store";
+import { getNetworkingSummary, type PersonView } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/mocks/data";
 import { cn, formatDateLong } from "@/lib/format";
 import { useReviewStage } from "@/lib/review";
@@ -30,6 +30,7 @@ function SummaryPageContent() {
   const current = s.registeredEvents.filter((e) => !e.ended).length;
   const ended = s.registeredEvents.length - current;
   const fromEvents = new Set(s.acceptedConnections.map((c) => c.event.eventId)).size;
+  const sentWith = (status: string) => s.sentRequests.filter((r) => r.status === status).length;
 
   return (
     <AppShell
@@ -60,7 +61,9 @@ function SummaryPageContent() {
               {current} current, {ended} ended
             </Tile>
             <Tile icon={Send} label="Sent connection requests" value={s.sentRequests.length}>
-              <StatusBar requests={s.sentRequests} />
+              {s.sentRequests.length === 0
+                ? "None yet"
+                : `${sentWith("PENDING")} pending, ${sentWith("ACCEPTED")} accepted, ${sentWith("REJECTED")} rejected`}
             </Tile>
             <Tile icon={UsersRound} label="Accepted connections" value={s.acceptedConnections.length}>
               {fromEvents === 0 ? "None yet" : `From ${fromEvents} ${fromEvents === 1 ? "event" : "events"}`}
@@ -142,37 +145,6 @@ function Tile({ icon: Icon, label, value, children }: { icon: LucideIcon; label:
       <p className="mt-4 text-[40px] font-bold leading-none text-ink">{value}</p>
       <div className="mt-auto pt-4 text-[14px] text-muted">{children}</div>
     </article>
-  );
-}
-
-/** Sent requests by status: a thin bar (part of the whole) with a legend that names each part and its count. */
-function StatusBar({ requests }: { requests: SummaryRequest[] }) {
-  const parts = [
-    { status: "PENDING", label: "Pending", cls: "bg-status-pending" },
-    { status: "ACCEPTED", label: "Accepted", cls: "bg-status-accepted" },
-    { status: "REJECTED", label: "Rejected", cls: "bg-status-rejected" },
-  ].map((p) => ({ ...p, n: requests.filter((r) => r.status === p.status).length }));
-  const total = requests.length;
-  if (total === 0) return <>None yet</>;
-  const text = parts.map((p) => `${p.n} ${p.label.toLowerCase()}`).join(", ");
-  return (
-    <div>
-      <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-track" role="img" aria-label={text}>
-        {parts
-          .filter((p) => p.n > 0)
-          .map((p) => (
-            <span key={p.status} className={cn("h-full", p.cls)} style={{ width: `${(p.n / total) * 100}%` }} title={`${p.label}: ${p.n}`} />
-          ))}
-      </div>
-      <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1" aria-hidden>
-        {parts.map((p) => (
-          <li key={p.status} className="flex items-center gap-1.5">
-            <span className={cn("h-2.5 w-2.5 rounded-sm", p.cls)} />
-            {p.label} <span className="font-semibold text-ink">{p.n}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
