@@ -27,10 +27,6 @@ function SummaryPageContent() {
   useReviewStage(); // "noprofile": a new attendee with no activity
   const s = getNetworkingSummary(CURRENT_ATTENDEE_ID);
 
-  const current = s.registeredEvents.filter((e) => !e.ended).length;
-  const ended = s.registeredEvents.length - current;
-  const fromEvents = new Set(s.acceptedConnections.map((c) => c.event.eventId)).size;
-  const sentWith = (status: string) => s.sentRequests.filter((r) => r.status === status).length;
 
   return (
     <AppShell
@@ -57,17 +53,9 @@ function SummaryPageContent() {
         <>
           {/* The three numbers, in the order of UC8 */}
           <div className="grid gap-5 md:grid-cols-3" aria-label="Summary in numbers" role="group">
-            <Tile icon={CalendarDays} label="Registered events" value={s.registeredEvents.length}>
-              {current} current, {ended} ended
-            </Tile>
-            <Tile icon={Send} label="Sent connection requests" value={s.sentRequests.length}>
-              {s.sentRequests.length === 0
-                ? "None yet"
-                : `${sentWith("PENDING")} pending, ${sentWith("ACCEPTED")} accepted, ${sentWith("REJECTED")} rejected`}
-            </Tile>
-            <Tile icon={UsersRound} label="Accepted connections" value={s.acceptedConnections.length}>
-              {fromEvents === 0 ? "None yet" : `From ${fromEvents} ${fromEvents === 1 ? "event" : "events"}`}
-            </Tile>
+            <Tile icon={CalendarDays} label="Registered events" value={s.registeredEvents.length} />
+            <Tile icon={Send} label="Sent connection requests" value={s.sentRequests.length} />
+            <Tile icon={UsersRound} label="Accepted connections" value={s.acceptedConnections.length} />
           </div>
 
           <Panel title="Registered events" className="mt-8" empty="You haven't registered for an event yet." count={s.registeredEvents.length}>
@@ -132,18 +120,17 @@ function SummaryPageContent() {
   );
 }
 
-/** One number of the summary: icon and label, the number, one line under it. */
-function Tile({ icon: Icon, label, value, children }: { icon: LucideIcon; label: string; value: number; children: ReactNode }) {
+/** One number of the summary (a NetworkingSummary count): icon, the number, its label. */
+function Tile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
   return (
-    <article className={cn("flex flex-col p-5", cardClasses)}>
-      <p className="flex items-center gap-2.5 text-[14px] font-semibold text-body">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-tint text-brand-ink">
-          <Icon size={18} aria-hidden />
-        </span>
-        {label}
-      </p>
-      <p className="mt-4 text-[40px] font-bold leading-none text-ink">{value}</p>
-      <div className="mt-auto pt-4 text-[14px] text-muted">{children}</div>
+    <article className={cn("flex items-center gap-4 px-5 py-5", cardClasses)}>
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-ink">
+        <Icon size={22} aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[32px] font-bold leading-9 text-ink">{value}</p>
+        <p className="text-[14px] font-semibold text-body">{label}</p>
+      </div>
     </article>
   );
 }
