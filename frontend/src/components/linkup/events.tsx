@@ -1,9 +1,11 @@
-// Event pieces shared by the Events page (UC4) and the attendee Home.
+// Event pieces shared by the Events page (UC4), both home pages, the networking summary (UC8)
+// and the organizer's pages (UC3).
 
 import { Ban, CalendarCheck, CalendarDays, Check, Clock3, Lock, MapPin, UserRoundPen, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { EventView } from "@/api/store";
+import type { Event } from "@/types";
 import { cn, formatDateLong, formatTime } from "@/lib/format";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { StatePill } from "./bits";
@@ -37,31 +39,15 @@ interface CardProps {
 /** One published event, in the same badge shape as the suggestion cards. */
 export function EventCard({ view, canRegister, onRegister }: CardProps) {
   const { event, registeredCount, organizerName } = view;
-  const taken = Math.min(100, Math.round((registeredCount / event.capacity) * 100));
 
   return (
     <article className={cn("flex h-full flex-col transition-shadow hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.45)]", cardClasses)}>
-      {/* Band: category and registrations against capacity */}
+      {/* Band: category and registrations against capacity, then the same numbers as a bar */}
       <div className="flex h-12 items-center justify-between bg-band px-5">
         <CategoryChip>{event.category}</CategoryChip>
-        <span className="text-[15px] font-bold tabular-nums text-band-fg">
-          {registeredCount}
-          <span className="text-band-muted">/{event.capacity}</span>{" "}
-          <span className="text-[13px] font-medium text-band-muted">registered</span>
-        </span>
+        <RegisteredCount count={registeredCount} capacity={event.capacity} />
       </div>
-
-      {/* The same numbers as a bar: fills from left to right */}
-      <div
-        className="h-1.5 bg-track"
-        role="meter"
-        aria-label={`${registeredCount} of ${event.capacity} places taken`}
-        aria-valuemin={0}
-        aria-valuemax={event.capacity}
-        aria-valuenow={registeredCount}
-      >
-        <div className="meter-fill h-full rounded-r-full bg-meter" style={{ width: `${taken}%` }} />
-      </div>
+      <CapacityMeter count={registeredCount} capacity={event.capacity} />
 
       <div className="flex-1 px-5 pb-5 pt-4">
         <h3 className="font-display text-[20px] font-bold leading-[26px] text-ink">{event.name}</h3>
@@ -79,6 +65,33 @@ export function EventCard({ view, canRegister, onRegister }: CardProps) {
         <EventActions view={view} canRegister={canRegister} onRegister={onRegister} />
       </footer>
     </article>
+  );
+}
+
+/** "78/120 registered": EventRegistration rows against Event.capacity (computed, not stored). */
+export function RegisteredCount({ count, capacity }: { count: number; capacity: number }) {
+  return (
+    <span className="text-[15px] font-bold tabular-nums text-band-fg">
+      {count}
+      <span className="text-band-muted">/{capacity}</span> <span className="text-[13px] font-medium text-band-muted">registered</span>
+    </span>
+  );
+}
+
+/** The same numbers as a thin bar under the band; it fills from left to right. */
+export function CapacityMeter({ count, capacity }: { count: number; capacity: number }) {
+  const taken = Math.min(100, Math.round((count / capacity) * 100));
+  return (
+    <div
+      className="h-1.5 bg-track"
+      role="meter"
+      aria-label={`${count} of ${capacity} places taken`}
+      aria-valuemin={0}
+      aria-valuemax={capacity}
+      aria-valuenow={count}
+    >
+      <div className="meter-fill h-full rounded-r-full bg-meter" style={{ width: `${taken}%` }} />
+    </div>
   );
 }
 
@@ -135,14 +148,48 @@ function EventActions({ view, canRegister, onRegister }: CardProps) {
 export function CurrentEventCard({ view }: { view: EventView }) {
   const { event, organizerName } = view;
   return (
+    <EventDetailsCard
+      event={event}
+      by={organizerName}
+      footer={
+        <>
+          <StatePill tone="accepted" icon={Check} size="lg">
+            Registered
+          </StatePill>
+          <Link to={`/events/${event.eventId}/suggestions`} className={buttonClasses("primary", "md")}>
+            View suggestions
+          </Link>
+        </>
+      }
+    />
+  );
+}
+
+/** The large event card used on both home pages: band, name, then date, time and place as
+ *  three equal tiles, then a footer. The organizer's version adds the registration count. */
+export function EventDetailsCard({
+  event,
+  by,
+  registered,
+  footer,
+}: {
+  event: Event;
+  by?: string;
+  /** Show "N/capacity registered" in the band and the bar under it (organizer). */
+  registered?: number;
+  footer: ReactNode;
+}) {
+  return (
     <article className={cardClasses}>
-      <div className="flex h-14 items-center bg-band px-6">
+      <div className="flex h-14 items-center justify-between bg-band px-6">
         <CategoryChip>{event.category}</CategoryChip>
+        {registered !== undefined && <RegisteredCount count={registered} capacity={event.capacity} />}
       </div>
+      {registered !== undefined && <CapacityMeter count={registered} capacity={event.capacity} />}
 
       <div className="px-6 pb-6 pt-5">
         <h2 className="font-display text-[26px] font-bold leading-8 text-ink">{event.name}</h2>
-        <p className="mt-1 text-[14px] text-muted">By {organizerName}</p>
+        {by && <p className="mt-1 text-[14px] text-muted">By {by}</p>}
         <ul className="mt-5 grid gap-3 md:grid-cols-3">
           <FactTile icon={CalendarDays} label="Date">
             {formatDateLong(event.eventDate)}
@@ -156,15 +203,37 @@ export function CurrentEventCard({ view }: { view: EventView }) {
         </ul>
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4">
-        <StatePill tone="accepted" icon={Check} size="lg">
-          Registered
-        </StatePill>
-        <Link to={`/events/${event.eventId}/suggestions`} className={buttonClasses("primary", "md")}>
-          View suggestions
-        </Link>
-      </footer>
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4">{footer}</footer>
     </article>
+  );
+}
+
+/** One event as a row in a list (the networking summary, the organizer's past events):
+ *  name and a line under it, then date, place and any other facts, then its state. */
+export function EventRow({ event, sub, facts, state }: { event: Event; sub: string; facts?: ReactNode; state: ReactNode }) {
+  return (
+    <li className="grid items-center gap-x-6 gap-y-2 border-t border-line px-5 py-4 first:border-t-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_8rem]">
+      <div className="min-w-0">
+        <p className="truncate font-display text-[16px] font-bold leading-6 text-ink">{event.name}</p>
+        <p className="truncate text-[13px] text-muted">{sub}</p>
+      </div>
+      <div className="flex flex-wrap gap-x-6 gap-y-1 text-[14px] text-body">
+        <IconText icon={CalendarDays}>{formatDateLong(event.eventDate)}</IconText>
+        <IconText icon={MapPin}>{event.location}</IconText>
+        {facts}
+      </div>
+      <div className="md:justify-self-end">{state}</div>
+    </li>
+  );
+}
+
+/** A short fact with its icon, on one line. */
+export function IconText({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <Icon size={16} className="shrink-0 text-brand-ink" aria-hidden />
+      {children}
+    </span>
   );
 }
 

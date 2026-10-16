@@ -1,5 +1,4 @@
-import { AlertCircle } from "lucide-react";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -12,12 +11,12 @@ import {
   getUser,
 } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/api/session";
-import { cn } from "@/lib/format";
 import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
 import { Avatar, type ChipTone } from "@/components/linkup/bits";
 import { MultiSelect } from "@/components/linkup/MultiSelect";
 import { pageButtonClasses } from "@/components/linkup/page-controls";
+import { FieldError, fieldClasses, FormRow, lightButtonClasses, sheetClasses } from "@/components/linkup/form";
 
 /** UC2 Manage Professional Profile: contact information and the skills, interests and
  *  networking goals the matching compares (Tables 13 to 19). One form on one white sheet:
@@ -112,7 +111,7 @@ function ProfilePageContent() {
         note: "LinkUp compares your skills, interests and networking goals with the other attendees at your event.",
       }}
     >
-      <article className="overflow-hidden rounded-2xl border border-pill-line bg-paper shadow-[0_1px_3px_rgba(18,23,34,0.06)]">
+      <article className={sheetClasses}>
         {/* Whose profile this is: initials and name only (from sign up, not edited here).
             No login email (it is not part of UC2 and would be confused with the contact information),
             no role (the top bar shows it), no photo (the Users table has no photo column). */}
@@ -144,12 +143,7 @@ function ProfilePageContent() {
               placeholder="Your email, phone number or LinkedIn link"
               aria-invalid={invalid("contactInformation")}
               aria-describedby="contact-help"
-              className={cn(
-                "h-11 w-full rounded-xl bg-paper px-3.5 text-[15px] text-page-ink ring-inset placeholder:text-placeholder focus:outline-none focus:ring-2",
-                invalid("contactInformation")
-                  ? "ring-2 ring-error focus:ring-error"
-                  : "ring-1 ring-field-line focus:ring-pill-icon",
-              )}
+              className={fieldClasses(invalid("contactInformation"))}
             />
             <div
               id="contact-help"
@@ -219,7 +213,7 @@ function ProfilePageContent() {
                   setForm(saved);
                   setErrors([]);
                 }}
-                className="inline-flex h-10 items-center rounded-xl bg-paper px-4 text-[14px] font-bold text-page-ink ring-1 ring-inset ring-field-line transition-colors hover:bg-canvas"
+                className={lightButtonClasses()}
               >
                 Discard changes
               </button>
@@ -235,39 +229,6 @@ function ProfilePageContent() {
         </footer>
       </article>
     </AppShell>
-  );
-}
-
-/** One field of the form: the title and a short hint above, the field below.
- *  Every field runs the full width of the sheet, so all edges line up. */
-function FormRow({
-  title,
-  hint,
-  htmlFor,
-  titleId,
-  children,
-}: {
-  title: string;
-  hint: string;
-  htmlFor?: string;
-  titleId?: string;
-  children: ReactNode;
-}) {
-  const Title = htmlFor ? "label" : "h3";
-  return (
-    <section aria-labelledby={titleId}>
-      <Title
-        id={titleId}
-        htmlFor={htmlFor}
-        className="block font-display text-[16px] font-bold leading-6 text-page-ink"
-      >
-        {title}
-      </Title>
-      <p className="mb-2.5 text-[14px] leading-[21px] text-page-muted">
-        {hint}
-      </p>
-      {children}
-    </section>
   );
 }
 
@@ -315,14 +276,5 @@ function ChoiceRow({
         </p>
       )}
     </FormRow>
-  );
-}
-
-function FieldError({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 font-semibold text-error">
-      <AlertCircle size={15} aria-hidden />
-      {children}
-    </span>
   );
 }

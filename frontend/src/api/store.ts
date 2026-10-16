@@ -13,6 +13,7 @@ import {
   profileInterests,
   profileSkills,
   CURRENT_ATTENDEE_ID,
+  CURRENT_ORGANIZER_ID,
   requestSeeds,
   skills,
   TODAY,
@@ -211,7 +212,8 @@ export function respondToRequest(attendeeId: number, requestId: number, answer: 
 }
 
 /* ---------- Review stages (only for screenshots and the click-through) ----------
-   "before":    the attendee before registering for their current event (UC4 figure).
+   "before":    the attendee before registering for their current event (UC4 figure),
+                and the organizer before creating their current event (UC3 figure).
    "noprofile": a first-time attendee: no profile and no registrations yet. */
 
 export type ReviewStage = "normal" | "before" | "noprofile";
@@ -219,15 +221,19 @@ let reviewStage: ReviewStage = "normal";
 let hidden: { attendeeId: number; eventIds: number[] } | null = null;
 /** "noprofile": the attendee's profile reads as empty until they save it on My Profile. */
 let profileHidden = false;
+/** "before": the organizer's current event, hidden from the organizer pages only. */
+let organizerHiddenEventId: number | null = null;
 
 export function setReviewStage(stage: ReviewStage) {
   if (stage === reviewStage) return;
   reviewStage = stage;
   hidden = null;
+  organizerHiddenEventId = null;
   profileHidden = stage === "noprofile";
   if (stage === "before") {
     const current = activeRegistration(CURRENT_ATTENDEE_ID);
     if (current) hidden = { attendeeId: CURRENT_ATTENDEE_ID, eventIds: [current.eventId] };
+    organizerHiddenEventId = organizerActiveEvent(CURRENT_ORGANIZER_ID)?.eventId ?? null;
   }
   if (stage === "noprofile") {
     hidden = {
@@ -472,4 +478,103 @@ export function getNetworkingSummary(attendeeId: number): NetworkingSummaryView 
     acceptedConnections,
     isEmpty: registeredEvents.length === 0 && sentRequests.length === 0 && acceptedConnections.length === 0,
   };
+}
+
+/* ---------- UC3: Create and Publish Event ----------
+   One active event at a time (1.7.4) applies to organizers too: an organizer can create the
+   next event once the current one has ended. */
+
+/** Event categories (Table 20 category). A fixed list, so the category filter on the event
+ *  list page always matches (free text would give "Conference" and "conference"). */
+export const EVENT_CATEGORIES = ["Conference", "Workshop", "Meetup", "Exhibition"];
+
+/** The prototype's today (fixed), so the date field can't offer a day that has passed. */
+export const TODAY_DATE = TODAY;
+
+export interface OrganizerEventView {
+  event: Event;
+  /** EventRegistration rows for the event (computed, not stored). */
+  registeredCount: number;
+  ended: boolean;
+}
+
+function organizerEventRows(organizerId: number): Event[] {
+  return events.filter((e) => e.organizerId === organizerId && e.eventId !== organizerHiddenEventId);
+}
+
+/** The organizer's event that has not ended, if any. */
+export function organizerActiveEvent(organizerId: number): Event | null {
+  return organizerEventRows(organizerId).find((e) => !hasEnded(e)) ?? null;
+}
+
+/** The event management section (UC3 step 1): the current event and past events, latest first. */
+export function getOrganizerEvents(organizerId: number): { current: OrganizerEventView | null; past: OrganizerEventView[] } {
+  const rows = organizerEventRows(organizerId).map((event) => ({
+    event,
+    registeredCount: registeredCount(event.eventId),
+    ended: hasEnded(event),
+  }));
+  return {
+    current: rows.find((r) => !r.ended) ?? null,
+    past: rows.filter((r) => r.ended).sort((a, b) => b.event.eventDate.localeCompare(a.event.eventDate)),
+  };
+}
+
+/** The event details the organizer sets (UC3 step 3), as typed in the form. */
+export interface EventForm {
+  name: string;
+  category: string;
+  eventDate: string;
+  startTime: string;
+  endTime: string;
+  location: string;
+  capacity: string;
+}
+export type EventField = keyof EventForm;
+export type EventFormErrors = Partial<Record<EventField, string>>;
+
+export const EMPTY_EVENT_FORM: EventForm = { name: "", category: "", eventDate: "", startTime: "", endTime: "", location: "", capacity: "" };
+
+/** What is wrong with the form, field by field, in page order. Missing details are the UC3
+ *  alternative flow; the end time and capacity rules are Table 20's CHECK constraints. */
+export function eventFormErrors(form: EventForm): EventFormErrors {
+  const e: EventFormErrors = {};
+  if (!form.name.trim()) e.name = "Add the event name.";
+  if (!form.category) e.category = "Choose a category.";
+  if (!form.eventDate) e.eventDate = "Choose the event date.";
+  else if (form.eventDate < TODAY) e.eventDate = "Choose a date that hasn't passed.";
+  if (!form.startTime) e.startTime = "Choose the start time.";
+  if (!form.endTime) e.endTime = "Choose the end time.";
+  else if (form.startTime && form.endTime <= form.startTime) e.endTime = "The end time must be after the start time.";
+  if (!form.location.trim()) e.location = "Add the location.";
+  const capacity = Number(form.capacity);
+  if (!form.capacity.trim()) e.capacity = "Add the capacity.";
+  else if (!Number.isInteger(capacity) || capacity < 1) e.capacity = "Capacity must be a whole number of at least 1.";
+  return e;
+}
+
+export type PublishResult =
+  | { ok: true; event: Event }
+  | { ok: false; errors: EventFormErrors }
+  | { ok: false; reason: "HAS_ACTIVE_EVENT" };
+
+/** UC3 steps 4 and 5: publish the event, then it is stored and open for registration. */
+export function createAndPublishEvent(organizerId: number, form: EventForm): PublishResult {
+  if (organizerActiveEvent(organizerId)) return { ok: false, reason: "HAS_ACTIVE_EVENT" };
+  const errors = eventFormErrors(form);
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  const event: Event = {
+    eventId: Math.max(...events.map((x) => x.eventId)) + 1,
+    organizerId,
+    name: form.name.trim(),
+    category: form.category,
+    eventDate: form.eventDate,
+    startTime: form.startTime,
+    endTime: form.endTime,
+    location: form.location.trim(),
+    capacity: Number(form.capacity),
+    published: true,
+  };
+  events.push(event);
+  return { ok: true, event };
 }

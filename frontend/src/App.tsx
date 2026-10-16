@@ -1,8 +1,10 @@
 import { Link, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AppShell } from "@/components/linkup/AppShell";
+import { CreateEventPage } from "@/pages/CreateEventPage";
 import { EventsPage } from "@/pages/EventsPage";
 import { HomePage } from "@/pages/HomePage";
+import { OrganizerHomePage } from "@/pages/OrganizerHomePage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { RequestsPage } from "@/pages/RequestsPage";
 import { SummaryPage } from "@/pages/SummaryPage";
@@ -30,6 +32,8 @@ export default function App() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/requests" element={<RequestsPage />} />
         <Route path="/summary" element={<SummaryPage />} />
+        <Route path="/organizer" element={<OrganizerHomePage />} />
+        <Route path="/organizer/new" element={<CreateEventPage />} />
         <Route path="*" element={<ComingNext title="Not built yet" />} />
       </Routes>
       <Toaster

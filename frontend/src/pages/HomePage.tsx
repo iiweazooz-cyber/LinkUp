@@ -2,12 +2,11 @@ import { CalendarSearch } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getCurrentEvent, hasCompleteProfile, getUser } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/api/session";
-import { initials } from "@/lib/format";
 import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
 import { EmptyState } from "@/components/linkup/EmptyState";
 import { CurrentEventCard, ProfileNotice } from "@/components/linkup/events";
-import { NetworkArt } from "@/components/linkup/NetworkArt";
+import { HomeHero } from "@/components/linkup/HomeHero";
 import { SectionTitle } from "@/components/linkup/page-controls";
 import { buttonClasses } from "@/components/ui/button";
 
@@ -26,21 +25,11 @@ function HomePageContent() {
 
   return (
     <AppShell role="ATTENDEE">
-      <section className="relative mt-1 overflow-hidden rounded-3xl bg-[linear-gradient(115deg,var(--color-hero-from)_30%,var(--color-hero-to))] px-7 py-9 sm:px-10">
-        <div className="relative z-10 max-w-[520px]">
-          <h1 className="font-display text-[34px] font-bold leading-[42px] tracking-[-0.01em] text-white">
-            Welcome back, {me.firstName}
-          </h1>
-          <p className="mt-2 text-[16px] leading-6 text-hero-muted">
-            Meet the people at your event who share your skills, interests and
-            networking goals.
-          </p>
-        </div>
-        <NetworkArt
-          initials={initials(me.firstName, me.lastName)}
-          className="pointer-events-none absolute right-8 top-0 hidden h-full lg:block"
-        />
-      </section>
+      <HomeHero
+        firstName={me.firstName}
+        lastName={me.lastName}
+        note="Meet the people at your event who share your skills, interests and networking goals."
+      />
 
       <div className="mt-8">
         {!hasCompleteProfile(CURRENT_ATTENDEE_ID) && <ProfileNotice />}

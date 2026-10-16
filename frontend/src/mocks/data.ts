@@ -203,6 +203,8 @@ export const events: Event[] = [
     startTime: "09:30", endTime: "15:30", location: "King Fahad Cultural Centre, Riyadh", capacity: 150, published: true },
   { eventId: 6, organizerId: 24, name: "Python Developers Meetup", category: "Meetup", eventDate: "2027-01-14",
     startTime: "19:00", endTime: "21:30", location: "Riyadh Tech Hub", capacity: 80, published: true },
+  { eventId: 7, organizerId: 20, name: "Machine Learning Bootcamp", category: "Workshop", eventDate: "2026-09-08",
+    startTime: "10:00", endTime: "15:00", location: "IMSIU Conference Hall, Riyadh", capacity: 50, published: true },
 ];
 
 export const eventRegistrations: EventRegistration[] = [];
@@ -218,6 +220,7 @@ register(2, addFillers(30)); // 30 of 30: full
 register(4, [13, 14, ...addFillers(10)]); // 12 of 200
 register(5, [15, ...addFillers(45)]); // 46 of 150
 register(6, addFillers(21)); // 21 of 80
+register(7, addFillers(46)); // past event of Nasser (the organizer in the prototype): 46 of 50
 
 /* ---------- Connection requests (Table 23) ----------
    Each request belongs to a suggestion: its attendee is the sender and its

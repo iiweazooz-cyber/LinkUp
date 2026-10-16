@@ -1,14 +1,14 @@
-import { CalendarDays, ChartColumn, Check, Contact, History, MapPin, Send, UsersRound, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChartColumn, Check, Contact, History, Send, UsersRound, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getNetworkingSummary, type PersonView } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/api/session";
-import { cn, formatDateLong } from "@/lib/format";
+import { cn } from "@/lib/format";
 import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
 import { Avatar, StatePill, StatusPill } from "@/components/linkup/bits";
 import { EmptyState } from "@/components/linkup/EmptyState";
-import { cardClasses } from "@/components/linkup/events";
+import { cardClasses, EventRow } from "@/components/linkup/events";
 import { buttonClasses } from "@/components/ui/button";
 
 /** UC8 View Networking Summary: Table 1 Must Have 7, "Personal networking summary".
@@ -60,20 +60,12 @@ function SummaryPageContent() {
 
           <Panel title="Registered events" className="mt-8" empty="You haven't registered for an event yet." count={s.registeredEvents.length}>
             {s.registeredEvents.map(({ event, organizerName, ended }) => (
-              <li
+              <EventRow
                 key={event.eventId}
-                className="grid items-center gap-x-6 gap-y-2 border-t border-line px-5 py-4 first:border-t-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_8rem]"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-display text-[16px] font-bold leading-6 text-ink">{event.name}</p>
-                  <p className="truncate text-[13px] text-muted">By {organizerName}</p>
-                </div>
-                <div className="flex flex-wrap gap-x-6 gap-y-1 text-[14px] text-body">
-                  <IconText icon={CalendarDays}>{formatDateLong(event.eventDate)}</IconText>
-                  <IconText icon={MapPin}>{event.location}</IconText>
-                </div>
-                <div className="md:justify-self-end">
-                  {ended ? (
+                event={event}
+                sub={`By ${organizerName}`}
+                state={
+                  ended ? (
                     <StatePill tone="pending" icon={History}>
                       Ended
                     </StatePill>
@@ -81,9 +73,9 @@ function SummaryPageContent() {
                     <StatePill tone="accepted" icon={Check}>
                       Registered
                     </StatePill>
-                  )}
-                </div>
-              </li>
+                  )
+                }
+              />
             ))}
           </Panel>
 
@@ -173,14 +165,5 @@ function Person({ person, sub }: { person: PersonView; sub: string }) {
         <p className="truncate text-[13px] text-muted">{sub}</p>
       </div>
     </div>
-  );
-}
-
-function IconText({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-2">
-      <Icon size={16} className="shrink-0 text-brand-ink" aria-hidden />
-      {children}
-    </span>
   );
 }

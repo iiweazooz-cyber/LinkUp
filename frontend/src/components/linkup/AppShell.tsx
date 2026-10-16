@@ -1,6 +1,5 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
-  CalendarDays,
   CalendarPlus,
   CalendarSearch,
   ChartColumn,
@@ -67,7 +66,8 @@ function navItems(role: Role, userId: number): NavItem[] {
         { to: "/summary", label: "Networking summary", icon: ChartColumn },
       ]
     : [
-        { to: "/organizer", label: "My events", icon: CalendarDays },
+        // The organizer's home page (UC1) is the event management section of UC3 step 1.
+        { to: "/organizer", label: "Home", icon: House },
         { to: "/organizer/new", label: "Create event", icon: CalendarPlus },
       ];
 }
