@@ -3,3 +3,6 @@ dist/
 .env
 .venv/
 *.log
+
+# TypeScript build cache (changes on every build)
+*.tsbuildinfo

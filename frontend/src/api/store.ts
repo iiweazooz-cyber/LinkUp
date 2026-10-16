@@ -1,7 +1,7 @@
 // Mock API for the prototype. In Chapter 5 each function here calls the FastAPI
 // backend instead, with the same name and return shape, so the pages don't change.
 
-import type { ConnectionSuggestion, Event, RequestStatus } from "@/types";
+import type { ConnectionSuggestion, Event, RequestStatus, Users } from "@/types";
 import {
   connectionRequests,
   events,
@@ -68,6 +68,11 @@ export function personView(userId: number): PersonView {
     interests: v.interestIds.map((id) => interests.find((s) => s.interestId === id)!.interestName),
     networkingGoals: v.goalIds.map((id) => networkingGoals.find((s) => s.goalId === id)!.goalName),
   };
+}
+
+/** A user's details as the pages may see them (Table 12 without passwordHash). */
+export function getUser(userId: number): Users {
+  return users.find((u) => u.userId === userId)!;
 }
 
 export function getEvent(eventId: number): Event | undefined {

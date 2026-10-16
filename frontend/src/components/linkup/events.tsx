@@ -143,7 +143,7 @@ export function CurrentEventCard({ view }: { view: EventView }) {
       <div className="px-6 pb-6 pt-5">
         <h2 className="font-display text-[26px] font-bold leading-8 text-ink">{event.name}</h2>
         <p className="mt-1 text-[14px] text-muted">By {organizerName}</p>
-        <dl className="mt-5 grid gap-3 md:grid-cols-3">
+        <ul className="mt-5 grid gap-3 md:grid-cols-3">
           <FactTile icon={CalendarDays} label="Date">
             {formatDateLong(event.eventDate)}
           </FactTile>
@@ -153,7 +153,7 @@ export function CurrentEventCard({ view }: { view: EventView }) {
           <FactTile icon={MapPin} label="Place">
             {event.location}
           </FactTile>
-        </dl>
+        </ul>
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4">
@@ -171,15 +171,15 @@ export function CurrentEventCard({ view }: { view: EventView }) {
 /** One fact about the event as a small tile: icon, label, value. */
 function FactTile({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-band px-4 py-3.5">
+    <li className="flex items-center gap-3 rounded-xl bg-band px-4 py-3.5">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-ink">
         <Icon size={19} aria-hidden />
       </span>
       <div className="min-w-0">
-        <dt className="text-[13px] leading-5 text-band-muted">{label}</dt>
-        <dd className="text-[15px] font-semibold leading-[22px] text-ink">{children}</dd>
+        <p className="text-[13px] leading-5 text-band-muted">{label}</p>
+        <p className="text-[15px] font-semibold leading-[22px] text-ink">{children}</p>
       </div>
-    </div>
+    </li>
   );
 }
 

@@ -38,7 +38,7 @@ function cosine(a: number[], b: number[]): number {
   return shared / Math.sqrt(a.length * b.length);
 }
 
-/** The three parts of the score, one per category (0 to 1). Used to show how the score is made. */
+/** The three parts of the score, one per category (0 to 1). */
 export interface CategoryScores {
   skills: number;
   interests: number;

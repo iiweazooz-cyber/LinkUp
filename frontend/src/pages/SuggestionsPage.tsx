@@ -3,8 +3,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { getEvent, getSuggestions, hasEnded, isRegisteredFor, sendConnectionRequest, type SuggestionView } from "@/api/store";
-import { CURRENT_ATTENDEE_ID } from "@/mocks/data";
-import { formatDate, formatTime } from "@/lib/format";
+import { CURRENT_ATTENDEE_ID } from "@/api/session";
+import { formatDateLong, formatTime } from "@/lib/format";
 import { AppShell } from "@/components/linkup/AppShell";
 import { AttendeeBadge } from "@/components/linkup/AttendeeBadge";
 import { EmptyState } from "@/components/linkup/EmptyState";
@@ -61,7 +61,7 @@ export function SuggestionsPage() {
             <span className="inline-flex h-8 items-center rounded-full bg-pill-bg px-3 text-[14px] font-bold text-pill-fg ring-1 ring-inset ring-pill-line">
               {event.name}
             </span>
-            <MetaPill icon={CalendarDays}>{formatDate(event.eventDate)}</MetaPill>
+            <MetaPill icon={CalendarDays}>{formatDateLong(event.eventDate)}</MetaPill>
             <MetaPill icon={Clock3}>
               {formatTime(event.startTime)} to {formatTime(event.endTime)}
             </MetaPill>
@@ -92,7 +92,7 @@ export function SuggestionsPage() {
           title="You're not registered for this event"
           action={
             <Link to="/events" className={buttonClasses("primary", "md")}>
-              Go to Events
+              Browse events
             </Link>
           }
         >
@@ -124,11 +124,7 @@ export function SuggestionsPage() {
         open={!!target}
         onOpenChange={(o) => !o && setTarget(null)}
         title={target ? `Send a connection request to ${target.person.firstName} ${target.person.lastName}?` : ""}
-        description={
-          target
-            ? `${target.person.firstName} will see your profile and can accept or reject the request. Your contact information is shared only if ${target.person.firstName} accepts.`
-            : ""
-        }
+        description={target ? `Your contact information is shared only if ${target.person.firstName} accepts.` : ""}
         footer={
           <>
             <DialogClose asChild>

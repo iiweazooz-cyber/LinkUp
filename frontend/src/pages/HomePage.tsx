@@ -1,7 +1,7 @@
 import { CalendarSearch } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getCurrentEvent, hasCompleteProfile } from "@/api/store";
-import { CURRENT_ATTENDEE_ID, users } from "@/mocks/data";
+import { getCurrentEvent, hasCompleteProfile, getUser } from "@/api/store";
+import { CURRENT_ATTENDEE_ID } from "@/api/session";
 import { initials } from "@/lib/format";
 import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
@@ -21,7 +21,7 @@ export function HomePage() {
 
 function HomePageContent() {
   useReviewStage(); // "before" | "noprofile" for review screenshots
-  const me = users.find((u) => u.userId === CURRENT_ATTENDEE_ID)!;
+  const me = getUser(CURRENT_ATTENDEE_ID);
   const current = getCurrentEvent(CURRENT_ATTENDEE_ID);
 
   return (
@@ -32,7 +32,8 @@ function HomePageContent() {
             Welcome back, {me.firstName}
           </h1>
           <p className="mt-2 text-[16px] leading-6 text-hero-muted">
-            Meet the people at your event who share your skills, interests and networking goals.
+            Meet the people at your event who share your skills, interests and
+            networking goals.
           </p>
         </div>
         <NetworkArt
@@ -47,7 +48,9 @@ function HomePageContent() {
         {current ? (
           <>
             <CurrentEventCard view={current} />
-            <p className="mt-3 text-[14px] text-page-muted">You can register for your next event after this one ends.</p>
+            <p className="mt-3 text-[14px] text-page-muted">
+              You can register for your next event after this one ends.
+            </p>
           </>
         ) : (
           <EmptyState

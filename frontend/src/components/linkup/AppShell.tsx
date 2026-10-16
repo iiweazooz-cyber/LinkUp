@@ -14,14 +14,16 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { users, CURRENT_ATTENDEE_ID, CURRENT_ORGANIZER_ID } from "@/mocks/data";
-import { pendingIncomingCount } from "@/api/store";
+import { CURRENT_ATTENDEE_ID, CURRENT_ORGANIZER_ID } from "@/api/session";
+import { pendingIncomingCount, getUser } from "@/api/store";
 import type { Role } from "@/types";
 import { cn, initials } from "@/lib/format";
 
 /** The LinkUp logo (L and U mark with the name). */
 export function Logo() {
-  return <img src="./logo.svg" alt="LinkUp" className="h-8 w-auto sm:h-[36px]" />;
+  return (
+    <img src="./logo.svg" alt="LinkUp" className="h-8 w-auto sm:h-[36px]" />
+  );
 }
 
 interface NavItem {
@@ -44,9 +46,24 @@ function navItems(role: Role, userId: number): NavItem[] {
   return role === "ATTENDEE"
     ? [
         // Home is also active on an event's suggestions, which are opened from Home.
-        { to: "/", label: "Home", icon: House, match: (p) => p === "/" || /^\/events\/\d+/.test(p) },
-        { to: "/events", label: "Events", icon: CalendarSearch, match: (p) => p === "/events" },
-        { to: "/requests", label: "Requests", icon: Inbox, count: pendingIncomingCount(userId) },
+        {
+          to: "/",
+          label: "Home",
+          icon: House,
+          match: (p) => p === "/" || /^\/events\/\d+/.test(p),
+        },
+        {
+          to: "/events",
+          label: "Events",
+          icon: CalendarSearch,
+          match: (p) => p === "/events",
+        },
+        {
+          to: "/requests",
+          label: "Requests",
+          icon: Inbox,
+          count: pendingIncomingCount(userId),
+        },
         { to: "/summary", label: "Networking summary", icon: ChartColumn },
       ]
     : [
@@ -58,20 +75,39 @@ function navItems(role: Role, userId: number): NavItem[] {
 function Badge({ count }: { count: number }) {
   return (
     <span className="grid h-5 min-w-5 place-items-center rounded-full bg-nav-accent px-1.5 text-[11px] font-bold text-on-nav-accent">
-      {count}
+      <span>
+        <span className="sr-only"> </span>
+        {count}
+        <span className="sr-only"> waiting</span>
+      </span>
     </span>
   );
 }
 
-function UserAvatar({ firstName, lastName }: { firstName: string; lastName: string }) {
+function UserAvatar({
+  firstName,
+  lastName,
+}: {
+  firstName: string;
+  lastName: string;
+}) {
   return (
-    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-nav-accent font-display text-[14px] font-bold text-on-nav-accent">
+    <span
+      aria-hidden
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-nav-accent font-display text-[14px] font-bold text-on-nav-accent"
+    >
       {initials(firstName, lastName)}
     </span>
   );
 }
 
-function Heading({ header, className }: { header: PageHeader; className?: string }) {
+function Heading({
+  header,
+  className,
+}: {
+  header: PageHeader;
+  className?: string;
+}) {
   return (
     <div className={className}>
       {header.back && (
@@ -82,9 +118,13 @@ function Heading({ header, className }: { header: PageHeader; className?: string
           <ChevronLeft size={16} aria-hidden /> {header.back.label}
         </Link>
       )}
-      <h1 className="font-display text-[32px] font-bold leading-[40px] tracking-[-0.01em] text-page-ink">{header.title}</h1>
+      <h1 className="font-display text-[32px] font-bold leading-[40px] tracking-[-0.01em] text-page-ink">
+        {header.title}
+      </h1>
       {header.meta && <div className="mt-3">{header.meta}</div>}
-      {header.note && <p className="mt-3 text-[14px] text-page-muted">{header.note}</p>}
+      {header.note && (
+        <p className="mt-3 text-[14px] text-page-muted">{header.note}</p>
+      )}
     </div>
   );
 }
@@ -102,13 +142,15 @@ export function AppShell({
   children: ReactNode;
 }) {
   const column = narrow ? "max-w-[784px]" : "max-w-[1184px]";
-  const userId = role === "ATTENDEE" ? CURRENT_ATTENDEE_ID : CURRENT_ORGANIZER_ID;
-  const user = users.find((u) => u.userId === userId)!;
+  const userId =
+    role === "ATTENDEE" ? CURRENT_ATTENDEE_ID : CURRENT_ORGANIZER_ID;
+  const user = getUser(userId);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const items = navItems(role, userId);
   const roleLabel = role === "ATTENDEE" ? "Attendee" : "Event Organizer";
-  const isActive = (item: NavItem) => (item.match ? item.match(pathname) : pathname === item.to);
+  const isActive = (item: NavItem) =>
+    item.match ? item.match(pathname) : pathname === item.to;
 
   return (
     <div className="min-h-screen">
@@ -116,23 +158,35 @@ export function AppShell({
       <header className="border-b border-bar-line bg-bar">
         <div className="mx-auto flex h-16 max-w-[1184px] items-center px-4 sm:px-8">
           <Logo />
-          <nav aria-label="Main" className="ml-3 flex h-full items-stretch sm:ml-9 sm:gap-1.5">
+          <nav
+            aria-label="Main"
+            className="ml-3 flex h-full items-stretch sm:ml-9 sm:gap-1.5"
+          >
             {items.map((item) => {
               const active = isActive(item);
               return (
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  aria-label={item.label}
                   className={cn(
                     "relative flex items-center gap-2 px-1.5 text-[15px] font-semibold transition-colors sm:px-3",
                     active ? "text-nav-fg" : "text-nav-muted hover:text-nav-fg",
                   )}
                 >
-                  <item.icon size={18} strokeWidth={2} className={active ? "text-nav-accent" : undefined} aria-hidden />
-                  <span className="hidden lg:inline">{item.label}</span>
+                  <item.icon
+                    size={18}
+                    strokeWidth={2}
+                    className={active ? "text-nav-accent" : undefined}
+                    aria-hidden
+                  />
+                  <span className="sr-only lg:not-sr-only">{item.label}</span>
                   {!!item.count && <Badge count={item.count} />}
-                  {active && <span aria-hidden className="absolute inset-x-1.5 bottom-0 sm:inset-x-3 h-[3px] rounded-t-full bg-nav-accent" />}
+                  {active && (
+                    <span
+                      aria-hidden
+                      className="absolute inset-x-1.5 bottom-0 sm:inset-x-3 h-[3px] rounded-t-full bg-nav-accent"
+                    />
+                  )}
                 </NavLink>
               );
             })}
@@ -140,20 +194,26 @@ export function AppShell({
 
           <Menu.Root>
             <Menu.Trigger
-              aria-label="Your account"
               className={cn(
                 "ml-auto flex items-center gap-2.5 rounded-xl py-1.5 text-left hover:bg-nav-hover md:px-2",
                 pathname === "/profile" && "md:bg-nav-hover",
               )}
             >
               <UserAvatar firstName={user.firstName} lastName={user.lastName} />
-              <span className="hidden leading-tight md:block">
+              <span className="sr-only leading-tight md:not-sr-only md:block">
                 <span className="block text-[14px] font-semibold text-nav-fg">
                   {user.firstName} {user.lastName}
                 </span>
-                <span className="block text-[12px] text-nav-muted">{roleLabel}</span>
+                <span className="block text-[12px] text-nav-muted">
+                  {roleLabel}
+                </span>
               </span>
-              <ChevronDown size={16} className="hidden text-nav-muted md:block" aria-hidden />
+              <span className="sr-only">, account menu</span>
+              <ChevronDown
+                size={16}
+                className="hidden text-nav-muted md:block"
+                aria-hidden
+              />
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Content
@@ -181,8 +241,15 @@ export function AppShell({
         </div>
       </header>
 
-      {header && <Heading header={header} className={cn("mx-auto px-4 pt-7 sm:px-8", column)} />}
-      <main className={cn("mx-auto w-full px-4 pb-14 pt-6 sm:px-8", column)}>{children}</main>
+      {header && (
+        <Heading
+          header={header}
+          className={cn("mx-auto px-4 pt-7 sm:px-8", column)}
+        />
+      )}
+      <main className={cn("mx-auto w-full px-4 pb-14 pt-6 sm:px-8", column)}>
+        {children}
+      </main>
     </div>
   );
 }

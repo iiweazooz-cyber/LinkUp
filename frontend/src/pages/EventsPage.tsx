@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { getPublishedEvents, hasCompleteProfile, registerForEvent, type EventView } from "@/api/store";
-import { CURRENT_ATTENDEE_ID } from "@/mocks/data";
+import { CURRENT_ATTENDEE_ID } from "@/api/session";
 import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
 import { EmptyState } from "@/components/linkup/EmptyState";

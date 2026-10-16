@@ -2,7 +2,7 @@ import { CalendarDays, ChartColumn, Check, Contact, History, MapPin, Send, Users
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getNetworkingSummary, type PersonView } from "@/api/store";
-import { CURRENT_ATTENDEE_ID } from "@/mocks/data";
+import { CURRENT_ATTENDEE_ID } from "@/api/session";
 import { cn, formatDateLong } from "@/lib/format";
 import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";

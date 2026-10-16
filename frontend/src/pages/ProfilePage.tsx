@@ -9,8 +9,9 @@ import {
   saveProfile,
   type ProfileField,
   type ProfileForm,
+  getUser,
 } from "@/api/store";
-import { CURRENT_ATTENDEE_ID, users } from "@/mocks/data";
+import { CURRENT_ATTENDEE_ID } from "@/api/session";
 import { cn } from "@/lib/format";
 import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
@@ -27,7 +28,12 @@ export function ProfilePage() {
 }
 
 /** Fields in page order, and the element that takes focus when that field is missing. */
-const FIELD_ORDER: ProfileField[] = ["contactInformation", "skillIds", "interestIds", "goalIds"];
+const FIELD_ORDER: ProfileField[] = [
+  "contactInformation",
+  "skillIds",
+  "interestIds",
+  "goalIds",
+];
 const FIELD_ID: Record<ProfileField, string> = {
   contactInformation: "contact",
   skillIds: "skills-field",
@@ -48,7 +54,7 @@ const sameForm = (a: ProfileForm, b: ProfileForm) =>
 function ProfilePageContent() {
   useReviewStage(); // "noprofile" shows a first-time attendee (empty form)
   const navigate = useNavigate();
-  const me = users.find((u) => u.userId === CURRENT_ATTENDEE_ID)!;
+  const me = getUser(CURRENT_ATTENDEE_ID);
   const options = profileOptions();
 
   const [saved, setSaved] = useState<ProfileForm>(() =>
@@ -165,7 +171,7 @@ function ProfilePageContent() {
 
           <ChoiceRow
             title="Skills"
-          fieldId={FIELD_ID.skillIds}
+            fieldId={FIELD_ID.skillIds}
             hint="The skills you have."
             noun="skills"
             error="Choose at least one skill."
@@ -177,7 +183,7 @@ function ProfilePageContent() {
           />
           <ChoiceRow
             title="Interests"
-          fieldId={FIELD_ID.interestIds}
+            fieldId={FIELD_ID.interestIds}
             hint="The topics you are interested in."
             noun="interests"
             error="Choose at least one interest."
@@ -189,7 +195,7 @@ function ProfilePageContent() {
           />
           <ChoiceRow
             title="Networking goals"
-          fieldId={FIELD_ID.goalIds}
+            fieldId={FIELD_ID.goalIds}
             hint="What you want from networking at events."
             noun="networking goals"
             error="Choose at least one networking goal."
