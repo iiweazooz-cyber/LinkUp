@@ -19,7 +19,7 @@ export function HomePage() {
 }
 
 function HomePageContent() {
-  useReviewStage(); // "before" | "noprofile" for review screenshots
+  const state = useReviewStage(); // "before" | "noprofile" for review screenshots
   const me = getUser(CURRENT_ATTENDEE_ID);
   const current = getCurrentEvent(CURRENT_ATTENDEE_ID);
 
@@ -28,7 +28,7 @@ function HomePageContent() {
       <HomeHero
         firstName={me.firstName}
         lastName={me.lastName}
-        newAccount={NEW_ACCOUNT}
+        newAccount={NEW_ACCOUNT || state === "noprofile"} // "noprofile" shows a first-time attendee
         note="Meet the people at your event who share your skills, interests and networking goals."
       />
 
