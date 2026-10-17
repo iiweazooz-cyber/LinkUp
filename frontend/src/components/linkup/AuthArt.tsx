@@ -64,7 +64,7 @@ export function AuthArt({ className }: { className?: string }) {
       </div>
 
       {/* Why it is the top match: the three tags they share */}
-      <div className="fan-in absolute right-[3%] top-[124px]" style={{ ["--r" as string]: "-4deg", ["--o" as string]: 1, animationDelay: "0.7s" } as CSSProperties}>
+      <div className="fan-in absolute right-[3%] top-[140px]" style={{ ["--r" as string]: "-4deg", ["--o" as string]: 1, animationDelay: "0.7s" } as CSSProperties}>
         <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#173352] px-3 text-[14px] font-bold text-band-fg shadow-[0_14px_30px_-10px_rgba(0,0,0,0.6)] ring-1 ring-meter/40">
           <Link2 size={15} strokeWidth={2.75} />
           {EXAMPLE_SHARED.total} in common
