@@ -45,7 +45,7 @@ You can also sign up as a new attendee or organizer. Everything you add is kept 
 | Organizer home | `/#/organizer` | `OrganizerHomePage.tsx` | UC1 (home), UC3 step 1 | 15, 20, 21 |
 | Create event | `/#/organizer/new` | `CreateEventPage.tsx` | UC3 | 16 to 19 |
 | Attendee home | `/#/` | `HomePage.tsx` | UC1 (home), way into UC5 | 22, 30, 31 |
-| Events | `/#/events` | `EventsPage.tsx` | UC4 | 23 to 29 |
+| Events | `/#/events` | `EventsPage.tsx` | UC4 (and the end of UC3) | 20b, 23 to 29 |
 | Connection suggestions | `/#/events/1/suggestions` | `SuggestionsPage.tsx` | UC5, UC6 | 32 to 40 |
 | Connection requests | `/#/requests` | `RequestsPage.tsx` | UC7 | 41 to 46 |
 | Networking summary | `/#/summary` | `SummaryPage.tsx` | UC8 | 47, 48 |
@@ -53,6 +53,35 @@ You can also sign up as a new attendee or organizer. Everything you add is kept 
 
 The screenshots (in the `screens` folder that comes with this zip, with a PDF of all of them) show every
 page, alternative flow and state.
+
+## The figures for Section 4.3
+
+The `figures` folder that comes with this zip has the 12 report figures, Figure 27 to Figure 38, and
+`LinkUp-4.3-print-proof.pdf`, which shows them at their real size in the report (15.3 cm wide). Print one
+page of it at 100% to check that the small labels are readable.
+
+To take a figure again yourself:
+
+1. Run the app (above) and open it in Chrome or Edge.
+2. Press F12, then Ctrl+Shift+M. Choose Dimensions: Responsive, width **1024**, and the height below.
+3. In the ⋮ menu of that bar, choose Add device pixel ratio and set it to **2.0**.
+4. Open the address, do the steps, wait 2 seconds, then ⋮ > **Capture screenshot** (not "full size").
+   Press F5 between figures to reset the sample data.
+
+| Figure | Address | Height | Steps |
+|---|---|---|---|
+| 27 Sign up | `/#/signup` | 901 | Click Attendee; type Lina, Alharbi, lina.alharbi@example.com, lina-pass-1 |
+| 28 Log in | `/#/login` | 768 | Type faisal.alotaibi@example.com and linkup2026 |
+| 29 Attendee home | `/#/` | 768 | None |
+| 30 My profile | `/#/profile` | 1005 | None |
+| 31 Organizer home | `/#/organizer` | 865 | None |
+| 32 Create event | `/#/organizer/new` | 924 | Cloud Computing Meetup, Meetup, 16 December 2026, 6:00 PM to 9:00 PM, KACST Hall, Riyadh, 60 |
+| 33 Register | `/#/events?state=before` | 1295 | Register on Data & AI Career Forum |
+| 34 Registered | `/#/events?state=before` | 1295 | Register, then Register in the dialog; capture while the message shows |
+| 35 Suggestions | `/#/events/1/suggestions` | 1161 | None |
+| 36 Send request | `/#/events/1/suggestions` | 1161 | Scroll to the bottom; Send request on Noura Alshehri |
+| 37 Requests | `/#/requests` | 1315 | Accept on Omar Alharbi, then Accept; capture while the message shows |
+| 38 Summary | `/#/summary` | 1218 | None |
 
 ## Review states
 
