@@ -125,7 +125,8 @@ frontend/src/
   api/session.ts        who is logged in
   services/matching.ts  the matching: MatchingService in Figure 16
   mocks/data.ts         the sample data (Tables 12 to 23)
-  lib/                  small helpers: dates (format), page titles (title), review states (review)
+  lib/                  small helpers: dates (format), the search rule (search), page titles (title),
+                        review states (review)
   App.tsx               the list of pages and their addresses
   main.tsx              starts the app
   index.css             colours, fonts and the two animations
