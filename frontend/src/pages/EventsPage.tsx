@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { getPublishedEvents, hasCompleteProfile, registerForEvent, type EventView } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/api/session";
 import { useReviewStage } from "@/lib/review";
-import { matchesSearch, searchList } from "@/lib/search";
+import { matchesSearch } from "@/lib/search";
 import { AppShell } from "@/components/linkup/AppShell";
 import { EmptyState } from "@/components/linkup/EmptyState";
 import { EventCard, ProfileNotice } from "@/components/linkup/events";
@@ -33,10 +33,9 @@ function EventsPageContent() {
 
   // Categories in the order they first appear (soonest event first).
   const categories = useMemo(() => [...new Set(events.map((v) => v.event.category))], [events]);
-  // Search by event name or place (src/lib/search.ts): names that start with the search come first.
-  const matchesQuery = (v: EventView) => matchesSearch(query, v.event.name, v.event.location);
-  const inCategory = events.filter((v) => category === "all" || v.event.category === category);
-  const shown = searchList(inCategory, query, (v) => v.event.name, (v) => v.event.location);
+  // Search by the start of the event name (src/lib/search.ts).
+  const matchesQuery = (v: EventView) => matchesSearch(v.event.name, query);
+  const shown = events.filter((v) => (category === "all" || v.event.category === category) && matchesQuery(v));
   const tabs = [
     { key: "all", label: "All", count: events.filter(matchesQuery).length },
     ...categories.map((c) => ({ key: c, label: c, count: events.filter((v) => v.event.category === c && matchesQuery(v)).length })),
@@ -62,7 +61,7 @@ function EventsPageContent() {
       ) : (
         <>
           <div className="mb-5 flex flex-wrap items-center gap-3">
-            <SearchBox value={query} onChange={setQuery} placeholder="Search by event name or place" className="w-full sm:w-80" />
+            <SearchBox value={query} onChange={setQuery} placeholder="Search by event name" className="w-full sm:w-80" />
             <SegmentTabs label="Category" options={tabs} value={category} onChange={setCategory} />
           </div>
           {shown.length > 0 ? (
@@ -79,7 +78,7 @@ function EventsPageContent() {
                 setCategory("all");
               }}
             >
-              Try another name or place.
+              Try another event name.
             </NoResults>
           )}
         </>
