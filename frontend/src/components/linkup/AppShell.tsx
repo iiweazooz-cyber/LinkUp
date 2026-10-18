@@ -18,6 +18,7 @@ import { pendingIncomingCount, getUser } from "@/api/store";
 import type { Role } from "@/types";
 import { cn, initials } from "@/lib/format";
 import { usePageTitle } from "@/lib/title";
+import { CountPill } from "./bits";
 
 /** The LinkUp logo (L and U mark with the name). */
 export function Logo() {
@@ -75,13 +76,13 @@ function navItems(role: Role, userId: number): NavItem[] {
 
 function Badge({ count }: { count: number }) {
   return (
-    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-nav-accent px-1.5 text-[11px] font-bold text-on-nav-accent">
+    <CountPill className="bg-nav-accent text-on-nav-accent">
       <span>
         <span className="sr-only"> </span>
         {count}
         <span className="sr-only"> waiting</span>
       </span>
-    </span>
+    </CountPill>
   );
 }
 

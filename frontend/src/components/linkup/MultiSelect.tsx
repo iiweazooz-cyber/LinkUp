@@ -3,6 +3,7 @@ import { Check, ChevronDown, Plus, Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { Option } from "@/api/store";
 import { cn } from "@/lib/format";
+import { searchList } from "@/lib/search";
 import { pageButtonClasses } from "./page-controls";
 import type { ChipTone } from "./bits";
 
@@ -58,8 +59,7 @@ export function MultiSelect({
   }
 
   const chosen = selected.map((id) => options.find((o) => o.id === id)).filter((o): o is Option => !!o);
-  const q = query.trim().toLowerCase();
-  const shown = options.filter((o) => o.name.toLowerCase().includes(q));
+  const shown = searchList(options, query, (o) => o.name); // the same search as the event list
   const optionId = (o: Option) => `${listId}-${o.id}`;
 
   const toggle = (id: number) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);

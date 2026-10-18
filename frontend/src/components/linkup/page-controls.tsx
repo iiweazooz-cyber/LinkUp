@@ -3,6 +3,7 @@
 import { Search, X } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/format";
+import { CountPill } from "./bits";
 
 export function SearchBox({
   value,
@@ -75,14 +76,7 @@ export function SegmentTabs<T extends string>({
             )}
           >
             {t.label}
-            <span
-              className={cn(
-                "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[12px] font-bold leading-none tabular-nums",
-                active ? "bg-nav-accent text-on-nav-accent" : "bg-canvas text-page-muted",
-              )}
-            >
-              {t.count}
-            </span>
+            <CountPill className={active ? "bg-nav-accent text-on-nav-accent" : "bg-canvas text-page-muted"}>{t.count}</CountPill>
           </button>
         );
       })}

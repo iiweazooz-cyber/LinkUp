@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { getPublishedEvents, hasCompleteProfile, registerForEvent, type EventView } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/api/session";
 import { useReviewStage } from "@/lib/review";
+import { matchesSearch, searchList } from "@/lib/search";
 import { AppShell } from "@/components/linkup/AppShell";
 import { EmptyState } from "@/components/linkup/EmptyState";
 import { EventCard, ProfileNotice } from "@/components/linkup/events";
@@ -32,10 +33,10 @@ function EventsPageContent() {
 
   // Categories in the order they first appear (soonest event first).
   const categories = useMemo(() => [...new Set(events.map((v) => v.event.category))], [events]);
-  const q = query.trim().toLowerCase();
-  const matchesQuery = (v: EventView) =>
-    !q || v.event.name.toLowerCase().includes(q) || v.event.location.toLowerCase().includes(q);
-  const shown = events.filter((v) => (category === "all" || v.event.category === category) && matchesQuery(v));
+  // Search by event name or place (src/lib/search.ts): names that start with the search come first.
+  const matchesQuery = (v: EventView) => matchesSearch(query, v.event.name, v.event.location);
+  const inCategory = events.filter((v) => category === "all" || v.event.category === category);
+  const shown = searchList(inCategory, query, (v) => v.event.name, (v) => v.event.location);
   const tabs = [
     { key: "all", label: "All", count: events.filter(matchesQuery).length },
     ...categories.map((c) => ({ key: c, label: c, count: events.filter((v) => v.event.category === c && matchesQuery(v)).length })),
