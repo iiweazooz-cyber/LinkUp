@@ -100,7 +100,7 @@ Add one of these to an address to show a state for screenshots, for example `/#/
 ```
 LinkUp/
   README.md             this guide
-  report/               pictures for the report (not part of the app)
+  report/               pictures for the report (in the zip only: not part of the app, not uploaded to GitHub)
     figures/            Figures 27 to 38 for Section 4.3 and the print proof
     screenshots/        all 52 screenshots and their PDF
   frontend/             the app
