@@ -243,9 +243,9 @@ export function AppShell({
 
   return (
     <div className="min-h-screen">
-      {/* Menu bar on top */}
+      {/* Menu bar on top: full width, logo at the left edge and the account at the right edge */}
       <header className="border-b border-bar-line bg-bar">
-        <div className="mx-auto flex h-16 max-w-[1184px] items-center px-4 sm:px-8">
+        <div className="flex h-16 items-center px-4 sm:px-8">
           <Logo />
           <UserBar role={role} />
         </div>
