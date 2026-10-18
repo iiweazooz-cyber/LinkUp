@@ -7,6 +7,5 @@ dist/
 # TypeScript build cache (changes on every build)
 *.tsbuildinfo
 
-# Review screenshots, the report figures and their PDFs (they come with the zip and are retaken at the freeze)
-screens/
-figures/
+# Report pictures: the screenshots, the report figures and their PDFs (they come with the zip)
+report/

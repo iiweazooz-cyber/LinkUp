@@ -23,6 +23,9 @@ data. There is no database yet; the backend comes in Chapter 5 and replaces only
 
 `npm install` is needed only the first time. To stop the app, press Ctrl+C in the terminal.
 
+On Windows, if npm says "running scripts is disabled on this system", run this once in the terminal, type Y,
+then run `npm install` again: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+
 ## Log in
 
 Every sample account uses the password **linkup2026**.
@@ -51,12 +54,12 @@ You can also sign up as a new attendee or organizer. Everything you add is kept 
 | Networking summary | `/#/summary` | `SummaryPage.tsx` | UC8 | 47, 48 |
 | Page not found | any other address | `NotFoundPage.tsx` | none | 51 |
 
-The screenshots (in the `screens` folder that comes with this zip, with a PDF of all of them) show every
-page, alternative flow and state.
+The screenshots (in `report/screenshots`, with a PDF of all of them) show every page, alternative flow and
+state.
 
 ## The figures for Section 4.3
 
-The `figures` folder that comes with this zip has the 12 report figures, Figure 27 to Figure 38, and
+`report/figures` has the 12 report figures, Figure 27 to Figure 38, and
 `LinkUp-4.3-print-proof.pdf`, which shows them at their real size in the report (15.3 cm wide). Print one
 page of it at 100% to check that the small labels are readable.
 
@@ -95,18 +98,38 @@ Add one of these to an address to show a state for screenshots, for example `/#/
 ## Where things are
 
 ```
+LinkUp/
+  README.md             this guide
+  report/               pictures for the report (not part of the app)
+    figures/            Figures 27 to 38 for Section 4.3 and the print proof
+    screenshots/        all 52 screenshots and their PDF
+  frontend/             the app
+    src/                the code we wrote for LinkUp (below)
+    public/             the logo and the browser tab icon
+    index.html          the page the browser loads first
+    package.json        the libraries the app uses (React, Tailwind, ...) and its commands (dev, build)
+    package-lock.json   the exact versions of those libraries (written by npm, never edit it)
+    tsconfig.json       TypeScript settings
+    vite.config.ts      settings for Vite, the tool that runs and builds the app
+    node_modules/       the libraries, downloaded by npm install (never edit, never upload)
+  .vscode/              VS Code settings: the recommended extensions
+  .gitignore            what Git leaves out (node_modules, dist, report)
+
 frontend/src/
   pages/                one file per page (the table above)
-  components/linkup/    shared pieces: menu bar (AppShell), event and suggestion cards, form parts,
+  components/linkup/    shared pieces: menu bar and page frame (AppShell), welcome banner (HomeHero),
+                        "nothing here yet" box (EmptyState), event and suggestion cards, form parts,
                         the log in and sign up layout
   components/ui/        buttons and the confirm dialog
   api/store.ts          every action the pages use (later each one calls the backend)
   api/session.ts        who is logged in
   services/matching.ts  the matching: MatchingService in Figure 16
   mocks/data.ts         the sample data (Tables 12 to 23)
-  types.ts              the data dictionary as code types
+  lib/                  small helpers: dates (format), page titles (title), review states (review)
+  App.tsx               the list of pages and their addresses
+  main.tsx              starts the app
   index.css             colours, fonts and the two animations
-  lib/                  small helpers: dates, page titles, review states
+  types.ts              the data dictionary as code types
 ```
 
 Other commands, run inside `frontend`: `npm run build` checks the code and builds the site into `dist`,
