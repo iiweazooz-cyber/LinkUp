@@ -81,7 +81,7 @@ Supervisor: Prof. Hatem Ibrahim.
 
 ### Rules per use case (src/api/store.ts already behaves like this; the server must give the same results)
 - UC1: first and last name 1 to 50 characters; email trimmed, in lower case, valid, at most 100 characters and
-  unique; password at least 8 characters with no other rules (OWASP ASVS 6.2.1). A wrong email and a wrong
+  unique; password at least 8 characters with no other rules (OWASP ASVS 5.0, 6.2.1 and 6.2.5). A wrong email and a wrong
   password get the same answer: "The email or password is incorrect."
 - UC2: contactInformation 1 to 255 characters; at least one skill, one interest and one goal, chosen only from
   the Skill, Interest and NetworkingGoal rows. Save the profile and its three lists in one transaction.

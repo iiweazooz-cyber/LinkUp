@@ -1,11 +1,7 @@
 node_modules/
 dist/
 .env
-.venv/
 *.log
-
-# TypeScript build cache (changes on every build)
-*.tsbuildinfo
 
 # Report pictures: the screenshots, the report figures and their PDFs (they come with the zip)
 report/
