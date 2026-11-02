@@ -1,0 +1,136 @@
+import type { Request, Response } from "express";
+import type { Event } from "../../frontend/src/types.ts";
+import { pool } from "./db.ts";
+import { requireLogIn, text } from "./auth.ts";
+
+// Table 20: name VARCHAR(100), location VARCHAR(150), capacity INT (largest value 2147483647)
+const MAX_NAME = 100;
+const MAX_LOCATION = 150;
+const MAX_CAPACITY = 2147483647;
+// The categories the page offers (EVENT_CATEGORIES in store.ts)
+const EVENT_CATEGORIES = ["Conference", "Workshop", "Meetup", "Exhibition"];
+// The formats the page sends: only in these formats do dates and times compare correctly as text
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^\d{2}:\d{2}$/;
+// Riyadh is UTC+3 all year (no daylight saving): 3 hours in milliseconds
+const RIYADH_OFFSET = 3 * 60 * 60 * 1000;
+// The Event columns as the pages expect them: PostgreSQL sends TIME as "HH:MM:SS", the pages show "HH:MM"
+const EVENT_COLUMNS = `"eventId", "organizerId", "name", "category", "eventDate",
+  to_char("startTime", 'HH24:MI') AS "startTime", to_char("endTime", 'HH24:MI') AS "endTime",
+  "location", "capacity", "published"`;
+
+interface EventForm {
+  name: string;
+  category: string;
+  eventDate: string;
+  startTime: string;
+  endTime: string;
+  location: string;
+  capacity: string;
+}
+
+// Now in Riyadh as "YYYY-MM-DD HH:MM": toISOString() gives UTC, so the 3 hours are added first
+function nowInRiyadh() {
+  const iso = new Date(Date.now() + RIYADH_OFFSET).toISOString();
+  return iso.slice(0, 10) + " " + iso.slice(11, 16);
+}
+
+// Section 1.7.4: an event has ended once its date and end time are before now in Riyadh
+function hasEnded(event: Event) {
+  return event.eventDate + " " + event.endTime < nowInRiyadh();
+}
+
+// Event.validateRequiredDetails() (Figure 20): the missing or wrong details in page order; none means complete
+function validateRequiredDetails(form: EventForm) {
+  // The first 10 characters are today's date, "YYYY-MM-DD"
+  const today = nowInRiyadh().slice(0, 10);
+  const errors: Partial<Record<keyof EventForm, string>> = {};
+  if (!form.name) errors.name = "Add the event name.";
+  else if (form.name.length > MAX_NAME) errors.name = `Use at most ${MAX_NAME} characters.`;
+  if (!EVENT_CATEGORIES.includes(form.category)) errors.category = "Choose a category.";
+  if (!DATE.test(form.eventDate)) errors.eventDate = "Choose the event date.";
+  else if (form.eventDate < today) errors.eventDate = "Choose a date that hasn't passed.";
+  if (!TIME.test(form.startTime)) errors.startTime = "Choose the start time.";
+  // The end time is compared only with a start time in the right format
+  if (!TIME.test(form.endTime)) errors.endTime = "Choose the end time.";
+  else if (!errors.startTime && form.endTime <= form.startTime) errors.endTime = "The end time must be after the start time.";
+  if (!form.location) errors.location = "Add the location.";
+  else if (form.location.length > MAX_LOCATION) errors.location = `Use at most ${MAX_LOCATION} characters.`;
+  const capacity = Number(form.capacity);
+  if (!form.capacity) errors.capacity = "Add the capacity.";
+  else if (!Number.isInteger(capacity) || capacity < 1) errors.capacity = "Capacity must be a whole number of at least 1.";
+  else if (capacity > MAX_CAPACITY) errors.capacity = `Capacity must be at most ${MAX_CAPACITY}.`;
+  return errors;
+}
+
+// Event.publish() (Figure 20): nothing is stored while a detail is missing or wrong
+async function publish(organizerId: number, form: EventForm) {
+  const errors = validateRequiredDetails(form);
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  const result = await pool.query(
+    `INSERT INTO "Event"
+       ("organizerId", "name", "category", "eventDate", "startTime", "endTime", "location", "capacity", "published")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE)
+     RETURNING ${EVENT_COLUMNS}`,
+    [
+      organizerId,
+      form.name,
+      form.category,
+      form.eventDate,
+      form.startTime,
+      form.endTime,
+      form.location,
+      Number(form.capacity),
+    ],
+  );
+  const event: Event = result.rows[0];
+  return { ok: true, event };
+}
+
+// EventOrganizer.createEvent() (Figure 20): the organizer is the logged-in user, never a field of the form
+export async function createEvent(request: Request, response: Response) {
+  const user = await requireLogIn(request, response, "EVENT_ORGANIZER");
+  if (!user) return;
+  // Express 5 leaves body undefined when the request has no JSON body
+  const body = request.body ?? {};
+  const form: EventForm = {
+    name: text(body.name).trim(),
+    category: text(body.category),
+    eventDate: text(body.eventDate),
+    startTime: text(body.startTime),
+    endTime: text(body.endTime),
+    location: text(body.location).trim(),
+    capacity: text(body.capacity).trim(),
+  };
+  const result = await publish(user.userId, form);
+  if (!result.ok) {
+    response.status(400).json(result);
+    return;
+  }
+  response.json(result);
+}
+
+// The event management section (UC3 step 1): upcoming events soonest first, past events latest first
+export async function getOrganizerEvents(request: Request, response: Response) {
+  const user = await requireLogIn(request, response, "EVENT_ORGANIZER");
+  if (!user) return;
+  const result = await pool.query(
+    `SELECT ${EVENT_COLUMNS},
+       (SELECT COUNT(*)::int FROM "EventRegistration"
+        WHERE "EventRegistration"."eventId" = "Event"."eventId") AS "registeredCount"
+     FROM "Event"
+     WHERE "organizerId" = $1
+     ORDER BY "eventDate", "startTime"`,
+    [user.userId],
+  );
+  const views = result.rows.map((row) => {
+    // registeredCount is counted, not stored; the other columns are the event
+    const { registeredCount, ...event } = row;
+    return { event, registeredCount };
+  });
+  response.json({
+    upcoming: views.filter((view) => !hasEnded(view.event)),
+    // The rows come soonest first, so the past events are reversed to show the latest first
+    past: views.filter((view) => hasEnded(view.event)).reverse(),
+  });
+}

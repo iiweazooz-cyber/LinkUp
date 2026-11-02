@@ -43,8 +43,8 @@ Supervisor: Prof. Hatem Ibrahim.
   our UTC+3 laptops, so db.ts calls pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value) and dates stay "YYYY-MM-DD";
   TIME comes as "HH:MM:SS" and the pages expect "HH:MM" (use to_char("startTime", 'HH24:MI')); COUNT(*) comes
   as a string, so write COUNT(*)::int; DECIMAL comes as a string, so use Number().
-- Time zone is Asia/Riyadh. In SQL, "now" is now() AT TIME ZONE 'Asia/Riyadh'; in TypeScript use one small helper
-  for today's date and time in Riyadh. An event has ended when eventDate + endTime is before now.
+- Riyadh is UTC+3 all year: nowInRiyadh() and hasEnded(event) in events.ts are the only clock, with no time
+  functions in SQL. An event has ended when its eventDate and endTime are before now in Riyadh (1.7.4).
 
 ## Server (backend/)
 - Packages: express 5, pg, argon2, cookie-parser. Dev only: typescript ~5.9 (the same as frontend/),
@@ -86,9 +86,9 @@ Supervisor: Prof. Hatem Ibrahim.
 - UC2: contactInformation 1 to 255 characters; at least one skill, one interest and one goal, chosen only from
   the Skill, Interest and NetworkingGoal rows. Save the profile and its three lists in one transaction.
 - UC3: organizers only. Name 1 to 100 characters (trimmed); category one of Conference, Workshop, Meetup,
-  Exhibition; date not in the past (and, for today, a start time that has not passed); endTime after startTime;
-  location 1 to 150 characters (trimmed); capacity a whole number from 1 to 2147483647. Insert with
-  published = TRUE. No edit or delete: no use case covers them.
+  Exhibition; date not before today in Riyadh; endTime after startTime; location 1 to 150 characters (trimmed);
+  capacity a whole number from 1 to 2147483647. Insert with published = TRUE. No edit or delete: no use case
+  covers them.
 - UC4: refuse with PROFILE_INCOMPLETE, ALREADY_REGISTERED, HAS_ACTIVE_EVENT (already registered for an event
   that has not ended, 1.7.4) or FULL. Do the checks and the insert in one transaction that first locks the
   Event row (SELECT ... FOR UPDATE), so two attendees cannot take the last place at the same time.
