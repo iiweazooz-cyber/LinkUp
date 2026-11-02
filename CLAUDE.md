@@ -40,7 +40,7 @@ Supervisor: Prof. Hatem Ibrahim.
   nasser.alfaraj@example.com.
 - Queries go through `pg` (node-postgres) with parameters ($1, $2, ...). Never put user input into SQL text.
 - What node-postgres returns (tested on PostgreSQL 18.6): DATE becomes a JS Date and shows the previous day on
-  our UTC+3 laptops, so db.ts calls pg.types.setTypeParser(1082, (value) => value) and dates stay "YYYY-MM-DD";
+  our UTC+3 laptops, so db.ts calls pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value) and dates stay "YYYY-MM-DD";
   TIME comes as "HH:MM:SS" and the pages expect "HH:MM" (use to_char("startTime", 'HH24:MI')); COUNT(*) comes
   as a string, so write COUNT(*)::int; DECIMAL comes as a string, so use Number().
 - Time zone is Asia/Riyadh. In SQL, "now" is now() AT TIME ZONE 'Asia/Riyadh'; in TypeScript use one small helper
@@ -52,12 +52,14 @@ Supervisor: Prof. Hatem Ibrahim.
 - Node.js 24 runs the TypeScript files directly (node src/server.ts): no build step and no dist folder.
   So: "type": "module" in package.json; imports end in .ts; types are imported with `import type`; no enum,
   namespace or constructor parameter properties (use the union types in frontend/src/types.ts).
-  tsconfig: noEmit, allowImportingTsExtensions, erasableSyntaxOnly, verbatimModuleSyntax.
+  tsconfig: noEmit, allowImportingTsExtensions, erasableSyntaxOnly, verbatimModuleSyntax (the settings the Node.js
+  TypeScript documentation recommends for running .ts files directly).
 - npm scripts: dev = node --watch --env-file=.env src/server.ts; start = node src/server.ts;
   check = tsc --noEmit; db:reset = node --env-file=.env src/reset.ts (runs db/schema.sql, then db/seed.sql);
   test = npm run db:reset && node --env-file=.env --test "src/**/*.test.ts".
 - backend/.env (never committed): DATABASE_URL, SESSION_SECRET, PORT=3000.
-- Files: server.ts starts the app; app.ts sets up Express and the routes; db.ts is the pool; reset.ts;
+- Files: server.ts starts the app; app.ts sets up Express and the routes; db.ts is the pool; reset.ts (reads
+  db/schema.sql, then db/seed.sql, by their paths from the backend folder, where npm runs the scripts);
   one file per part of the design: auth.ts (UC1), profile.ts (UC2), events.ts (UC3, UC4), matching.ts (UC5),
   requests.ts (UC6, UC7), summary.ts (UC8); tests next to them as *.test.ts.
 - One /api endpoint for each function in src/api/store.ts that reads or changes data, with the same result shape.
@@ -126,6 +128,16 @@ Supervisor: Prof. Hatem Ibrahim.
   (keep channel_binding=require); pg warns about "require".
 - Server: Render web service with NODE_VERSION=24 (5.1 states Node.js 24), DATABASE_URL, SESSION_SECRET and
   NODE_ENV=production.
+
+## How the code should look
+- Simple code we can explain line by line: plain functions and plain SQL. No classes, no extra layers, wrappers
+  or helper files beyond the files listed above. Readable over short: no clever one-liners.
+- Comments only where a line is not obvious: one short line in plain English. No comment banners, no comment
+  block on every function, no emojis.
+- Names come from the report (Figure 16 operations, the column names of Tables 12 to 23), in full English words.
+  Named constants instead of magic numbers (pg.types.builtins.DATE, not 1082).
+- Only the checks the use cases and this file ask for; nothing added "just in case".
+- One short log line when the server starts; no other logging.
 
 ## How we work
 - One use case at a time, plan first. We read the plan before you write code.

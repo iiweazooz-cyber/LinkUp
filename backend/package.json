@@ -1,0 +1,26 @@
+{
+  "name": "linkup-backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file=.env src/server.ts",
+    "start": "node src/server.ts",
+    "check": "tsc --noEmit",
+    "db:reset": "node --env-file=.env src/reset.ts",
+    "test": "npm run db:reset && node --env-file=.env --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "argon2": "^0.45.1",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
+    "typescript": "~5.9"
+  }
+}
