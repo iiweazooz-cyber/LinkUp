@@ -1,27 +1,17 @@
--- LinkUp database schema for PostgreSQL 18.
--- Source: GP2 report, Section 4.2 (Figure 26 and the data dictionary in Tables 12 to 23).
---
--- Rules followed in this file:
---   * Every table, column, type and constraint is the one in Tables 12 to 23. Nothing is added.
---   * Names are written exactly as in the data dictionary and kept in double quotes, because
---     PostgreSQL turns unquoted names into lower case ("passwordHash" would become passwordhash).
---     Every query must quote them too: SELECT "firstName" FROM "Users".
---   * Each single-column INT primary key gets its value from the database
---     (GENERATED ALWAYS AS IDENTITY). The type is still INT, as in the data dictionary.
---
--- WARNING: running this file deletes the 12 LinkUp tables and all their data, then creates
--- them again empty. Run seed.sql afterwards to load the sample data.
-
-BEGIN;
-SET LOCAL client_min_messages = warning;  -- hides the "does not exist, skipping" notes on the first run
+-- LinkUp tables for PostgreSQL 18, from the GP2 report: Figure 26 and the data dictionary (Tables 12 to 23).
+-- Names are in double quotes because PostgreSQL turns unquoted names into lower case
+-- ("firstName" would become firstname).
+-- Each ID is SERIAL PRIMARY KEY: an INT that the database numbers itself (1, 2, 3, ...), like AUTO_INCREMENT.
+-- Running this file deletes the 12 tables and all their data, then creates them again, empty.
+-- Run seed.sql afterwards to load the sample data.
 
 DROP TABLE IF EXISTS "ConnectionRequest", "ConnectionSuggestion", "EventRegistration", "Event",
   "ProfileGoal", "ProfileInterest", "ProfileSkill", "NetworkingGoal", "Interest", "Skill",
-  "ProfessionalProfile", "Users" CASCADE;
+  "ProfessionalProfile", "Users";
 
 -- Table 12: Users
 CREATE TABLE "Users" (
-  "userId"       INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  "userId"       SERIAL PRIMARY KEY,
   "firstName"    VARCHAR(50)  NOT NULL,
   "lastName"     VARCHAR(50)  NOT NULL,
   "email"        VARCHAR(100) NOT NULL UNIQUE,
@@ -31,30 +21,30 @@ CREATE TABLE "Users" (
 
 -- Table 13: ProfessionalProfile (UNIQUE userId: one profile per attendee)
 CREATE TABLE "ProfessionalProfile" (
-  "profileId"          INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  "profileId"          SERIAL PRIMARY KEY,
   "userId"             INT          NOT NULL UNIQUE REFERENCES "Users" ("userId"),
   "contactInformation" VARCHAR(255) NOT NULL
 );
 
 -- Table 14: Skill
 CREATE TABLE "Skill" (
-  "skillId"   INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  "skillId"   SERIAL PRIMARY KEY,
   "skillName" VARCHAR(100) NOT NULL UNIQUE
 );
 
 -- Table 15: Interest
 CREATE TABLE "Interest" (
-  "interestId"   INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  "interestId"   SERIAL PRIMARY KEY,
   "interestName" VARCHAR(100) NOT NULL UNIQUE
 );
 
 -- Table 16: NetworkingGoal
 CREATE TABLE "NetworkingGoal" (
-  "goalId"   INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  "goalId"   SERIAL PRIMARY KEY,
   "goalName" VARCHAR(100) NOT NULL UNIQUE
 );
 
--- Table 17: ProfileSkill (composite key: no duplicate skills in a profile)
+-- Table 17: ProfileSkill (the two-column key stops the same skill twice in one profile)
 CREATE TABLE "ProfileSkill" (
   "profileId" INT NOT NULL REFERENCES "ProfessionalProfile" ("profileId"),
   "skillId"   INT NOT NULL REFERENCES "Skill" ("skillId"),
@@ -77,7 +67,7 @@ CREATE TABLE "ProfileGoal" (
 
 -- Table 20: Event
 CREATE TABLE "Event" (
-  "eventId"     INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  "eventId"     SERIAL PRIMARY KEY,
   "organizerId" INT          NOT NULL REFERENCES "Users" ("userId"),
   "name"        VARCHAR(100) NOT NULL,
   "category"    VARCHAR(50)  NOT NULL,
@@ -87,35 +77,33 @@ CREATE TABLE "Event" (
   "location"    VARCHAR(150) NOT NULL,
   "capacity"    INT          NOT NULL CHECK ("capacity" > 0),
   "published"   BOOLEAN      NOT NULL,
-  CONSTRAINT "Event_endTime_after_startTime" CHECK ("endTime" > "startTime")
+  CHECK ("endTime" > "startTime")
 );
 
--- Table 21: EventRegistration (the unique pair stops duplicate registrations)
+-- Table 21: EventRegistration (the unique pair stops registering twice for one event)
 CREATE TABLE "EventRegistration" (
-  "registrationId" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  "registrationId" SERIAL PRIMARY KEY,
   "attendeeId"     INT     NOT NULL REFERENCES "Users" ("userId"),
   "eventId"        INT     NOT NULL REFERENCES "Event" ("eventId"),
   "confirmed"      BOOLEAN NOT NULL,
-  CONSTRAINT "EventRegistration_unique_pair" UNIQUE ("attendeeId", "eventId")
+  UNIQUE ("attendeeId", "eventId")
 );
 
 -- Table 22: ConnectionSuggestion
 CREATE TABLE "ConnectionSuggestion" (
-  "suggestionId"        INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  "suggestionId"        SERIAL PRIMARY KEY,
   "attendeeId"          INT          NOT NULL REFERENCES "Users" ("userId"),
   "suggestedAttendeeId" INT          NOT NULL REFERENCES "Users" ("userId"),
   "eventId"             INT          NOT NULL REFERENCES "Event" ("eventId"),
   "similarityScore"     DECIMAL(7,4) NOT NULL,
-  CONSTRAINT "ConnectionSuggestion_unique_trio" UNIQUE ("attendeeId", "suggestedAttendeeId", "eventId"),
-  CONSTRAINT "ConnectionSuggestion_not_self" CHECK ("suggestedAttendeeId" <> "attendeeId")
+  UNIQUE ("attendeeId", "suggestedAttendeeId", "eventId"),
+  CHECK ("suggestedAttendeeId" <> "attendeeId")
 );
 
--- Table 23: ConnectionRequest (its suggestion's attendee is the sender, the suggested attendee the recipient)
+-- Table 23: ConnectionRequest (the suggestion's attendee is the sender, the suggested attendee the recipient)
 CREATE TABLE "ConnectionRequest" (
-  "requestId"    INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  "requestId"    SERIAL PRIMARY KEY,
   "suggestionId" INT         NOT NULL UNIQUE REFERENCES "ConnectionSuggestion" ("suggestionId"),
   "status"       VARCHAR(10) NOT NULL DEFAULT 'PENDING'
                  CHECK ("status" IN ('PENDING', 'ACCEPTED', 'REJECTED'))
 );
-
-COMMIT;

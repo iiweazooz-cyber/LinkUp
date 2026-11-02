@@ -28,11 +28,14 @@ Supervisor: Prof. Hatem Ibrahim.
   change Figure 26 and the data dictionary. Ask first.
 - Names are camelCase inside double quotes: SELECT "firstName" FROM "Users" WHERE "userId" = $1.
   Unquoted, PostgreSQL reads them in lower case and the query fails.
-- IDs come from the database (INT GENERATED ALWAYS AS IDENTITY). Only seed.sql writes IDs itself.
-- seed.sql was generated from src/mocks/data.ts; do not edit it by hand. Two differences: filler attendees
-  (userId 100 and up) have their userId in their email, because data.ts repeats 60 addresses and email is UNIQUE;
-  and the five upcoming events are six weeks later (same weekdays), so they are still upcoming during testing
-  and the discussion (Data & AI Career Forum: 29 December 2026).
+- IDs always come from the database (SERIAL PRIMARY KEY: an INT the database numbers itself), in seed.sql too:
+  rows are numbered 1, 2, 3, ... in the order they are inserted. Never write an ID value in an INSERT.
+- seed.sql was made from src/mocks/data.ts; do not edit it by hand. Users 1 to 15 are the named attendees
+  (Faisal is 1), 16 to 267 the other attendees, 268 to 272 the organizers; an attendee's profileId equals their
+  userId. (data.ts still numbers organizers 20 to 24 and the other attendees 100 and up: the database is right.)
+  Two differences from data.ts: the other attendees' emails carry their userId, because data.ts repeats 60
+  addresses and email is UNIQUE; and the five upcoming events are six weeks later (same weekdays), so they are
+  still upcoming during testing and the discussion (Data & AI Career Forum: 29 December 2026).
 - Every sample account's password is linkup2026: attendee faisal.alotaibi@example.com, organizer
   nasser.alfaraj@example.com.
 - Queries go through `pg` (node-postgres) with parameters ($1, $2, ...). Never put user input into SQL text.
