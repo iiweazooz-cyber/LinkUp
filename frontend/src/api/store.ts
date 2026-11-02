@@ -583,7 +583,7 @@ export function createEvent(organizerId: number, form: EventForm): PublishResult
  *  The backend never keeps a password: it stores an Argon2id hash in Users.passwordHash (3.5.2). */
 const newPasswords = new Map<number, string>();
 
-/** OWASP ASVS 6.2.1 (Level 1): at least 8 characters; no rules about character types. */
+/** OWASP ASVS 5.0, 6.2.1 and 6.2.5 (Level 1): at least 8 characters; no rules about character types. */
 export const MIN_PASSWORD = 8;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
