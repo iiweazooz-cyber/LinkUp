@@ -90,8 +90,8 @@ Supervisor: Prof. Hatem Ibrahim.
   capacity a whole number from 1 to 2147483647. Insert with published = TRUE. No edit or delete: no use case
   covers them.
 - UC4: refuse with PROFILE_INCOMPLETE, ALREADY_REGISTERED, HAS_ACTIVE_EVENT (already registered for an event
-  that has not ended, 1.7.4) or FULL. Do the checks and the insert in one transaction that first locks the
-  Event row (SELECT ... FOR UPDATE), so two attendees cannot take the last place at the same time.
+  that has not ended, 1.7.4) or FULL. The capacity check and the insert run in one transaction that first locks
+  the Event row (SELECT ... FOR UPDATE), so two attendees cannot take the last place at the same time.
   Insert confirmed = TRUE.
 - UC5: only for an event the attendee is registered for and that has not ended. Move cosine, categoryScores,
   calculateSimilarity and MATCHING_WEIGHTS from src/services/matching.ts unchanged (MATCHING_WEIGHTS stays the
@@ -119,6 +119,9 @@ Supervisor: Prof. Hatem Ibrahim.
 - Replace the bodies of the functions in src/api/store.ts and src/api/session.ts with calls to /api. Keep their
   names and return shapes. The pages call them synchronously today, so each page needs a loading state, and it
   must look exactly the same once the data has arrived.
+- getCurrentEvent() uses GET /api/events (the event with isRegistered) and hasCompleteProfile() uses
+  GET /api/profile; remove spotsLeft from EventView; CreateEventPage shows the server's errors (for example the
+  capacity limit); EventsPage closes the confirm dialog before it sends the registration.
 - Remove the review-state code (useReviewStage, setReviewStage, the hidden rows) and the fixed TODAY.
 - Vite dev proxy: /api to http://localhost:3000.
 - Every page must still match Figures 27 to 38.

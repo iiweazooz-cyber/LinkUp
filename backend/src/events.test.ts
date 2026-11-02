@@ -4,6 +4,7 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { app } from "./app.ts";
 import { pool } from "./db.ts";
+import type { EventView } from "./events.ts";
 
 const server = app.listen(0);
 await once(server, "listening");
@@ -297,4 +298,185 @@ test("an event today is accepted at any time of day, and yesterday is refused", 
     ok: false,
     errors: { eventDate: "Choose a date that hasn't passed." },
   });
+});
+
+function put(path: string, body: object, cookie = "") {
+  return fetch(`http://localhost:${port}${path}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify(body),
+  });
+}
+
+function registerFor(eventId: number, cookie = "") {
+  return post(`/api/events/${eventId}/register`, {}, cookie);
+}
+
+// New attendees, so the tests never change the sample registrations
+async function signUpAttendee(email: string) {
+  const response = await post("/api/signup", {
+    role: "ATTENDEE",
+    firstName: "Registration",
+    lastName: "Tester",
+    email,
+    password: "a new password",
+  });
+  return sessionCookie(response);
+}
+
+// The UC4 precondition: contact information and at least one skill, interest and networking goal
+async function signUpWithProfile(email: string) {
+  const cookie = await signUpAttendee(email);
+  await put("/api/profile", { contactInformation: email, skillIds: [1], interestIds: [1], goalIds: [1] }, cookie);
+  return cookie;
+}
+
+// New attendees register only for the test organizer's events
+async function createTesterEvent(capacity: string) {
+  const response = await post("/api/events", { ...goodForm, capacity }, testerCookie);
+  return (await response.json()).event.eventId;
+}
+
+async function registrationCount(eventId: number) {
+  const result = await pool.query(
+    'SELECT COUNT(*)::int AS "registeredCount" FROM "EventRegistration" WHERE "eventId" = $1',
+    [eventId],
+  );
+  return result.rows[0].registeredCount;
+}
+
+test("Faisal's list holds the sample events 1, 2, 4, 5 and 6 soonest first: 3 and 7 have ended", async () => {
+  const response = await get("/api/events", faisalCookie);
+  assert.equal(response.status, 200);
+  const list: EventView[] = await response.json();
+  // Only the sample events 1 to 7: the test files add events of their own at the same time
+  const sample = list.filter((view) => view.event.eventId <= 7);
+  assert.deepEqual(
+    sample.map((view) => view.event.eventId),
+    [1, 2, 4, 5, 6],
+  );
+
+  // Faisal's event: he cannot register for another one until it ends (1.7.4)
+  assert.deepEqual(sample[0], {
+    event: {
+      eventId: 1,
+      organizerId: 268,
+      name: "Data & AI Career Forum",
+      category: "Conference",
+      eventDate: "2026-12-29",
+      startTime: "09:00",
+      endTime: "14:00",
+      location: "IMSIU Conference Hall, Riyadh",
+      capacity: 120,
+      published: true,
+    },
+    organizerName: "Nasser Alfaraj",
+    registeredCount: 78,
+    isFull: false,
+    isRegistered: true,
+    hasOtherActiveEvent: false,
+  });
+
+  assert.deepEqual(sample[1], {
+    event: {
+      eventId: 2,
+      organizerId: 269,
+      name: "UX Design Workshop",
+      category: "Workshop",
+      eventDate: "2027-01-07",
+      startTime: "16:00",
+      endTime: "19:00",
+      location: "CCIS Building, Room 2.14, IMSIU",
+      capacity: 30,
+      published: true,
+    },
+    organizerName: "Mona Alqarni",
+    registeredCount: 30,
+    isFull: true,
+    isRegistered: false,
+    hasOtherActiveEvent: true,
+  });
+});
+
+test("the list and the registration give 401 without logging in", async () => {
+  const list = await get("/api/events");
+  assert.equal(list.status, 401);
+  assert.deepEqual(await list.json(), { ok: false, invalid: true });
+
+  const register = await registerFor(1);
+  assert.equal(register.status, 401);
+  assert.deepEqual(await register.json(), { ok: false, invalid: true });
+});
+
+test("the list and the registration give 403 to Nasser, an event organizer", async () => {
+  const list = await get("/api/events", nasserCookie);
+  assert.equal(list.status, 403);
+  assert.deepEqual(await list.json(), { ok: false });
+
+  const register = await registerFor(1, nasserCookie);
+  assert.equal(register.status, 403);
+  assert.deepEqual(await register.json(), { ok: false });
+});
+
+test("Faisal gets ALREADY_REGISTERED for event 1 and HAS_ACTIVE_EVENT for event 4; events 3 and 999999 are not found", async () => {
+  const already = await registerFor(1, faisalCookie);
+  assert.equal(already.status, 200);
+  assert.equal(await already.json(), "ALREADY_REGISTERED");
+
+  const active = await registerFor(4, faisalCookie);
+  assert.equal(active.status, 200);
+  assert.equal(await active.json(), "HAS_ACTIVE_EVENT");
+
+  // Event 3 has ended (Faisal went to it) and event 999999 does not exist
+  const ended = await registerFor(3, faisalCookie);
+  assert.equal(ended.status, 404);
+  assert.deepEqual(await ended.json(), { ok: false });
+
+  const unknown = await registerFor(999999, faisalCookie);
+  assert.equal(unknown.status, 404);
+  assert.deepEqual(await unknown.json(), { ok: false });
+});
+
+test("a new attendee without a profile gets PROFILE_INCOMPLETE", async () => {
+  const eventId = await createTesterEvent("40");
+  const cookie = await signUpAttendee("no.profile.tester@example.com");
+  const answer = await registerFor(eventId, cookie);
+  assert.equal(answer.status, 200);
+  assert.equal(await answer.json(), "PROFILE_INCOMPLETE");
+});
+
+test("a new attendee with a profile gets FULL for event 2, which keeps its 30 registrations", async () => {
+  const cookie = await signUpWithProfile("full.event.tester@example.com");
+  const answer = await registerFor(2, cookie);
+  assert.equal(answer.status, 200);
+  assert.equal(await answer.json(), "FULL");
+  assert.equal(await registrationCount(2), 30);
+});
+
+test("two attendees who register for the one place at the same moment get REGISTERED and FULL", async () => {
+  const eventId = await createTesterEvent("1");
+  const firstCookie = await signUpWithProfile("first.place.tester@example.com");
+  const secondCookie = await signUpWithProfile("second.place.tester@example.com");
+  // Both requests are sent before either answer comes back
+  const [first, second] = await Promise.all([
+    registerFor(eventId, firstCookie),
+    registerFor(eventId, secondCookie),
+  ]);
+  const firstAnswer = await first.json();
+  const secondAnswer = await second.json();
+  // Either attendee can get the place, so the two answers are compared in alphabetical order
+  assert.deepEqual([firstAnswer, secondAnswer].sort(), ["FULL", "REGISTERED"]);
+  assert.equal(await registrationCount(eventId), 1);
+
+  // One event at a time (1.7.4): the attendee with the place cannot register for another event
+  const placeCookie = firstAnswer === "REGISTERED" ? firstCookie : secondCookie;
+  const otherEventId = await createTesterEvent("40");
+  const other = await registerFor(otherEventId, placeCookie);
+  assert.equal(other.status, 200);
+  assert.equal(await other.json(), "HAS_ACTIVE_EVENT");
+
+  const listResponse = await get("/api/events", placeCookie);
+  const list: EventView[] = await listResponse.json();
+  const otherView = list.find((view) => view.event.eventId === otherEventId);
+  assert.equal(otherView?.hasOtherActiveEvent, true);
 });

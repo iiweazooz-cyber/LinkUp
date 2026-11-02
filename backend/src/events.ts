@@ -1,7 +1,9 @@
 import type { Request, Response } from "express";
+import type { PoolClient } from "pg";
 import type { Event } from "../../frontend/src/types.ts";
 import { pool } from "./db.ts";
 import { requireLogIn, text } from "./auth.ts";
+import { hasCompleteProfile } from "./profile.ts";
 
 // Table 20: name VARCHAR(100), location VARCHAR(150), capacity INT (largest value 2147483647)
 const MAX_NAME = 100;
@@ -27,6 +29,16 @@ interface EventForm {
   endTime: string;
   location: string;
   capacity: string;
+}
+
+// One event in the attendee's list: EventView in store.ts, without spotsLeft (no page uses it)
+export interface EventView {
+  event: Event;
+  organizerName: string;
+  registeredCount: number;
+  isFull: boolean;
+  isRegistered: boolean;
+  hasOtherActiveEvent: boolean;
 }
 
 // Now in Riyadh as "YYYY-MM-DD HH:MM": toISOString() gives UTC, so the 3 hours are added first
@@ -133,4 +145,105 @@ export async function getOrganizerEvents(request: Request, response: Response) {
     // The rows come soonest first, so the past events are reversed to show the latest first
     past: views.filter((view) => hasEnded(view.event)).reverse(),
   });
+}
+
+// UC4 step 1: the published events that have not ended, soonest first, as this attendee sees them
+async function readPublishedEvents(attendeeId: number): Promise<EventView[]> {
+  const result = await pool.query(
+    `SELECT ${EVENT_COLUMNS},
+       "Users"."firstName" || ' ' || "Users"."lastName" AS "organizerName",
+       (SELECT COUNT(*)::int FROM "EventRegistration"
+        WHERE "EventRegistration"."eventId" = "Event"."eventId") AS "registeredCount",
+       EXISTS (SELECT 1 FROM "EventRegistration"
+               WHERE "EventRegistration"."eventId" = "Event"."eventId"
+                 AND "attendeeId" = $1 AND "confirmed" = TRUE) AS "isRegistered"
+     FROM "Event" JOIN "Users" ON "Users"."userId" = "Event"."organizerId"
+     WHERE "published" = TRUE
+     ORDER BY "eventDate", "startTime"`,
+    [attendeeId],
+  );
+  // hasEnded() is the only clock, so the events that have ended are left out here, not in the SQL
+  const rows = result.rows.filter((row) => !hasEnded(row));
+  return rows.map((row) => {
+    // organizerName, registeredCount and isRegistered are not columns of Event; the other columns are the event
+    const { organizerName, registeredCount, isRegistered, ...event } = row;
+    return {
+      event,
+      organizerName,
+      registeredCount,
+      isFull: registeredCount >= event.capacity,
+      isRegistered,
+      // Section 1.7.4: registered for another event in this list (one event at a time, until it ends)
+      hasOtherActiveEvent: rows.some((other) => other.isRegistered && other.eventId !== event.eventId),
+    };
+  });
+}
+
+// UC4 step 1: the list of published events (getPublishedEvents() in store.ts)
+export async function getPublishedEvents(request: Request, response: Response) {
+  const user = await requireLogIn(request, response, "ATTENDEE");
+  if (!user) return;
+  response.json(await readPublishedEvents(user.userId));
+}
+
+// Event.hasAvailableCapacity() (Figure 21), on the client of the transaction that holds the lock
+async function hasAvailableCapacity(client: PoolClient, event: Event) {
+  // Its own query after the lock, so it also counts a registration committed while this request waited
+  const result = await client.query(
+    'SELECT COUNT(*)::int AS "registeredCount" FROM "EventRegistration" WHERE "eventId" = $1',
+    [event.eventId],
+  );
+  return result.rows[0].registeredCount < event.capacity;
+}
+
+// Attendee.registerForEvent() (Figure 21): the answers of registerForEvent() in store.ts, checked in its order
+export async function registerForEvent(request: Request, response: Response) {
+  const user = await requireLogIn(request, response, "ATTENDEE");
+  if (!user) return;
+  // Table 7 precondition: a complete professional profile
+  if (!(await hasCompleteProfile(user.userId))) {
+    response.json("PROFILE_INCOMPLETE");
+    return;
+  }
+  // A path that is not a number gives NaN, which matches no event
+  const eventId = Number(request.params.eventId);
+  const views = await readPublishedEvents(user.userId);
+  const view = views.find((item) => item.event.eventId === eventId);
+  // Only an event in the attendee's list: not one that does not exist, is not published or has ended
+  if (!view) {
+    response.status(404).json({ ok: false });
+    return;
+  }
+  if (view.isRegistered) {
+    response.json("ALREADY_REGISTERED");
+    return;
+  }
+  if (view.hasOtherActiveEvent) {
+    response.json("HAS_ACTIVE_EVENT");
+    return;
+  }
+  let capacityAvailable = false;
+  // A transaction needs one client: the pool could run each query on a different connection
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    // Locks the event row until COMMIT, so two attendees cannot take the last place at the same time (3.5.4)
+    await client.query('SELECT "eventId" FROM "Event" WHERE "eventId" = $1 FOR UPDATE', [eventId]);
+    capacityAvailable = await hasAvailableCapacity(client, view.event);
+    // Figure 21: the EventRegistration is created and confirmed
+    if (capacityAvailable) {
+      await client.query(
+        'INSERT INTO "EventRegistration" ("attendeeId", "eventId", "confirmed") VALUES ($1, $2, TRUE)',
+        [user.userId, eventId],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  // UC4 alternative flow: the event has reached its capacity
+  response.json(capacityAvailable ? "REGISTERED" : "FULL");
 }
