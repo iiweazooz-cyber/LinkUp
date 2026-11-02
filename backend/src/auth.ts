@@ -1,6 +1,6 @@
 import argon2 from "argon2";
 import type { Request, Response } from "express";
-import type { Users } from "../../frontend/src/types.ts";
+import type { Role, Users } from "../../frontend/src/types.ts";
 import { pool } from "./db.ts";
 
 // OWASP ASVS 5.0, 6.2.1 and 6.2.5: at least 8 characters, no rules about character types
@@ -28,7 +28,7 @@ interface LogInForm {
 }
 
 // A field that is missing or not text counts as empty
-function text(value: unknown) {
+export function text(value: unknown) {
   return typeof value === "string" ? value : "";
 }
 
@@ -93,6 +93,20 @@ export async function sessionUser(request: Request): Promise<Users | undefined> 
     [userId],
   );
   return result.rows[0];
+}
+
+// Used by every route except sign up and log in (3.5.2): returns the user, or answers 401 or 403
+export async function requireLogIn(request: Request, response: Response, role: Role): Promise<Users | undefined> {
+  const user = await sessionUser(request);
+  if (!user) {
+    response.status(401).json({ ok: false, invalid: true });
+    return undefined;
+  }
+  if (user.role !== role) {
+    response.status(403).json({ ok: false });
+    return undefined;
+  }
+  return user;
 }
 
 export async function signUp(request: Request, response: Response) {

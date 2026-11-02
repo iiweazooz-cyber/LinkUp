@@ -2,6 +2,7 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import { pool } from "./db.ts";
 import { getCurrentUser, logIn, logOut, signUp } from "./auth.ts";
+import { getProfileForm, profileOptions, saveProfile } from "./profile.ts";
 
 export const app = express();
 app.use(express.json());
@@ -17,3 +18,8 @@ app.post("/api/signup", signUp);
 app.post("/api/login", logIn);
 app.post("/api/logout", logOut);
 app.get("/api/me", getCurrentUser);
+
+// UC2 Manage Professional Profile
+app.get("/api/profile/options", profileOptions);
+app.get("/api/profile", getProfileForm);
+app.put("/api/profile", saveProfile);
