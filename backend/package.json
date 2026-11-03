@@ -8,7 +8,7 @@
     "start": "node src/server.ts",
     "check": "tsc --noEmit",
     "db:reset": "node --env-file=.env src/reset.ts",
-    "test": "npm run db:reset && node --env-file=.env --test \"src/**/*.test.ts\""
+    "test": "npm run db:reset && node --env-file=.env --test \"src/**/*.test.ts\" && npm run db:reset"
   },
   "dependencies": {
     "argon2": "^0.45.1",

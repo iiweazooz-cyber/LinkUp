@@ -54,8 +54,8 @@ export interface RankedMatch {
   rank: number; // derived (Figure 16 "/rank"), never stored
 }
 
-// The Suggestions page's types, as in store.ts
-interface PersonView {
+// The Suggestions page's types, as in store.ts (PersonView and SharedItems also on the Requests page)
+export interface PersonView {
   userId: number;
   firstName: string;
   lastName: string;
@@ -64,7 +64,7 @@ interface PersonView {
   networkingGoals: string[];
 }
 
-interface SharedItems {
+export interface SharedItems {
   skills: string[];
   interests: string[];
   networkingGoals: string[];
@@ -92,21 +92,15 @@ interface Attendee {
   vectors: ProfileVectors;
 }
 
-// Every attendee registered for the event, by userId, with their names and IDs in ID order. Four queries for the
-// whole event instead of four for each attendee: each query waits for the database, and an event can have as many
-// attendees as its capacity
-async function readRegisteredAttendees(eventId: number) {
+// The attendees with these userIds, by userId, with their names and IDs in ID order. Four queries for all of them
+// instead of four for each one: each query waits for the database, and the list can be as long as an event's capacity
+export async function readAttendees(userIds: number[]) {
   const attendees: Record<number, Attendee> = {};
   const users = await pool.query(
-    `SELECT "userId", "firstName", "lastName"
-     FROM "Users" JOIN "EventRegistration" ON "EventRegistration"."attendeeId" = "Users"."userId"
-     WHERE "eventId" = $1 AND "confirmed" = TRUE`,
-    [eventId],
+    'SELECT "userId", "firstName", "lastName" FROM "Users" WHERE "userId" = ANY($1)',
+    [userIds],
   );
-  // The next three queries read exactly these attendees, even if someone registers in between
-  const userIds: number[] = [];
   for (const user of users.rows) {
-    userIds.push(user.userId);
     attendees[user.userId] = {
       person: { ...user, skills: [], interests: [], networkingGoals: [] },
       vectors: { skillIds: [], interestIds: [], goalIds: [] },
@@ -148,6 +142,16 @@ async function readRegisteredAttendees(eventId: number) {
   return attendees;
 }
 
+// Every attendee registered for the event: the four queries of readAttendees read the same userIds, so someone who
+// registers in between is simply not part of this load
+async function readRegisteredAttendees(eventId: number) {
+  const registrations = await pool.query(
+    'SELECT "attendeeId" FROM "EventRegistration" WHERE "eventId" = $1 AND "confirmed" = TRUE',
+    [eventId],
+  );
+  return readAttendees(registrations.rows.map((row) => row.attendeeId));
+}
+
 // MatchingService.generateRankedSuggestions() (Figure 22): the attendee's profile compared with the profile of
 // every other attendee registered for the event
 function generateRankedSuggestions(attendeeId: number, attendees: Record<number, Attendee>) {
@@ -185,7 +189,7 @@ function both(first: string[], second: string[]) {
 }
 
 // What the two profiles have in common, per category: the tags the badge shows in colour
-function sharedItems(me: PersonView, other: PersonView): SharedItems {
+export function sharedItems(me: PersonView, other: PersonView): SharedItems {
   const skills = both(other.skills, me.skills);
   const interests = both(other.interests, me.interests);
   const networkingGoals = both(other.networkingGoals, me.networkingGoals);

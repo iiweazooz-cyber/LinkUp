@@ -5,7 +5,14 @@ import { getCurrentUser, logIn, logOut, signUp } from "./auth.ts";
 import { getProfileForm, profileOptions, saveProfile } from "./profile.ts";
 import { createEvent, getOrganizerEvents, getPublishedEvents, registerForEvent } from "./events.ts";
 import { viewConnectionSuggestions } from "./matching.ts";
-import { sendConnectionRequest } from "./requests.ts";
+import {
+  acceptRequest,
+  getIncomingRequests,
+  pendingIncomingCount,
+  rejectRequest,
+  sendConnectionRequest,
+} from "./requests.ts";
+import { viewNetworkingSummary } from "./summary.ts";
 
 export const app = express();
 app.use(express.json());
@@ -40,3 +47,12 @@ app.get("/api/events/:eventId/suggestions", viewConnectionSuggestions);
 
 // UC6 Send Connection Request
 app.post("/api/suggestions/:suggestionId/request", sendConnectionRequest);
+
+// UC7 Respond to Connection Requests
+app.get("/api/requests", getIncomingRequests);
+app.get("/api/requests/pending-count", pendingIncomingCount);
+app.post("/api/requests/:requestId/accept", acceptRequest);
+app.post("/api/requests/:requestId/reject", rejectRequest);
+
+// UC8 View Networking Summary
+app.get("/api/summary", viewNetworkingSummary);

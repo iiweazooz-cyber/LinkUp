@@ -4,6 +4,7 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { app } from "./app.ts";
 import { pool } from "./db.ts";
+import type { IncomingRequestView } from "./requests.ts";
 
 const server = app.listen(0);
 await once(server, "listening");
@@ -47,6 +48,22 @@ async function logIn(email: string) {
 
 function sendRequest(suggestionId: number | string, cookie = "") {
   return post(`/api/suggestions/${suggestionId}/request`, {}, cookie);
+}
+
+// UC7: answer is "accept" or "reject"
+function answerRequest(requestId: number | string, answer: string, cookie = "") {
+  return post(`/api/requests/${requestId}/${answer}`, {}, cookie);
+}
+
+// The parts of each incoming request that the CLAUDE.md test vectors give
+function incomingVectors(requests: IncomingRequestView[]) {
+  return requests.map((item) => ({
+    requestId: item.requestId,
+    status: item.status,
+    firstName: item.person.firstName,
+    eventId: item.event.eventId,
+    similarityScore: item.similarityScore,
+  }));
 }
 
 // The ConnectionRequest rows of a suggestion: UNIQUE suggestionId allows at most one
@@ -202,4 +219,136 @@ test("sending a request gives 403 to Nasser, an event organizer", async () => {
   const response = await sendRequest(1, nasserCookie);
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { ok: false });
+});
+
+// UC7: Faisal's incoming requests are test vectors, so these tests answer only the new attendees' requests
+
+test("Faisal's incoming requests: Omar, Lama and Khalid pending, Hessa and Majed accepted, Turki rejected", async () => {
+  const response = await get("/api/requests", faisalCookie);
+  assert.equal(response.status, 200);
+  const answer: IncomingRequestView[] = await response.json();
+  assert.deepEqual(incomingVectors(answer), [
+    { requestId: 4, status: "PENDING", firstName: "Omar", eventId: 1, similarityScore: 0.5813 },
+    { requestId: 5, status: "PENDING", firstName: "Lama", eventId: 1, similarityScore: 0.374 },
+    { requestId: 6, status: "PENDING", firstName: "Khalid", eventId: 1, similarityScore: 0.2629 },
+    { requestId: 7, status: "ACCEPTED", firstName: "Hessa", eventId: 3, similarityScore: 0.374 },
+    { requestId: 8, status: "ACCEPTED", firstName: "Majed", eventId: 3, similarityScore: 0.2629 },
+    { requestId: 9, status: "REJECTED", firstName: "Turki", eventId: 3, similarityScore: 0.1667 },
+  ]);
+  // Contact information only for the accepted requests (3.5.2)
+  assert.deepEqual(
+    answer.map((item) => item.contactInformation),
+    [null, null, null, "hessa.alrashid@example.com", "majed.alanazi@example.com", null],
+  );
+  // Omar's card: his names in ID order, and the ones he shares with Faisal
+  assert.deepEqual(answer[0].person, {
+    userId: 3,
+    firstName: "Omar",
+    lastName: "Alharbi",
+    skills: ["SQL", "Data Analysis", "Power BI"],
+    interests: ["Artificial Intelligence", "FinTech", "Startups"],
+    networkingGoals: ["Career opportunities", "Industry networking"],
+  });
+  assert.deepEqual(answer[0].shared, {
+    skills: ["SQL", "Data Analysis"],
+    interests: ["Artificial Intelligence", "Startups"],
+    networkingGoals: ["Career opportunities"],
+    total: 5,
+  });
+});
+
+test("Faisal has 3 pending requests: the number on the Requests menu item", async () => {
+  const response = await get("/api/requests/pending-count", faisalCookie);
+  assert.equal(response.status, 200);
+  assert.equal(await response.json(), 3);
+});
+
+test("the second accepts the first's request, and both see each other's contact information", async () => {
+  const before: IncomingRequestView[] = await (await get("/api/requests", second.cookie)).json();
+  assert.deepEqual(incomingVectors(before), [
+    {
+      requestId: before[0].requestId,
+      status: "PENDING",
+      firstName: "First",
+      eventId: testEvent.eventId,
+      similarityScore: 1,
+    },
+  ]);
+  assert.equal(before[0].contactInformation, null);
+  assert.equal(await (await get("/api/requests/pending-count", second.cookie)).json(), 1);
+
+  const accepted = await answerRequest(before[0].requestId, "accept", second.cookie);
+  assert.equal(accepted.status, 200);
+  assert.equal(await accepted.json(), "ACCEPTED");
+
+  // Figure 24: the second sees the first's contact information on the Requests page
+  const after: IncomingRequestView[] = await (await get("/api/requests", second.cookie)).json();
+  assert.equal(after[0].status, "ACCEPTED");
+  assert.equal(after[0].contactInformation, "first.request.tester@example.com");
+  assert.equal(await (await get("/api/requests/pending-count", second.cookie)).json(), 0);
+  // and the first sees the second's in the networking summary (UC8)
+  const summary = await (await get("/api/summary", first.cookie)).json();
+  assert.equal(summary.acceptedConnections.length, 1);
+  assert.equal(summary.acceptedConnections[0].person.firstName, "Second");
+  assert.equal(summary.acceptedConnections[0].contactInformation, "second.request.tester@example.com");
+});
+
+test("an answer is final: rejecting the accepted request answers ACCEPTED and changes nothing", async () => {
+  const requests: IncomingRequestView[] = await (await get("/api/requests", second.cookie)).json();
+  const again = await answerRequest(requests[0].requestId, "reject", second.cookie);
+  assert.equal(again.status, 200);
+  assert.equal(await again.json(), "ACCEPTED");
+  const after: IncomingRequestView[] = await (await get("/api/requests", second.cookie)).json();
+  assert.equal(after[0].status, "ACCEPTED");
+});
+
+test("the second rejects a third attendee's request: REJECTED is recorded, with no contact information", async () => {
+  const third = await signUpAndRegister("Third", "third.request.tester@example.com");
+  // Reading the suggestions stores them; the first and the second both score 1, the lower userId first
+  const page = await (await get(`/api/events/${testEvent.eventId}/suggestions`, third.cookie)).json();
+  assert.equal(page.suggestions[1].person.firstName, "Second");
+  await sendRequest(page.suggestions[1].suggestionId, third.cookie);
+
+  const requests: IncomingRequestView[] = await (await get("/api/requests", second.cookie)).json();
+  assert.equal(requests[1].person.firstName, "Third");
+  const rejected = await answerRequest(requests[1].requestId, "reject", second.cookie);
+  assert.equal(rejected.status, 200);
+  assert.equal(await rejected.json(), "REJECTED");
+
+  const after: IncomingRequestView[] = await (await get("/api/requests", second.cookie)).json();
+  assert.equal(after[1].status, "REJECTED");
+  assert.equal(after[1].contactInformation, null);
+  // Accepting it afterwards changes nothing
+  assert.equal(await (await answerRequest(requests[1].requestId, "accept", second.cookie)).json(), "REJECTED");
+});
+
+test("only the recipient can answer: the sender, someone else, 999999 and abc give 404", async () => {
+  const requests: IncomingRequestView[] = await (await get("/api/requests", second.cookie)).json();
+  const sentByFirst = requests[0].requestId;
+  // The first sent it; Faisal neither sent nor received it; Faisal sent request 1, so only Sara can answer it
+  const tries = [
+    { requestId: sentByFirst, cookie: first.cookie },
+    { requestId: sentByFirst, cookie: faisalCookie },
+    { requestId: 1, cookie: faisalCookie },
+    { requestId: 999999, cookie: faisalCookie },
+    { requestId: "abc", cookie: faisalCookie },
+  ];
+  for (const { requestId, cookie } of tries) {
+    const response = await answerRequest(requestId, "reject", cookie);
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { ok: false });
+  }
+  // Request 1 is still the one in seed.sql
+  assert.deepEqual(await storedRequests(1), [{ requestId: 1, status: "PENDING" }]);
+});
+
+test("the UC7 routes give 401 without logging in and 403 to Nasser, an event organizer", async () => {
+  for (const path of ["/api/requests", "/api/requests/pending-count"]) {
+    assert.equal((await get(path)).status, 401);
+    assert.equal((await get(path, nasserCookie)).status, 403);
+  }
+  for (const answer of ["accept", "reject"]) {
+    assert.equal((await answerRequest(4, answer)).status, 401);
+    assert.equal((await answerRequest(4, answer, nasserCookie)).status, 403);
+  }
 });

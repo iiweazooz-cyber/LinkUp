@@ -146,6 +146,19 @@ async function updateProfile(userId: number, form: ProfileForm) {
   return missing;
 }
 
+// ProfessionalProfile.getContactInformation() (Figure 24), for several attendees at once, by userId
+export async function getContactInformation(userIds: number[]) {
+  const result = await pool.query(
+    'SELECT "userId", "contactInformation" FROM "ProfessionalProfile" WHERE "userId" = ANY($1)',
+    [userIds],
+  );
+  const contacts: Record<number, string> = {};
+  for (const row of result.rows) {
+    contacts[row.userId] = row.contactInformation;
+  }
+  return contacts;
+}
+
 // UC4 precondition: contact information and at least one skill, interest and networking goal
 export async function hasCompleteProfile(userId: number) {
   const form = await readProfileForm(userId);

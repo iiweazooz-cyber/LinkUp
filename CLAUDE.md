@@ -58,7 +58,8 @@ Supervisor: Prof. Hatem Ibrahim.
   TypeScript documentation recommends for running .ts files directly).
 - npm scripts: dev = node --watch --env-file=.env src/server.ts; start = node src/server.ts;
   check = tsc --noEmit; db:reset = node --env-file=.env src/reset.ts (runs db/schema.sql, then db/seed.sql);
-  test = npm run db:reset && node --env-file=.env --test "src/**/*.test.ts".
+  test = npm run db:reset && node --env-file=.env --test "src/**/*.test.ts" && npm run db:reset (the database
+  holds only the sample data after the tests too, ready for a demo).
 - backend/.env (never committed): DATABASE_URL, SESSION_SECRET, PORT=3000.
 - Files: server.ts starts the app; app.ts sets up Express and the routes; db.ts is the pool; reset.ts (reads
   db/schema.sql, then db/seed.sql, by their paths from the backend folder, where npm runs the scripts);
@@ -99,10 +100,11 @@ Supervisor: Prof. Hatem Ibrahim.
   Insert confirmed = TRUE.
 - UC5: only for an event the attendee is registered for and that has not ended. Move cosine, categoryScores,
   calculateSimilarity and MATCHING_WEIGHTS from src/services/matching.ts unchanged (MATCHING_WEIGHTS stays the
-  one place for the weights, 3.5.6). readRegisteredAttendees reads the names, skills, interests and goals of
-  everyone registered for the event with four queries. Keep scores above 0, highest first. Store each shown
-  suggestion with one INSERT ... ON CONFLICT ("attendeeId", "suggestedAttendeeId", "eventId") DO UPDATE, so two
-  loads of the page at the same moment cannot insert the same row.
+  one place for the weights, 3.5.6). readRegisteredAttendees reads who is registered for the event, then
+  readAttendees reads their names, skills, interests and goals with four queries (UC7 and UC8 use it too). Keep
+  scores above 0, highest first. Store each shown suggestion with one INSERT ... ON CONFLICT ("attendeeId",
+  "suggestedAttendeeId", "eventId") DO UPDATE, so two loads of the page at the same moment cannot insert the same
+  row.
 - UC6: only from a suggestion whose attendeeId is the logged-in attendee, for an event that has not ended.
   One request per suggestion (UNIQUE suggestionId). It starts PENDING.
 - UC7: only the recipient (the suggestion's suggestedAttendeeId) can answer, only while the request is PENDING:
@@ -130,6 +132,9 @@ Supervisor: Prof. Hatem Ibrahim.
   the request, so a double click sends once.
 - SuggestionsPage gets { event, ended, registered, registeredCount, suggestions } from
   GET /api/events/:eventId/suggestions; frontend/src/services/matching.ts is then no longer needed.
+- RequestsPage gets IncomingRequestView[] from GET /api/requests and answers with POST
+  /api/requests/:requestId/accept or /reject; the number on AppShell's Requests item comes from
+  GET /api/requests/pending-count; SummaryPage gets the summary from GET /api/summary.
 - Remove the review-state code (useReviewStage, setReviewStage, the hidden rows) and the fixed TODAY.
 - Vite dev proxy: /api to http://localhost:3000.
 - Every page must still match Figures 27 to 38.
