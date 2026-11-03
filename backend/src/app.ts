@@ -4,6 +4,8 @@ import { pool } from "./db.ts";
 import { getCurrentUser, logIn, logOut, signUp } from "./auth.ts";
 import { getProfileForm, profileOptions, saveProfile } from "./profile.ts";
 import { createEvent, getOrganizerEvents, getPublishedEvents, registerForEvent } from "./events.ts";
+import { viewConnectionSuggestions } from "./matching.ts";
+import { sendConnectionRequest } from "./requests.ts";
 
 export const app = express();
 app.use(express.json());
@@ -32,3 +34,9 @@ app.get("/api/organizer/events", getOrganizerEvents);
 // UC4 Register for Event
 app.get("/api/events", getPublishedEvents);
 app.post("/api/events/:eventId/register", registerForEvent);
+
+// UC5 View Connection Suggestions
+app.get("/api/events/:eventId/suggestions", viewConnectionSuggestions);
+
+// UC6 Send Connection Request
+app.post("/api/suggestions/:suggestionId/request", sendConnectionRequest);

@@ -13,6 +13,8 @@ const MAX_EMAIL = 100;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // 8 hours in milliseconds
 const SESSION_DURATION = 8 * 60 * 60 * 1000;
+// SERIAL IDs are INTs: from 1 to 2147483647
+const MAX_ID = 2147483647;
 
 interface SignUpForm {
   role: string;
@@ -30,6 +32,14 @@ interface LogInForm {
 // A field that is missing or not text counts as empty
 export function text(value: unknown) {
   return typeof value === "string" ? value : "";
+}
+
+// A path ID that is not a whole number from 1 to 2147483647 ("abc", "1.5") becomes 0, which matches no row;
+// PostgreSQL would refuse it with an error
+export function id(value: unknown) {
+  const number = Number(value);
+  if (Number.isInteger(number) && number >= 1 && number <= MAX_ID) return number;
+  return 0;
 }
 
 function logInFormErrors(form: LogInForm) {

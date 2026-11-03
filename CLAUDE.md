@@ -39,6 +39,8 @@ Supervisor: Prof. Hatem Ibrahim.
 - Every sample account's password is linkup2026: attendee faisal.alotaibi@example.com, organizer
   nasser.alfaraj@example.com.
 - Queries go through `pg` (node-postgres) with parameters ($1, $2, ...). Never put user input into SQL text.
+- Read a list with a fixed number of queries (JOIN or IN), not one query for each row: on the hosted database
+  every query waits for the network, and 3.5.1 promises suggestions within 5 seconds.
 - What node-postgres returns (tested on PostgreSQL 18.6): DATE becomes a JS Date and shows the previous day on
   our UTC+3 laptops, so db.ts calls pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value) and dates stay "YYYY-MM-DD";
   TIME comes as "HH:MM:SS" and the pages expect "HH:MM" (use to_char("startTime", 'HH24:MI')); COUNT(*) comes
@@ -62,14 +64,16 @@ Supervisor: Prof. Hatem Ibrahim.
   db/schema.sql, then db/seed.sql, by their paths from the backend folder, where npm runs the scripts);
   one file per part of the design: auth.ts (UC1), profile.ts (UC2), events.ts (UC3, UC4), matching.ts (UC5),
   requests.ts (UC6, UC7), summary.ts (UC8); tests next to them as *.test.ts.
-- One /api endpoint for each function in src/api/store.ts that reads or changes data, with the same result shape.
-  In production the same server also serves frontend/dist: one address, no CORS.
+- An /api endpoint for each page action, with the result shapes of src/api/store.ts; several store.ts functions
+  can share one endpoint. In production the same server also serves frontend/dist: one address, no CORS.
 - Name functions after the operations in Figure 16: authenticate, createEvent, validateRequiredDetails, publish,
   hasAvailableCapacity, registerForEvent, updateProfile, validateRequiredFields, getContactInformation,
   calculateSimilarity, generateRankedSuggestions, sendConnectionRequest, acceptRequest, rejectRequest,
   canRevealContactInformation, viewNetworkingSummary.
 - Checking input: plain TypeScript functions with the same rules and messages as src/api/store.ts
   (the 4.3 figures show those messages). No validation library.
+- Path IDs go through id() in auth.ts: anything that is not an INT from 1 to 2147483647 becomes 0, which matches
+  no row.
 - Passwords: argon2.hash with type argon2id, memoryCost 19456, timeCost 2, parallelism 1 (the OWASP minimum,
   as in seed.sql); argon2.verify to log in. Only the hash is stored (3.5.2).
 - Login: after a correct password, set a cookie named session whose value is "<userId>.<expiry time in ms>",
@@ -95,9 +99,10 @@ Supervisor: Prof. Hatem Ibrahim.
   Insert confirmed = TRUE.
 - UC5: only for an event the attendee is registered for and that has not ended. Move cosine, categoryScores,
   calculateSimilarity and MATCHING_WEIGHTS from src/services/matching.ts unchanged (MATCHING_WEIGHTS stays the
-  one place for the weights, 3.5.6); profileVectors and generateRankedSuggestions read the same data from the
-  database. Keep scores above 0, highest first. Store each shown suggestion with INSERT ... ON CONFLICT
-  ("attendeeId", "suggestedAttendeeId", "eventId") DO UPDATE SET "similarityScore" = EXCLUDED."similarityScore".
+  one place for the weights, 3.5.6). readRegisteredAttendees reads the names, skills, interests and goals of
+  everyone registered for the event with four queries. Keep scores above 0, highest first. Store each shown
+  suggestion with one INSERT ... ON CONFLICT ("attendeeId", "suggestedAttendeeId", "eventId") DO UPDATE, so two
+  loads of the page at the same moment cannot insert the same row.
 - UC6: only from a suggestion whose attendeeId is the logged-in attendee, for an event that has not ended.
   One request per suggestion (UNIQUE suggestionId). It starts PENDING.
 - UC7: only the recipient (the suggestion's suggestedAttendeeId) can answer, only while the request is PENDING:
@@ -121,7 +126,10 @@ Supervisor: Prof. Hatem Ibrahim.
   must look exactly the same once the data has arrived.
 - getCurrentEvent() uses GET /api/events (the event with isRegistered) and hasCompleteProfile() uses
   GET /api/profile; remove spotsLeft from EventView; CreateEventPage shows the server's errors (for example the
-  capacity limit); EventsPage closes the confirm dialog before it sends the registration.
+  capacity limit); EventsPage and SuggestionsPage close the confirm dialog before they send the registration or
+  the request, so a double click sends once.
+- SuggestionsPage gets { event, ended, registered, registeredCount, suggestions } from
+  GET /api/events/:eventId/suggestions; frontend/src/services/matching.ts is then no longer needed.
 - Remove the review-state code (useReviewStage, setReviewStage, the hidden rows) and the fixed TODAY.
 - Vite dev proxy: /api to http://localhost:3000.
 - Every page must still match Figures 27 to 38.

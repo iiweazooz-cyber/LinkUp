@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import type { PoolClient } from "pg";
 import type { Event } from "../../frontend/src/types.ts";
 import { pool } from "./db.ts";
-import { requireLogIn, text } from "./auth.ts";
+import { id, requireLogIn, text } from "./auth.ts";
 import { hasCompleteProfile } from "./profile.ts";
 
 // Table 20: name VARCHAR(100), location VARCHAR(150), capacity INT (largest value 2147483647)
@@ -17,7 +17,7 @@ const TIME = /^\d{2}:\d{2}$/;
 // Riyadh is UTC+3 all year (no daylight saving): 3 hours in milliseconds
 const RIYADH_OFFSET = 3 * 60 * 60 * 1000;
 // The Event columns as the pages expect them: PostgreSQL sends TIME as "HH:MM:SS", the pages show "HH:MM"
-const EVENT_COLUMNS = `"eventId", "organizerId", "name", "category", "eventDate",
+export const EVENT_COLUMNS = `"eventId", "organizerId", "name", "category", "eventDate",
   to_char("startTime", 'HH24:MI') AS "startTime", to_char("endTime", 'HH24:MI') AS "endTime",
   "location", "capacity", "published"`;
 
@@ -48,7 +48,7 @@ function nowInRiyadh() {
 }
 
 // Section 1.7.4: an event has ended once its date and end time are before now in Riyadh
-function hasEnded(event: Event) {
+export function hasEnded(event: Event) {
   return event.eventDate + " " + event.endTime < nowInRiyadh();
 }
 
@@ -205,8 +205,7 @@ export async function registerForEvent(request: Request, response: Response) {
     response.json("PROFILE_INCOMPLETE");
     return;
   }
-  // A path that is not a number gives NaN, which matches no event
-  const eventId = Number(request.params.eventId);
+  const eventId = id(request.params.eventId);
   const views = await readPublishedEvents(user.userId);
   const view = views.find((item) => item.event.eventId === eventId);
   // Only an event in the attendee's list: not one that does not exist, is not published or has ended
