@@ -92,7 +92,7 @@ function startSession(response: Response, userId: number) {
   });
 }
 
-export async function sessionUser(request: Request): Promise<Users | undefined> {
+async function sessionUser(request: Request): Promise<Users | undefined> {
   const session = request.signedCookies.session;
   // undefined: there is no cookie; false: someone changed it
   if (!session) return undefined;

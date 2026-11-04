@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   getProfileForm,
@@ -11,20 +11,11 @@ import {
   getUser,
 } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/api/session";
-import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
 import { Avatar, type ChipTone } from "@/components/linkup/bits";
 import { MultiSelect } from "@/components/linkup/MultiSelect";
 import { pageButtonClasses } from "@/components/linkup/page-controls";
 import { FieldError, fieldClasses, FormRow, lightButtonClasses, sheetClasses } from "@/components/linkup/form";
-
-/** UC2 Manage Professional Profile: contact information and the skills, interests and
- *  networking goals the matching compares (Tables 13 to 19). One form on one white sheet:
- *  navy cards are for things (events, people), white sheets are for forms. */
-export function ProfilePage() {
-  const [params] = useSearchParams();
-  return <ProfilePageContent key={params.get("state") ?? ""} />;
-}
 
 /** Fields in page order, and the element that takes focus when that field is missing. */
 const FIELD_ORDER: ProfileField[] = [
@@ -50,8 +41,10 @@ const sameForm = (a: ProfileForm, b: ProfileForm) =>
   sameIds(a.interestIds, b.interestIds) &&
   sameIds(a.goalIds, b.goalIds);
 
-function ProfilePageContent() {
-  useReviewStage(); // "noprofile" shows a first-time attendee (empty form)
+/** UC2 Manage Professional Profile: contact information and the skills, interests and
+ *  networking goals the matching compares (Tables 13 to 19). One form on one white sheet:
+ *  navy cards are for things (events, people), white sheets are for forms. */
+export function ProfilePage() {
   const navigate = useNavigate();
   const me = getUser(CURRENT_ATTENDEE_ID);
   const options = profileOptions();

@@ -1,10 +1,9 @@
 import { CalendarDays, ChartColumn, Check, Contact, History, Send, UsersRound, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { getNetworkingSummary, type PersonView } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/api/session";
 import { cn } from "@/lib/format";
-import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
 import { Avatar, StatePill, StatusPill } from "@/components/linkup/bits";
 import { EmptyState } from "@/components/linkup/EmptyState";
@@ -19,12 +18,6 @@ import { buttonClasses } from "@/components/ui/button";
  *  Not called a "dashboard": in the report that word is only used for the organizer engagement
  *  dashboard (Table 1, Should Have). */
 export function SummaryPage() {
-  const [params] = useSearchParams();
-  return <SummaryPageContent key={params.get("state") ?? ""} />;
-}
-
-function SummaryPageContent() {
-  useReviewStage(); // "noprofile": a new attendee with no activity
   const s = getNetworkingSummary(CURRENT_ATTENDEE_ID);
 
 

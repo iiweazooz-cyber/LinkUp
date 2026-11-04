@@ -1,6 +1,6 @@
 import { CalendarDays, CalendarX2, Clock3, MapPin, UsersRound, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { eventView, getEvent, getSuggestions, hasEnded, isRegisteredFor, sendConnectionRequest, type SuggestionView } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/api/session";
@@ -14,8 +14,6 @@ import { ConfirmDialog, DialogClose } from "@/components/ui/dialog";
 /** UC5 View Connection Suggestions, with UC6 Send Connection Request. */
 export function SuggestionsPage() {
   const eventId = Number(useParams().eventId);
-  const [params] = useSearchParams();
-  const forced = params.get("state"); // "loading" | "empty" for review screenshots
   const event = getEvent(eventId);
   // Suggestions are for your current event only: registered (UC5 precondition) and not over (1.7.4).
   const ended = !!event && hasEnded(event);
@@ -26,13 +24,13 @@ export function SuggestionsPage() {
   const [target, setTarget] = useState<SuggestionView | null>(null);
 
   useEffect(() => {
-    if (forced === "loading" || !registered) return;
+    if (!registered) return;
     const t = setTimeout(() => {
-      setItems(forced === "empty" ? [] : getSuggestions(CURRENT_ATTENDEE_ID, eventId));
+      setItems(getSuggestions(CURRENT_ATTENDEE_ID, eventId));
       setLoading(false);
     }, 450);
     return () => clearTimeout(t);
-  }, [eventId, forced, registered]);
+  }, [eventId, registered]);
 
   function confirmSend() {
     if (!target) return;

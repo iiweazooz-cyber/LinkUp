@@ -11,9 +11,9 @@ import { id, requireLogIn } from "./auth.ts";
 import { EVENT_COLUMNS, hasEnded } from "./events.ts";
 
 /** Matching settings (report section 3.5.6): equal weights, kept in one place. */
-export const MATCHING_WEIGHTS = { skills: 1 / 3, interests: 1 / 3, goals: 1 / 3 };
+const MATCHING_WEIGHTS = { skills: 1 / 3, interests: 1 / 3, goals: 1 / 3 };
 
-export interface ProfileVectors {
+interface ProfileVectors {
   skillIds: number[];
   interestIds: number[];
   goalIds: number[];
@@ -27,13 +27,13 @@ function cosine(a: number[], b: number[]): number {
 }
 
 /** The three parts of the score, one per category (0 to 1). */
-export interface CategoryScores {
+interface CategoryScores {
   skills: number;
   interests: number;
   goals: number;
 }
 
-export function categoryScores(profileA: ProfileVectors, profileB: ProfileVectors): CategoryScores {
+function categoryScores(profileA: ProfileVectors, profileB: ProfileVectors): CategoryScores {
   return {
     skills: cosine(profileA.skillIds, profileB.skillIds),
     interests: cosine(profileA.interestIds, profileB.interestIds),
@@ -41,14 +41,14 @@ export function categoryScores(profileA: ProfileVectors, profileB: ProfileVector
   };
 }
 
-export function calculateSimilarity(profileA: ProfileVectors, profileB: ProfileVectors): number {
+function calculateSimilarity(profileA: ProfileVectors, profileB: ProfileVectors): number {
   const w = MATCHING_WEIGHTS;
   const c = categoryScores(profileA, profileB);
   const score = w.skills * c.skills + w.interests * c.interests + w.goals * c.goals;
   return Math.round(score * 10000) / 10000;
 }
 
-export interface RankedMatch {
+interface RankedMatch {
   suggestedAttendeeId: number;
   similarityScore: number;
   rank: number; // derived (Figure 16 "/rank"), never stored

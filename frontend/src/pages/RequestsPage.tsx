@@ -1,11 +1,10 @@
 import { Check, Contact, Inbox, UserPlus } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { getCurrentEvent, getIncomingRequests, respondToRequest, type IncomingRequestView } from "@/api/store";
 import { CURRENT_ATTENDEE_ID } from "@/api/session";
 import { formatDateLong, percent } from "@/lib/format";
-import { useReviewStage } from "@/lib/review";
 import { AppShell } from "@/components/linkup/AppShell";
 import { ProfileRows } from "@/components/linkup/AttendeeBadge";
 import { Avatar, StatePill } from "@/components/linkup/bits";
@@ -15,19 +14,13 @@ import { SectionTitle } from "@/components/linkup/page-controls";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { ConfirmDialog, DialogClose } from "@/components/ui/dialog";
 
+type Answer = "ACCEPTED" | "REJECTED";
+
 /** UC7 Respond to Connection Requests: the requests waiting for your answer.
  *  An accepted request shows the contact information in place (UC7 step 4) until you leave the page;
  *  after that, your connections are in the networking summary (UC8). A rejected request is recorded
  *  (status REJECTED) and leaves the page. Requests you sent are part of the networking summary. */
 export function RequestsPage() {
-  const [params] = useSearchParams();
-  return <RequestsPageContent key={params.get("state") ?? ""} />;
-}
-
-type Answer = "ACCEPTED" | "REJECTED";
-
-function RequestsPageContent() {
-  useReviewStage(); // "noprofile": a new attendee with no requests
   const [items, setItems] = useState(() => getIncomingRequests(CURRENT_ATTENDEE_ID).filter((r) => r.status === "PENDING"));
   // An answer can't be undone, so it is confirmed once (like Register and Send request).
   const [pending, setPending] = useState<{ request: IncomingRequestView; status: Answer } | null>(null);

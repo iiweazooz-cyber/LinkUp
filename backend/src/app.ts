@@ -56,3 +56,7 @@ app.post("/api/requests/:requestId/reject", rejectRequest);
 
 // UC8 View Networking Summary
 app.get("/api/summary", viewNetworkingSummary);
+
+// The pages made by npm run build in frontend/, so one address serves the pages and /api
+// (the path starts from the backend folder, where npm runs the scripts)
+app.use(express.static("../frontend/dist"));
