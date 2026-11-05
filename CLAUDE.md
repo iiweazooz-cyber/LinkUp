@@ -32,17 +32,18 @@ Supervisor: Prof. Hatem Ibrahim.
 - seed.sql was made from the 4.3 prototype's sample data (src/mocks/data.ts, removed in Phase 3); do not edit it
   by hand. Users 1 to 15 are the named attendees (Faisal is 1), 16 to 267 the other attendees, 268 to 272 the
   organizers; an attendee's profileId equals their userId. Two differences from the prototype's data: the other
-  attendees' emails carry their userId, because the prototype repeated 60 addresses and email is UNIQUE; and the five upcoming events are six weeks later (same weekdays), so they are
-  still upcoming during testing and the discussion (Data & AI Career Forum: 29 December 2026).
+  attendees' emails carry their userId, because the prototype repeated 60 addresses and email is UNIQUE; and the
+  five upcoming events are six weeks later (same weekdays), so they are still upcoming during testing and the
+  discussion (Data & AI Career Forum: 29 December 2026).
 - Every sample account's password is linkup2026: attendee faisal.alotaibi@example.com, organizer
   nasser.alfaraj@example.com.
 - Queries go through `pg` (node-postgres) with parameters ($1, $2, ...). Never put user input into SQL text.
 - Read a list with a fixed number of queries (JOIN or IN), not one query for each row: on the hosted database
   every query waits for the network, and 3.5.1 promises suggestions within 5 seconds.
 - What node-postgres returns (tested on PostgreSQL 18.6): DATE becomes a JS Date and shows the previous day on
-  our UTC+3 laptops, so db.ts calls pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value) and dates stay "YYYY-MM-DD";
-  TIME comes as "HH:MM:SS" and the pages expect "HH:MM" (use to_char("startTime", 'HH24:MI')); COUNT(*) comes
-  as a string, so write COUNT(*)::int; DECIMAL comes as a string, so use Number().
+  our UTC+3 laptops, so db.ts calls pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value) and dates
+  stay "YYYY-MM-DD"; TIME comes as "HH:MM:SS" and the pages expect "HH:MM" (use to_char("startTime", 'HH24:MI'));
+  COUNT(*) comes as a string, so write COUNT(*)::int; DECIMAL comes as a string, so use Number().
 - Riyadh is UTC+3 all year: nowInRiyadh() and hasEnded(event) in events.ts are the only clock, with no time
   functions in SQL. An event has ended when its eventDate and endTime are before now in Riyadh (1.7.4).
 
@@ -84,8 +85,8 @@ Supervisor: Prof. Hatem Ibrahim.
 
 ### Rules per use case (the pages' own checks in src/api/store.ts use the same rules and messages)
 - UC1: first and last name 1 to 50 characters; email trimmed, in lower case, valid, at most 100 characters and
-  unique; password at least 8 characters with no other rules (OWASP ASVS 5.0, 6.2.1 and 6.2.5). A wrong email and a wrong
-  password get the same answer: "The email or password is incorrect."
+  unique; password at least 8 characters with no other rules (OWASP ASVS 5.0, 6.2.1 and 6.2.5). A wrong email
+  and a wrong password get the same answer: "The email or password is incorrect."
 - UC2: contactInformation 1 to 255 characters; at least one skill, one interest and one goal, chosen only from
   the Skill, Interest and NetworkingGoal rows. Save the profile and its three lists in one transaction.
 - UC3: organizers only. Name 1 to 100 characters (trimmed); category one of Conference, Workshop, Meetup,

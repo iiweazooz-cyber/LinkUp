@@ -10,7 +10,7 @@ interface Props {
   footer: ReactNode;
 }
 
-/** Confirmation dialog used for Register, Send request and Reject. */
+/** Confirmation dialog used for Register, Send request, Accept, Reject and Publish event. */
 export function ConfirmDialog({ open, onOpenChange, title, description, children, footer }: Props) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
