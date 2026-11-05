@@ -1,6 +1,6 @@
 -- LinkUp sample data for PostgreSQL 18. Run it after schema.sql.
 -- It holds the same people, events, registrations and requests as the prototype screens in Section 4.3
--- (made from the sample data and matching code of the 4.3 prototype, removed in Phase 3). Do not edit it by hand.
+-- (made from the sample data and matching code of the 4.3 prototype). Do not edit it by hand.
 --
 -- The database numbers the rows itself, in the order they are inserted:
 --   users 1 to 15 are the named attendees (Faisal Alotaibi is 1), 16 to 267 the other attendees and

@@ -55,7 +55,7 @@ function answerRequest(requestId: number | string, answer: string, cookie = "") 
   return post(`/api/requests/${requestId}/${answer}`, {}, cookie);
 }
 
-// The parts of each incoming request that the CLAUDE.md test vectors give
+// The parts of each incoming request that the test vectors give
 function incomingVectors(requests: IncomingRequestView[]) {
   return requests.map((item) => ({
     requestId: item.requestId,

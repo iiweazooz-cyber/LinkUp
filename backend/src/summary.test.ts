@@ -38,7 +38,7 @@ async function logIn(email: string) {
   return sessionCookie(await post("/api/login", { email, password: "linkup2026" }));
 }
 
-// The parts of the summary that the CLAUDE.md test vectors give
+// The parts of the summary that the test vectors give
 function eventVectors(events: SummaryEvent[]) {
   return events.map((view) => ({
     eventId: view.event.eventId,
