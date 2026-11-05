@@ -17,10 +17,9 @@ Supervisor: Prof. Hatem Ibrahim.
 ## Repository
 - frontend/: React 19, Vite 8, TypeScript, Tailwind CSS 4. The UI is frozen; Figures 27 to 38 of the report
   show it. Do not change layout, text, colours or components.
-  - The pages get data only from src/api/store.ts and src/api/session.ts. src/mocks/data.ts is the sample data.
-    src/services/matching.ts is the MatchingService of Figure 16.
-  - The comment at the top of store.ts that mentions FastAPI is out of date: the backend is Node.js.
-- backend/: Node.js 24 LTS and TypeScript server (to be built). backend/db/ holds schema.sql, seed.sql, verify.sql.
+  - The pages get data only from src/api/store.ts (one function per page action, each calling /api) and
+    src/api/session.ts (who is logged in).
+- backend/: Node.js 24 LTS and TypeScript server (src/). backend/db/ holds schema.sql, seed.sql, verify.sql.
 - docs/: the report extract. report/: figures and screenshots (gitignored).
 
 ## Database: PostgreSQL 18 (backend/db/)
@@ -30,11 +29,10 @@ Supervisor: Prof. Hatem Ibrahim.
   Unquoted, PostgreSQL reads them in lower case and the query fails.
 - IDs always come from the database (SERIAL PRIMARY KEY: an INT the database numbers itself), in seed.sql too:
   rows are numbered 1, 2, 3, ... in the order they are inserted. Never write an ID value in an INSERT.
-- seed.sql was made from src/mocks/data.ts; do not edit it by hand. Users 1 to 15 are the named attendees
-  (Faisal is 1), 16 to 267 the other attendees, 268 to 272 the organizers; an attendee's profileId equals their
-  userId. (data.ts still numbers organizers 20 to 24 and the other attendees 100 and up: the database is right.)
-  Two differences from data.ts: the other attendees' emails carry their userId, because data.ts repeats 60
-  addresses and email is UNIQUE; and the five upcoming events are six weeks later (same weekdays), so they are
+- seed.sql was made from the 4.3 prototype's sample data (src/mocks/data.ts, removed in Phase 3); do not edit it
+  by hand. Users 1 to 15 are the named attendees (Faisal is 1), 16 to 267 the other attendees, 268 to 272 the
+  organizers; an attendee's profileId equals their userId. Two differences from the prototype's data: the other
+  attendees' emails carry their userId, because the prototype repeated 60 addresses and email is UNIQUE; and the five upcoming events are six weeks later (same weekdays), so they are
   still upcoming during testing and the discussion (Data & AI Career Forum: 29 December 2026).
 - Every sample account's password is linkup2026: attendee faisal.alotaibi@example.com, organizer
   nasser.alfaraj@example.com.
@@ -84,7 +82,7 @@ Supervisor: Prof. Hatem Ibrahim.
   a logged-in user (3.5.2); attendee routes need role ATTENDEE, organizer routes EVENT_ORGANIZER. The user always
   comes from the cookie, never from the request body.
 
-### Rules per use case (src/api/store.ts already behaves like this; the server must give the same results)
+### Rules per use case (the pages' own checks in src/api/store.ts use the same rules and messages)
 - UC1: first and last name 1 to 50 characters; email trimmed, in lower case, valid, at most 100 characters and
   unique; password at least 8 characters with no other rules (OWASP ASVS 5.0, 6.2.1 and 6.2.5). A wrong email and a wrong
   password get the same answer: "The email or password is incorrect."
@@ -98,9 +96,9 @@ Supervisor: Prof. Hatem Ibrahim.
   that has not ended, 1.7.4) or FULL. The capacity check and the insert run in one transaction that first locks
   the Event row (SELECT ... FOR UPDATE), so two attendees cannot take the last place at the same time.
   Insert confirmed = TRUE.
-- UC5: only for an event the attendee is registered for and that has not ended. Move cosine, categoryScores,
-  calculateSimilarity and MATCHING_WEIGHTS from src/services/matching.ts unchanged (MATCHING_WEIGHTS stays the
-  one place for the weights, 3.5.6). readRegisteredAttendees reads who is registered for the event, then
+- UC5: only for an event the attendee is registered for and that has not ended. cosine, categoryScores,
+  calculateSimilarity and MATCHING_WEIGHTS came unchanged from the prototype's MatchingService (MATCHING_WEIGHTS
+  stays the one place for the weights, 3.5.6). readRegisteredAttendees reads who is registered for the event, then
   readAttendees reads their names, skills, interests and goals with four queries (UC7 and UC8 use it too). Keep
   scores above 0, highest first. Store each shown suggestion with one INSERT ... ON CONFLICT ("attendeeId",
   "suggestedAttendeeId", "eventId") DO UPDATE, so two loads of the page at the same moment cannot insert the same
@@ -122,22 +120,16 @@ Supervisor: Prof. Hatem Ibrahim.
 - The sample's upcoming events stay upcoming until 29 December 2026, so tests use the real date.
 - Tests use node:test and fetch: start the app on port 0, send requests, check the answers.
 
-## Connecting the frontend (after the server works)
-- Replace the bodies of the functions in src/api/store.ts and src/api/session.ts with calls to /api. Keep their
-  names and return shapes. The pages call them synchronously today, so each page needs a loading state, and it
-  must look exactly the same once the data has arrived.
-- getCurrentEvent() uses GET /api/events (the event with isRegistered) and hasCompleteProfile() uses
-  GET /api/profile; remove spotsLeft from EventView; CreateEventPage shows the server's errors (for example the
-  capacity limit); EventsPage and SuggestionsPage close the confirm dialog before they send the registration or
-  the request, so a double click sends once.
-- SuggestionsPage gets { event, ended, registered, registeredCount, suggestions } from
-  GET /api/events/:eventId/suggestions; frontend/src/services/matching.ts is then no longer needed.
-- RequestsPage gets IncomingRequestView[] from GET /api/requests and answers with POST
-  /api/requests/:requestId/accept or /reject; the number on AppShell's Requests item comes from
-  GET /api/requests/pending-count; SummaryPage gets the summary from GET /api/summary.
-- Remove the review-state code (useReviewStage, setReviewStage, the hidden rows) and the fixed TODAY.
-- Vite dev proxy: /api to http://localhost:3000.
-- Every page must still match Figures 27 to 38.
+## How the pages use the server
+- src/api/store.ts: one function per page action, with the names and result shapes of the 4.3 prototype. Its
+  request() handles every answer in one place: a 401 or 403 opens Log in (3.5.2), except Log In's own 401 for a
+  wrong email or password; no answer, a server error or a 404 shows one message, "Something went wrong" (3.5.3).
+- src/api/session.ts: the logged-in user. main.tsx reads it from GET /api/me before the first page opens; in
+  App.tsx, ForRole sends someone not logged in to Log in and the other role to its own home page.
+- Each page shows a loading state until its data arrives, and then must look exactly like Figures 27 to 38.
+- Sign up, Save profile and Publish event are disabled while they send; Register, Send request and
+  Accept/Reject close their dialog before they send, so a double click sends once.
+- Vite dev proxy: /api to http://localhost:3000. The server also serves frontend/dist: one address, no CORS.
 
 ## Hosting (later)
 - Database: Neon, Postgres 18. In DATABASE_URL, write sslmode=verify-full instead of sslmode=require

@@ -12,10 +12,10 @@ export function Avatar({
 }: {
   firstName: string;
   lastName: string;
-  size?: 32 | 40 | 48 | 64;
+  size?: 40 | 48 | 64;
   className?: string;
 }) {
-  const text = { 32: "text-[13px]", 40: "text-[15px]", 48: "text-[17px]", 64: "text-[22px]" }[size];
+  const text = { 40: "text-[15px]", 48: "text-[17px]", 64: "text-[22px]" }[size];
   return (
     <span
       aria-hidden

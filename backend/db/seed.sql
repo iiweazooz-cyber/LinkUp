@@ -1,14 +1,14 @@
 -- LinkUp sample data for PostgreSQL 18. Run it after schema.sql.
 -- It holds the same people, events, registrations and requests as the prototype screens in Section 4.3
--- (made from frontend/src/mocks/data.ts and frontend/src/services/matching.ts). Do not edit it by hand.
+-- (made from the sample data and matching code of the 4.3 prototype, removed in Phase 3). Do not edit it by hand.
 --
 -- The database numbers the rows itself, in the order they are inserted:
 --   users 1 to 15 are the named attendees (Faisal Alotaibi is 1), 16 to 267 the other attendees and
 --   268 to 272 the event organizers; each attendee's profileId is the same as their userId;
---   skills 1 to 24, interests 1 to 14, goals 1 to 7 and events 1 to 7 are numbered as in data.ts.
+--   skills 1 to 24, interests 1 to 14, goals 1 to 7 and events 1 to 7 are numbered as in the prototype.
 --
--- Two differences from data.ts:
---   * data.ts repeats 60 email addresses among the other attendees, and Table 12 makes email UNIQUE,
+-- Two differences from the prototype's sample data:
+--   * the prototype repeated 60 email addresses among the other attendees, and Table 12 makes email UNIQUE,
 --     so their emails carry their userId, for example ahmed.alqahtani.16@example.com.
 --   * The five upcoming events are six weeks later, on the same weekdays, so they are still upcoming
 --     during testing and the discussion (Data & AI Career Forum: Tuesday 29 December 2026).

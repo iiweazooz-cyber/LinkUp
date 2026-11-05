@@ -10,7 +10,6 @@
 
   /* Theme colours: the chosen design (navy cards on a Cloud page, sky accent). */
   --color-canvas: #e8edf4;
-  --color-slot: #e8edf4;
   --color-page-ink: #121722;
   --color-page-muted: #434b5a;
   --color-pill-bg: #f6f8fb;
@@ -36,8 +35,6 @@
   --color-band-muted: #b9c1cf;
   --color-meter: #8ccaf7;
   --color-brand: #8ccaf7;
-  --color-on-brand: #0b2236;
-  --color-brand-hover: #b7dcfa;
   --color-brand-ink: #b7dcfa;
   --color-brand-tint: rgb(140 202 247 / 0.16);
   --color-avatar-bg: rgb(140 202 247 / 0.16);
@@ -74,7 +71,6 @@
   --color-hero-to: #2b5a8c;
   --color-hero-muted: #d3deea;
   --color-error: #b42318;
-  --color-error-tint: #fef3f2;
 }
 
 @layer base {
