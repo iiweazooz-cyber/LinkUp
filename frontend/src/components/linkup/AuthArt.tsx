@@ -74,7 +74,7 @@ export function AuthArt({ className }: { className?: string }) {
   );
 }
 
-/** A suggestion further down the list (rank 2 or 3): the same card, its content only hinted. */
+/** A card further down the list (rank 2 or 3), with grey shapes in place of its text. */
 function BackCard({ rank, style }: { rank: number; style: CSSProperties }) {
   return (
     <div className="fan-in absolute w-[56%]" style={style}>

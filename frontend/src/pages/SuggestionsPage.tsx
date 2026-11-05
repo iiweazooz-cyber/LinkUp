@@ -125,7 +125,7 @@ export function SuggestionsPage() {
             </Link>
           }
         >
-          {/* A new event where you are the only attendee so far: say so, instead of blaming the profile */}
+          {/* Nobody else has registered yet: say so, instead of asking for a better profile */}
           {page.registeredCount <= 1
             ? "No one else has registered for this event yet. Check back as attendees register, and keep your profile up to date to improve future suggestions."
             : "Add more skills, interests or networking goals to your profile to improve future suggestions."}

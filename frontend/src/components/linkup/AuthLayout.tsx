@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { usePageTitle } from "@/lib/title";
 import { AuthArt } from "./AuthArt";
 
-/** Log In and Sign Up (UC1): no menu bar before logging in. The left half carries the brand and
- *  shows what LinkUp gives you (ranked connection suggestions at your event); the right half is
- *  the form, in one narrow column on white. The left half stays in place while a long form scrolls. */
+/** Log In and Sign Up (UC1): no menu bar before logging in. The left half shows the logo, a short line
+ *  about LinkUp and example suggestion cards; the right half is the form, in one narrow column on white.
+ *  The left half stays in place while a long form scrolls. */
 export function AuthLayout({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   usePageTitle(title);
   return (
@@ -15,7 +15,7 @@ export function AuthLayout({ title, note, children }: { title: string; note: str
         aria-label="About LinkUp"
         className="relative overflow-clip bg-[linear-gradient(160deg,var(--color-hero-from)_30%,var(--color-hero-to))]"
       >
-        {/* Light and texture: a soft sky glow, a hint of the interest green, a dot grid that fades out */}
+        {/* Background: a blurred blue circle, a blurred green circle and a dot grid that fades out */}
         <div aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
           <div className="absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-meter/20 blur-3xl" />
           <div className="absolute -bottom-48 -left-32 h-[460px] w-[460px] rounded-full bg-interest-fg/10 blur-3xl" />

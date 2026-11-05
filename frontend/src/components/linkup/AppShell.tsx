@@ -240,7 +240,7 @@ export function AppShell({
 }: {
   role: Role;
   header?: PageHeader;
-  /** Forms use one narrow column (720px of content), centred, like most websites' form pages. */
+  /** Forms use one narrow column (720px of content), centred. */
   narrow?: boolean;
   /** The Requests page counts your answers, so the number on Requests is read again after each one. */
   answers?: number;

@@ -11,7 +11,7 @@ interface Props {
   className?: string;
 }
 
-/** The LinkUp signature element: each suggested attendee is shown as a conference name badge. */
+/** A suggested attendee, shown as a conference name badge. */
 export function AttendeeBadge({ suggestion, onSend, className }: Props) {
   const { person, rank, similarityScore, shared } = suggestion;
   const pct = percent(similarityScore);

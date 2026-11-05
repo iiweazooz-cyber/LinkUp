@@ -28,7 +28,7 @@ export function Avatar({
 }
 
 /** A number in a small round pill: the Requests badge in the menu and the counts on the category tabs.
- *  leading-none keeps the number in the middle: with the page's 24px line height it sat low in the 20px pill. */
+ *  leading-none keeps the number centred in the 20px pill. */
 export function CountPill({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <span className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[12px] font-bold leading-none tabular-nums", className)}>

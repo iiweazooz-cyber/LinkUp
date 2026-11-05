@@ -8,7 +8,7 @@ interface Props {
   action?: ReactNode;
 }
 
-/** While a page waits for the server: one quiet line where its content will be. */
+/** Shown while a page waits for the server. */
 export function LoadingState() {
   return (
     <p role="status" className="rounded-xl bg-surface px-4 py-3 text-[14px] text-muted">
@@ -17,7 +17,7 @@ export function LoadingState() {
   );
 }
 
-/** Empty states invite the next step: icon, one-line title, one sentence, one action. */
+/** Shown when there is nothing to list: an icon, a title, one sentence and an optional button. */
 export function EmptyState({ icon: Icon, title, children, action }: Props) {
   return (
     <div className="rounded-2xl border border-line bg-surface px-8 py-16 text-center">

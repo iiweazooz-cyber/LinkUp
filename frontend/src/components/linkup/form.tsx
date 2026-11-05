@@ -17,7 +17,7 @@ export function fieldClasses(invalid: boolean, className?: string) {
   );
 }
 
-/** The quiet button next to the main one (Discard changes, Cancel). */
+/** The light button next to the main one (Discard changes, Cancel). */
 export function lightButtonClasses(className?: string) {
   return cn(
     "inline-flex h-10 items-center justify-center rounded-xl bg-paper px-4 text-[14px] font-bold text-page-ink ring-1 ring-inset ring-field-line transition-colors hover:bg-canvas",
