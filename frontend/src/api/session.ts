@@ -1,24 +1,30 @@
-// Who is logged in. The prototype opens with the two demo accounts logged in, so every page
-// can be opened directly for review: Faisal Alotaibi (attendee) and Nasser Alfaraj (organizer).
-// Log In and Sign Up (UC1) change it. In the backend it comes from the login session cookie.
-// Pages read the logged-in user only from here, never from the sample data.
+// Who is logged in. The server knows it from the session cookie (UC1); the pages read it from here.
+// main.tsx asks the server once when LinkUp opens (the cookie stays after a reload), Log In and
+// Sign Up set it, and Log out clears it.
 
-import type { Role, Users } from "@/types";
-import { DEMO_ATTENDEE_ID, DEMO_ORGANIZER_ID } from "@/mocks/data";
+import type { Users } from "@/types";
 
-export let CURRENT_ATTENDEE_ID = DEMO_ATTENDEE_ID;
-export let CURRENT_ORGANIZER_ID = DEMO_ORGANIZER_ID;
+/** The logged-in user (Table 12 without passwordHash), or null when nobody is logged in. */
+export let CURRENT_USER: Users | null = null;
 /** True right after Sign Up, so the home page says "Welcome" instead of "Welcome back". */
 export let NEW_ACCOUNT = false;
-/** The role of the last log in (the attendee demo account when the prototype opens). */
-export let CURRENT_ROLE: Role = "ATTENDEE";
+
+/** When LinkUp opens: GET /api/me answers the user of the session cookie, or 401 when there is none. */
+export async function loadSession() {
+  const response = await fetch("/api/me");
+  if (response.ok) CURRENT_USER = (await response.json()).user;
+}
 
 /** UC1 step 7: the user is logged in; the caller then opens the home page of their role. */
 export function startSession(user: Users, newAccount: boolean) {
-  if (user.role === "ATTENDEE") CURRENT_ATTENDEE_ID = user.userId;
-  else CURRENT_ORGANIZER_ID = user.userId;
+  CURRENT_USER = user;
   NEW_ACCOUNT = newAccount;
-  CURRENT_ROLE = user.role;
+}
+
+/** Log out: the server clears the session cookie. */
+export async function endSession() {
+  await fetch("/api/logout", { method: "POST" });
+  CURRENT_USER = null;
 }
 
 /** The home page of each role (UC1: "the correct home page based on their role"). */

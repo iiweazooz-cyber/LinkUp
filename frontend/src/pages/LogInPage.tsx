@@ -41,8 +41,8 @@ export function LogInPage() {
       .filter(Boolean)
       .join(" ") || undefined;
 
-  function submit() {
-    const result = logIn(form);
+  async function submit() {
+    const result = await logIn(form);
     if (result.ok) {
       startSession(result.user, false);
       navigate(homeOf(result.user)); // UC1 step 7

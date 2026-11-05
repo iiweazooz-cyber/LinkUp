@@ -1,4 +1,4 @@
-// Form pieces shared by every form page (My profile, Create event, and later Log In and Sign Up):
+// Form pieces shared by every form page (My profile, Create event, Log In and Sign Up):
 // a white sheet in one narrow column, labels above fields, errors under the field.
 
 import { AlertCircle, Eye, EyeOff } from "lucide-react";

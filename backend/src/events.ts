@@ -31,7 +31,7 @@ interface EventForm {
   capacity: string;
 }
 
-// One event in the attendee's list: EventView in store.ts, without spotsLeft (no page uses it)
+// One event in the attendee's list (EventView in store.ts)
 export interface EventView {
   event: Event;
   organizerName: string;
@@ -196,7 +196,7 @@ async function hasAvailableCapacity(client: PoolClient, event: Event) {
   return result.rows[0].registeredCount < event.capacity;
 }
 
-// Attendee.registerForEvent() (Figure 21): the answers of registerForEvent() in store.ts, checked in its order
+// Attendee.registerForEvent() (Figure 21)
 export async function registerForEvent(request: Request, response: Response) {
   const user = await requireLogIn(request, response, "ATTENDEE");
   if (!user) return;

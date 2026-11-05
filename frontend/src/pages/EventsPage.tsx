@@ -1,11 +1,10 @@
 import { CalendarX2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getPublishedEvents, hasCompleteProfile, registerForEvent, type EventView } from "@/api/store";
-import { CURRENT_ATTENDEE_ID } from "@/api/session";
 import { matchesSearch } from "@/lib/search";
 import { AppShell } from "@/components/linkup/AppShell";
-import { EmptyState } from "@/components/linkup/EmptyState";
+import { EmptyState, LoadingState } from "@/components/linkup/EmptyState";
 import { EventCard, ProfileNotice } from "@/components/linkup/events";
 import { NoResults, SearchBox, SegmentTabs } from "@/components/linkup/page-controls";
 import { Button } from "@/components/ui/button";
@@ -14,16 +13,30 @@ import { ConfirmDialog, DialogClose } from "@/components/ui/dialog";
 /** UC4 Register for Event: the list of published events (the "event list page" in 3.5.1),
  *  with event search and filtering (MoSCoW: Should Have). One active event at a time (1.7.4). */
 export function EventsPage() {
-  const profileComplete = hasCompleteProfile(CURRENT_ATTENDEE_ID);
-
-  const load = () => getPublishedEvents(CURRENT_ATTENDEE_ID);
-  const [events, setEvents] = useState(load);
+  // From the server: the published events (null until they arrive) and whether your profile is complete
+  const [events, setEvents] = useState<EventView[] | null>(null);
+  const [profileComplete, setProfileComplete] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [target, setTarget] = useState<EventView | null>(null);
+  useEffect(() => {
+    Promise.all([getPublishedEvents(), hasCompleteProfile()]).then(([list, complete]) => {
+      setEvents(list);
+      setProfileComplete(complete);
+    });
+  }, []);
+
+  const header = { title: "Events", note: "Upcoming events, soonest first." };
+  if (!events) {
+    return (
+      <AppShell role="ATTENDEE" header={header}>
+        <LoadingState />
+      </AppShell>
+    );
+  }
 
   // Categories in the order they first appear (soonest event first).
-  const categories = useMemo(() => [...new Set(events.map((v) => v.event.category))], [events]);
+  const categories = [...new Set(events.map((v) => v.event.category))];
   // Search by the start of the event name (src/lib/search.ts).
   const matchesQuery = (v: EventView) => matchesSearch(v.event.name, query);
   const shown = events.filter((v) => (category === "all" || v.event.category === category) && matchesQuery(v));
@@ -32,17 +45,17 @@ export function EventsPage() {
     ...categories.map((c) => ({ key: c, label: c, count: events.filter((v) => v.event.category === c && matchesQuery(v)).length })),
   ];
 
-  function confirmRegister() {
+  async function confirmRegister() {
     if (!target) return;
-    const result = registerForEvent(CURRENT_ATTENDEE_ID, target.event.eventId);
+    setTarget(null); // the dialog closes before the request is sent, so a double click registers once
+    const result = await registerForEvent(target.event.eventId);
     if (result === "REGISTERED") toast.success("Registered", { description: `You're registered for ${target.event.name}.` });
     if (result === "FULL") toast.error("Registration is not possible", { description: "This event has reached its capacity." });
-    setEvents(load());
-    setTarget(null);
+    setEvents(await getPublishedEvents());
   }
 
   return (
-    <AppShell role="ATTENDEE" header={{ title: "Events", note: "Upcoming events, soonest first." }}>
+    <AppShell role="ATTENDEE" header={header}>
       {!profileComplete && <ProfileNotice />}
 
       {events.length === 0 ? (

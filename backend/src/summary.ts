@@ -47,8 +47,7 @@ async function getRegisteredEvents(attendeeId: number): Promise<SummaryEvent[]> 
   return [...views.filter((view) => !view.ended), ...views.filter((view) => view.ended)];
 }
 
-// UC8 (Figure 25), as getNetworkingSummary() in store.ts: calculated from EventRegistration and ConnectionRequest
-// records each time; nothing is stored (4.2.1)
+// UC8 (Figure 25): calculated from EventRegistration and ConnectionRequest records each time; nothing is stored (4.2.1)
 export async function viewNetworkingSummary(request: Request, response: Response) {
   const user = await requireLogIn(request, response, "ATTENDEE");
   if (!user) return;

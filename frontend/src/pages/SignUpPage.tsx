@@ -30,6 +30,8 @@ export function SignUpPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState<SignUpForm>(EMPTY_SIGN_UP);
   const [tried, setTried] = useState(false);
+  // True while the account is being created, so a double click creates one account
+  const [sending, setSending] = useState(false);
   const [jumpTo, setJumpTo] = useState<{ field: SignUpField } | null>(null);
   useEffect(() => {
     if (!jumpTo) return;
@@ -56,8 +58,10 @@ export function SignUpPage() {
       </p>
     );
 
-  function submit() {
-    const result = signUp(form);
+  async function submit() {
+    setSending(true);
+    const result = await signUp(form);
+    setSending(false);
     if (result.ok) {
       startSession(result.user, true);
       navigate(homeOf(result.user)); // UC1 step 7
@@ -158,7 +162,7 @@ export function SignUpPage() {
           {error("password")}
         </FormRow>
 
-        <button type="submit" className={authButtonClasses}>
+        <button type="submit" disabled={sending} className={authButtonClasses}>
           Sign up
         </button>
         <SwitchLine>

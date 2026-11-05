@@ -57,7 +57,7 @@ export function canRevealContactInformation(status: RequestStatus) {
   return status === "ACCEPTED";
 }
 
-// UC7 steps 1 and 2, as getIncomingRequests() in store.ts: the requests sent to this attendee, oldest first
+// UC7 steps 1 and 2: the requests sent to this attendee, oldest first
 export async function getIncomingRequests(request: Request, response: Response) {
   const user = await requireLogIn(request, response, "ATTENDEE");
   if (!user) return;

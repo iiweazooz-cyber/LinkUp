@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { CURRENT_ROLE, homeOf } from "@/api/session";
+import { CURRENT_USER, homeOf } from "@/api/session";
 import { usePageTitle } from "@/lib/title";
 import { buttonClasses } from "@/components/ui/button";
 
@@ -12,7 +12,7 @@ export function NotFoundPage() {
         <img src="./logo.svg" alt="LinkUp" className="mx-auto h-10" />
         <h1 className="mt-8 font-display text-[24px] font-bold leading-8 text-ink">Page not found</h1>
         <p className="mx-auto mt-2 max-w-sm text-[15px] text-body">The link may be wrong, or the page no longer exists.</p>
-        <Link to={homeOf({ role: CURRENT_ROLE })} className={buttonClasses("primary", "md", "mt-6")}>
+        <Link to={CURRENT_USER ? homeOf(CURRENT_USER) : "/login"} className={buttonClasses("primary", "md", "mt-6")}>
           Go to Home
         </Link>
       </div>

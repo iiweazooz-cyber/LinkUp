@@ -7,6 +7,10 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   base: "./",
   resolve: {
-    alias: { "@": path.resolve(__dirname, "src") },
+    alias: { "@": path.resolve(import.meta.dirname, "src") },
+  },
+  // npm run dev and npm run preview send /api to the LinkUp server (backend: npm run dev, port 3000)
+  server: {
+    proxy: { "/api": "http://localhost:3000" },
   },
 });

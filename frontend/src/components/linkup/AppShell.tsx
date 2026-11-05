@@ -11,10 +11,10 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { CURRENT_ATTENDEE_ID, CURRENT_ORGANIZER_ID } from "@/api/session";
-import { pendingIncomingCount, getUser } from "@/api/store";
+import { CURRENT_USER, endSession } from "@/api/session";
+import { pendingIncomingCount } from "@/api/store";
 import type { Role } from "@/types";
 import { cn, initials } from "@/lib/format";
 import { usePageTitle } from "@/lib/title";
@@ -43,7 +43,7 @@ export interface PageHeader {
   note?: ReactNode;
 }
 
-function navItems(role: Role, userId: number): NavItem[] {
+function navItems(role: Role, pendingCount: number): NavItem[] {
   return role === "ATTENDEE"
     ? [
         // Home is also active on an event's suggestions, which are opened from Home.
@@ -63,7 +63,7 @@ function navItems(role: Role, userId: number): NavItem[] {
           to: "/requests",
           label: "Requests",
           icon: Inbox,
-          count: pendingIncomingCount(userId),
+          count: pendingCount,
         },
         { to: "/summary", label: "Networking summary", icon: ChartColumn },
       ]
@@ -132,12 +132,16 @@ function Heading({
 }
 
 /** The signed-in part of the menu bar: the role's menu and the account menu. */
-function UserBar({ role }: { role: Role }) {
-  const userId = role === "ATTENDEE" ? CURRENT_ATTENDEE_ID : CURRENT_ORGANIZER_ID;
-  const user = getUser(userId);
+function UserBar({ role, answers }: { role: Role; answers: number }) {
+  const user = CURRENT_USER!;
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const items = navItems(role, userId);
+  // The number on Requests (UC7): read when a page opens, and again after each answer on the Requests page
+  const [pendingCount, setPendingCount] = useState(0);
+  useEffect(() => {
+    if (role === "ATTENDEE") pendingIncomingCount().then(setPendingCount);
+  }, [role, answers]);
+  const items = navItems(role, pendingCount);
   const roleLabel = role === "ATTENDEE" ? "Attendee" : "Event Organizer";
   const isActive = (item: NavItem) => (item.match ? item.match(pathname) : pathname === item.to);
 
@@ -215,7 +219,7 @@ function UserBar({ role }: { role: Role }) {
               </Menu.Item>
             )}
             <Menu.Item
-              onSelect={() => navigate("/login")}
+              onSelect={() => endSession().then(() => navigate("/login"))}
               className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[14px] font-medium text-ink outline-none data-[highlighted]:bg-chip"
             >
               <LogOut size={16} aria-hidden /> Log out
@@ -231,12 +235,15 @@ export function AppShell({
   role,
   header,
   narrow = false,
+  answers = 0,
   children,
 }: {
   role: Role;
   header?: PageHeader;
   /** Forms use one narrow column (720px of content), centred, like most websites' form pages. */
   narrow?: boolean;
+  /** The Requests page counts your answers, so the number on Requests is read again after each one. */
+  answers?: number;
   children: ReactNode;
 }) {
   const column = narrow ? "max-w-[784px]" : "max-w-[1184px]";
@@ -248,7 +255,7 @@ export function AppShell({
       <header className="border-b border-bar-line bg-bar">
         <div className="flex h-16 items-center px-4 sm:px-8">
           <Logo />
-          <UserBar role={role} />
+          <UserBar role={role} answers={answers} />
         </div>
       </header>
 

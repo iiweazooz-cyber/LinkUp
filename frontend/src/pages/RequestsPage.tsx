@@ -1,14 +1,13 @@
 import { Check, Contact, Inbox, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { getCurrentEvent, getIncomingRequests, respondToRequest, type IncomingRequestView } from "@/api/store";
-import { CURRENT_ATTENDEE_ID } from "@/api/session";
+import { getCurrentEvent, getIncomingRequests, respondToRequest, type EventView, type IncomingRequestView } from "@/api/store";
 import { formatDateLong, percent } from "@/lib/format";
 import { AppShell } from "@/components/linkup/AppShell";
 import { ProfileRows } from "@/components/linkup/AttendeeBadge";
 import { Avatar, StatePill } from "@/components/linkup/bits";
-import { EmptyState } from "@/components/linkup/EmptyState";
+import { EmptyState, LoadingState } from "@/components/linkup/EmptyState";
 import { cardClasses } from "@/components/linkup/events";
 import { SectionTitle } from "@/components/linkup/page-controls";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -21,18 +20,33 @@ type Answer = "ACCEPTED" | "REJECTED";
  *  after that, your connections are in the networking summary (UC8). A rejected request is recorded
  *  (status REJECTED) and leaves the page. Requests you sent are part of the networking summary. */
 export function RequestsPage() {
-  const [items, setItems] = useState(() => getIncomingRequests(CURRENT_ATTENDEE_ID).filter((r) => r.status === "PENDING"));
+  // From the server: the requests waiting for your answer, and your current event (for the empty state's button)
+  const [items, setItems] = useState<IncomingRequestView[]>([]);
+  const [current, setCurrent] = useState<EventView | null>(null);
+  const [loading, setLoading] = useState(true);
   // An answer can't be undone, so it is confirmed once (like Register and Send request).
   const [pending, setPending] = useState<{ request: IncomingRequestView; status: Answer } | null>(null);
+  // Counts your answers, so the menu bar reads the number on Requests again (AppShell)
+  const [answers, setAnswers] = useState(0);
+  useEffect(() => {
+    Promise.all([getIncomingRequests(), getCurrentEvent()]).then(([requests, event]) => {
+      setItems(requests.filter((r) => r.status === "PENDING"));
+      setCurrent(event);
+      setLoading(false);
+    });
+  }, []);
 
-  function answer() {
+  async function answer() {
     if (!pending) return;
     const { request: r, status } = pending;
-    setPending(null);
-    respondToRequest(CURRENT_ATTENDEE_ID, r.requestId, status);
+    setPending(null); // the dialog closes before the request is sent, so a double click answers once
+    // Answers are final: the server answers the stored status (an earlier answer stays)
+    const stored = await respondToRequest(r.requestId, status);
+    setAnswers((count) => count + 1);
     const name = `${r.person.firstName} ${r.person.lastName}`;
-    if (status === "ACCEPTED") {
-      const updated = getIncomingRequests(CURRENT_ATTENDEE_ID).find((x) => x.requestId === r.requestId)!;
+    if (stored === "ACCEPTED") {
+      // Read again: now the server sends the contact information with it (UC7 step 4)
+      const updated = (await getIncomingRequests()).find((x) => x.requestId === r.requestId)!;
       setItems((list) => list.map((x) => (x.requestId === r.requestId ? updated : x)));
       toast.success("Request accepted", {
         description: `You and ${name} can now see each other's contact information. It's also kept in your networking summary.`,
@@ -54,13 +68,16 @@ export function RequestsPage() {
   return (
     <AppShell
       role="ATTENDEE"
+      answers={answers}
       header={{
         title: "Connection requests",
         note: "People at your event who want to connect with you. If you accept, you both see each other's contact information.",
       }}
     >
-      {groups.length === 0 ? (
-        <NoRequests />
+      {loading ? (
+        <LoadingState />
+      ) : groups.length === 0 ? (
+        <NoRequests current={current} />
       ) : (
         groups.map(({ event, requests }) => (
           <section key={event.eventId} aria-label={`Requests from ${event.name}`} className="mb-10 last:mb-0">
@@ -169,8 +186,7 @@ function RequestCard({ request, onAnswer }: { request: IncomingRequestView; onAn
 }
 
 /** Nothing waiting for an answer (or no requests yet). */
-function NoRequests() {
-  const current = getCurrentEvent(CURRENT_ATTENDEE_ID);
+function NoRequests({ current }: { current: EventView | null }) {
   return (
     <EmptyState
       icon={Inbox}

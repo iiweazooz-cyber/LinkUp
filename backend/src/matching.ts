@@ -214,7 +214,7 @@ async function upsertSuggestion(
   return result.rows[0].suggestionId;
 }
 
-// UC5 steps 2 to 4, as getSuggestions() in store.ts: the ranked suggestions as the page shows them, each one stored
+// UC5 steps 2 to 4: the ranked suggestions as the page shows them, each one stored
 async function getSuggestions(attendeeId: number, eventId: number) {
   const attendees = await readRegisteredAttendees(eventId);
   // The requests at the event that this attendee sent or received: a request's sender is its suggestion's attendee

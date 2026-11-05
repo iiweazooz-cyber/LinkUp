@@ -6,12 +6,11 @@ import {
   createEvent,
   EMPTY_EVENT_FORM,
   EVENT_CATEGORIES,
+  todayInRiyadh,
   validateRequiredDetails,
-  TODAY_DATE,
   type EventField,
   type EventForm,
 } from "@/api/store";
-import { CURRENT_ORGANIZER_ID } from "@/api/session";
 import { cn } from "@/lib/format";
 import { AppShell } from "@/components/linkup/AppShell";
 import { FieldError, fieldClasses, FormRow, lightButtonClasses, sheetClasses } from "@/components/linkup/form";
@@ -40,6 +39,8 @@ export function CreateEventPage() {
   const [form, setForm] = useState<EventForm>(EMPTY_EVENT_FORM);
   // After the first try, each field's message shows until it is fixed.
   const [tried, setTried] = useState(false);
+  // True while the event is being published, so it can't be published twice
+  const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [jumpTo, setJumpTo] = useState<{ field: EventField } | null>(null);
   useEffect(() => {
@@ -79,9 +80,11 @@ export function CreateEventPage() {
     setConfirming(true);
   }
 
-  function confirmPublish() {
+  async function confirmPublish() {
     setConfirming(false);
-    const result = createEvent(CURRENT_ORGANIZER_ID, form);
+    setSending(true);
+    const result = await createEvent(form);
+    setSending(false);
     if (!result.ok) return;
     toast.success("Event published", { description: `Attendees can now register for ${result.event.name}.` });
     navigate("/organizer");
@@ -130,7 +133,7 @@ export function CreateEventPage() {
           {/* Date and time on one row: eventDate, startTime, endTime (end after start: Table 20 CHECK) */}
           <div className="grid gap-x-4 gap-y-7 sm:grid-cols-3">
             <FormRow title="Date" htmlFor={FIELD_ID.eventDate}>
-              <input type="date" min={TODAY_DATE} {...field("eventDate")} />
+              <input type="date" min={todayInRiyadh()} {...field("eventDate")} />
               {error("eventDate")}
             </FormRow>
             <FormRow title="Start time" htmlFor={FIELD_ID.startTime}>
@@ -161,7 +164,7 @@ export function CreateEventPage() {
           <Link to="/organizer" className={lightButtonClasses()}>
             Cancel
           </Link>
-          <button type="submit" className={pageButtonClasses("min-w-[140px]")}>
+          <button type="submit" disabled={sending} className={pageButtonClasses("min-w-[140px]")}>
             Publish event
           </button>
         </footer>

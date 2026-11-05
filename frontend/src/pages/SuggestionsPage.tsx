@@ -2,8 +2,7 @@ import { CalendarDays, CalendarX2, Clock3, MapPin, UsersRound, type LucideIcon }
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { eventView, getEvent, getSuggestions, hasEnded, isRegisteredFor, sendConnectionRequest, type SuggestionView } from "@/api/store";
-import { CURRENT_ATTENDEE_ID } from "@/api/session";
+import { getSuggestions, sendConnectionRequest, type SuggestionsPageView, type SuggestionView } from "@/api/store";
 import { formatDateLong, formatTime } from "@/lib/format";
 import { AppShell } from "@/components/linkup/AppShell";
 import { AttendeeBadge } from "@/components/linkup/AttendeeBadge";
@@ -14,37 +13,41 @@ import { ConfirmDialog, DialogClose } from "@/components/ui/dialog";
 /** UC5 View Connection Suggestions, with UC6 Send Connection Request. */
 export function SuggestionsPage() {
   const eventId = Number(useParams().eventId);
-  const event = getEvent(eventId);
-  // Suggestions are for your current event only: registered (UC5 precondition) and not over (1.7.4).
-  const ended = !!event && hasEnded(event);
-  const registered = isRegisteredFor(CURRENT_ATTENDEE_ID, eventId) && !ended;
-
-  const [loading, setLoading] = useState(true);
+  // One answer from the server for the whole page (UC5), null until it arrives
+  const [page, setPage] = useState<SuggestionsPageView | null>(null);
   const [items, setItems] = useState<SuggestionView[]>([]);
   const [target, setTarget] = useState<SuggestionView | null>(null);
 
   useEffect(() => {
-    if (!registered) return;
-    const t = setTimeout(() => {
-      setItems(getSuggestions(CURRENT_ATTENDEE_ID, eventId));
-      setLoading(false);
-    }, 450);
-    return () => clearTimeout(t);
-  }, [eventId, registered]);
+    getSuggestions(eventId).then((answer) => {
+      setPage(answer);
+      setItems(answer.suggestions);
+    });
+  }, [eventId]);
 
-  function confirmSend() {
+  async function confirmSend() {
     if (!target) return;
-    sendConnectionRequest(target.suggestionId);
+    setTarget(null); // the dialog closes before the request is sent, so a double click sends once
+    const status = await sendConnectionRequest(target.suggestionId);
     setItems((list) =>
       list.map((s) =>
-        s.suggestionId === target.suggestionId ? { ...s, action: { kind: "sent", status: "PENDING" } } : s,
+        s.suggestionId === target.suggestionId ? { ...s, action: { kind: "sent", status } } : s,
       ),
     );
     toast.success("Request sent", {
       description: `${target.person.firstName} ${target.person.lastName} can now accept or reject it.`,
     });
-    setTarget(null);
   }
+
+  if (!page) {
+    return (
+      <AppShell role="ATTENDEE" header={{ title: "Connection suggestions", back: { to: "/", label: "Home" } }}>
+        <LoadingBadges />
+      </AppShell>
+    );
+  }
+  // Suggestions are for your current event only: registered (UC5 precondition) and not over (1.7.4).
+  const { event, ended, registered } = page;
 
   if (!event) {
     return (
@@ -83,8 +86,8 @@ export function SuggestionsPage() {
           </div>
         ),
         note:
-          registered && !loading && items.length > 0
-            ? `${items.length} attendees from this event, ranked by shared skills, interests and networking goals. Coloured tags are the ones you share with them.`
+          registered && items.length > 0
+            ? `${items.length} ${items.length === 1 ? "attendee" : "attendees"} from this event, ranked by shared skills, interests and networking goals. Coloured tags are the ones you share with them.`
             : undefined,
       }}
     >
@@ -112,8 +115,6 @@ export function SuggestionsPage() {
         >
           Suggestions are only shown to attendees registered for the same event. Register first to see who you should meet.
         </EmptyState>
-      ) : loading ? (
-        <LoadingBadges />
       ) : items.length === 0 ? (
         <EmptyState
           icon={UsersRound}
@@ -125,7 +126,7 @@ export function SuggestionsPage() {
           }
         >
           {/* A new event where you are the only attendee so far: say so, instead of blaming the profile */}
-          {eventView(eventId, CURRENT_ATTENDEE_ID).registeredCount <= 1
+          {page.registeredCount <= 1
             ? "No one else has registered for this event yet. Check back as attendees register, and keep your profile up to date to improve future suggestions."
             : "Add more skills, interests or networking goals to your profile to improve future suggestions."}
         </EmptyState>

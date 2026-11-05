@@ -1,10 +1,11 @@
 import { CalendarPlus, Check, History, UsersRound } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getOrganizerEvents, getUser } from "@/api/store";
-import { CURRENT_ORGANIZER_ID, NEW_ACCOUNT } from "@/api/session";
+import { getOrganizerEvents, type OrganizerEvents } from "@/api/store";
+import { CURRENT_USER, NEW_ACCOUNT } from "@/api/session";
 import { AppShell } from "@/components/linkup/AppShell";
 import { StatePill } from "@/components/linkup/bits";
-import { EmptyState } from "@/components/linkup/EmptyState";
+import { EmptyState, LoadingState } from "@/components/linkup/EmptyState";
 import { cardClasses, EventCardShell, EventRow, IconText } from "@/components/linkup/events";
 import { HomeHero } from "@/components/linkup/HomeHero";
 import { pageButtonClasses, SectionTitle } from "@/components/linkup/page-controls";
@@ -15,17 +16,36 @@ import { buttonClasses } from "@/components/ui/button";
  *  Only registrations against capacity are shown: the organizer engagement dashboard is a
  *  Should Have with no use case (Table 1), and attendee profiles stay private (3.5.2). */
 export function OrganizerHomePage() {
-  const me = getUser(CURRENT_ORGANIZER_ID);
-  const { upcoming, past } = getOrganizerEvents(CURRENT_ORGANIZER_ID);
+  const me = CURRENT_USER!;
+  // From the server: your upcoming and past events; null until they arrive
+  const [events, setEvents] = useState<OrganizerEvents | null>(null);
+  useEffect(() => {
+    getOrganizerEvents().then(setEvents);
+  }, []);
+
+  const hero = (
+    <HomeHero
+      firstName={me.firstName}
+      lastName={me.lastName}
+      newAccount={NEW_ACCOUNT}
+      note="Publish your events so attendees can register and meet the people who match them best."
+    />
+  );
+  if (!events) {
+    return (
+      <AppShell role="EVENT_ORGANIZER">
+        {hero}
+        <div className="mt-8">
+          <LoadingState />
+        </div>
+      </AppShell>
+    );
+  }
+  const { upcoming, past } = events;
 
   return (
     <AppShell role="EVENT_ORGANIZER">
-      <HomeHero
-        firstName={me.firstName}
-        lastName={me.lastName}
-        newAccount={NEW_ACCOUNT}
-        note="Publish your events so attendees can register and meet the people who match them best."
-      />
+      {hero}
 
       <section className="mt-8">
         <SectionTitle

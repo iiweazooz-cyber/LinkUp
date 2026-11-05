@@ -1,52 +1,39 @@
-// Mock API for the prototype. In Chapter 5 each function here calls the FastAPI
-// backend instead, with the same name and return shape, so the pages don't change.
+// The pages' calls to the LinkUp server (backend/src/app.ts): each function sends one page action to its
+// /api endpoint and gives back the answer, with the same name and shape as in the 4.3 prototype. The server
+// takes the user from the session cookie, never from what the page sends.
 
-import type { ConnectionSuggestion, Event, RequestStatus, Role, Users } from "@/types";
-import {
-  connectionRequests,
-  events,
-  eventRegistrations,
-  interests,
-  networkingGoals,
-  professionalProfiles,
-  profileGoals,
-  profileInterests,
-  profileSkills,
-  DEMO_PASSWORD,
-  requestSeeds,
-  skills,
-  TODAY,
-  users,
-} from "@/mocks/data";
-import { calculateSimilarity, generateRankedSuggestions, profileVectors } from "@/services/matching";
+import { toast } from "sonner";
+import type { Event, RequestStatus, Role, Users } from "@/types";
 
-/* ---------- ConnectionSuggestion rows (Table 22) ---------- */
-
-const connectionSuggestions: ConnectionSuggestion[] = [];
-let nextSuggestionId = 1;
-let nextRequestId = 1;
-
-function upsertSuggestion(attendeeId: number, suggestedAttendeeId: number, eventId: number, similarityScore: number) {
-  const existing = connectionSuggestions.find(
-    (s) => s.attendeeId === attendeeId && s.suggestedAttendeeId === suggestedAttendeeId && s.eventId === eventId,
-  );
-  if (existing) {
-    existing.similarityScore = similarityScore;
-    return existing;
+/** Sends one request to the server and gives back its answer (JSON). */
+async function request(method: string, path: string, body?: unknown) {
+  let response: Response | undefined;
+  try {
+    response = await fetch(path, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    // No answer at all: the server is off or the internet connection dropped
   }
-  const row = { suggestionId: nextSuggestionId++, attendeeId, suggestedAttendeeId, eventId, similarityScore };
-  connectionSuggestions.push(row);
-  return row;
+  // 200: the answer; 400: what to correct on a form; 401 from Log In: a wrong email or password
+  if (response && (response.ok || response.status === 400 || (response.status === 401 && path === "/api/login"))) {
+    return response.json();
+  }
+  if (response && (response.status === 401 || response.status === 403)) {
+    // Not logged in or the 8-hour session has ended (401), or a page of the other role (403): Log in opens (3.5.2)
+    window.location.hash = "#/login";
+  } else {
+    // 3.5.3 Error Messages: no answer, a server error, or a 404 (it changed since the page was opened).
+    // The id keeps it to one message when several requests fail at once
+    toast.error("Something went wrong", { id: "request-failed", description: "Reload the page and try again." });
+  }
+  // The page stops where it is: this request is left unfinished, so the code waiting for it never runs
+  return new Promise(() => {});
 }
 
-// Create the suggestion behind every seeded request, then the request itself.
-for (const seed of requestSeeds) {
-  const score = calculateSimilarity(profileVectors(seed.senderId), profileVectors(seed.recipientId));
-  const suggestion = upsertSuggestion(seed.senderId, seed.recipientId, seed.eventId, score);
-  connectionRequests.push({ requestId: nextRequestId++, suggestionId: suggestion.suggestionId, status: seed.status });
-}
-
-/* ---------- View helpers ---------- */
+/* ---------- UC5: View Connection Suggestions ---------- */
 
 export interface PersonView {
   userId: number;
@@ -56,38 +43,6 @@ export interface PersonView {
   interests: string[];
   networkingGoals: string[];
 }
-
-export function personView(userId: number): PersonView {
-  const u = users.find((x) => x.userId === userId)!;
-  const v = profileVectors(userId);
-  return {
-    userId,
-    firstName: u.firstName,
-    lastName: u.lastName,
-    skills: v.skillIds.map((id) => skills.find((s) => s.skillId === id)!.skillName),
-    interests: v.interestIds.map((id) => interests.find((s) => s.interestId === id)!.interestName),
-    networkingGoals: v.goalIds.map((id) => networkingGoals.find((s) => s.goalId === id)!.goalName),
-  };
-}
-
-/** A user's details as the pages may see them (Table 12 without passwordHash). */
-export function getUser(userId: number): Users {
-  return users.find((u) => u.userId === userId)!;
-}
-
-export function getEvent(eventId: number): Event | undefined {
-  return events.find((e) => e.eventId === eventId);
-}
-
-export function registeredCount(eventId: number): number {
-  return eventRegistrations.filter((r) => r.eventId === eventId).length;
-}
-
-export function getContactInformation(userId: number): string {
-  return professionalProfiles.find((p) => p.userId === userId)?.contactInformation ?? "";
-}
-
-/* ---------- UC5: View Connection Suggestions ---------- */
 
 export type SuggestionAction =
   | { kind: "none" }
@@ -111,57 +66,31 @@ export interface SuggestionView {
   action: SuggestionAction;
 }
 
-function sharedItems(me: PersonView, other: PersonView): SharedItems {
-  const both = (a: string[], b: string[]) => a.filter((x) => b.includes(x));
-  const skills = both(other.skills, me.skills);
-  const interests = both(other.interests, me.interests);
-  const networkingGoals = both(other.networkingGoals, me.networkingGoals);
-  return { skills, interests, networkingGoals, total: skills.length + interests.length + networkingGoals.length };
+/** The Suggestions page in one answer: the event (null when it doesn't exist), whether it has ended, whether
+ *  you are registered for it, how many attendees are, and the ranked suggestions (only for an event you are
+ *  registered for that has not ended: UC5 precondition, 1.7.4). */
+export interface SuggestionsPageView {
+  event: Event | null;
+  ended: boolean;
+  registered: boolean;
+  registeredCount: number;
+  suggestions: SuggestionView[];
 }
 
-function requestBetween(senderId: number, recipientId: number, eventId: number) {
-  const s = connectionSuggestions.find(
-    (x) => x.attendeeId === senderId && x.suggestedAttendeeId === recipientId && x.eventId === eventId,
-  );
-  return s ? connectionRequests.find((r) => r.suggestionId === s.suggestionId) : undefined;
-}
-
-export function getSuggestions(attendeeId: number, eventId: number): SuggestionView[] {
-  const me = personView(attendeeId);
-  return generateRankedSuggestions(attendeeId, eventId).map((m) => {
-    const row = upsertSuggestion(attendeeId, m.suggestedAttendeeId, eventId, m.similarityScore);
-    const sent = requestBetween(attendeeId, m.suggestedAttendeeId, eventId);
-    const received = requestBetween(m.suggestedAttendeeId, attendeeId, eventId);
-    const action: SuggestionAction = sent
-      ? { kind: "sent", status: sent.status }
-      : received
-        ? { kind: "received", status: received.status }
-        : { kind: "none" };
-    return {
-      suggestionId: row.suggestionId,
-      rank: m.rank,
-      similarityScore: row.similarityScore,
-      person: personView(m.suggestedAttendeeId),
-      shared: sharedItems(me, personView(m.suggestedAttendeeId)),
-      action,
-    };
-  });
+export async function getSuggestions(eventId: number): Promise<SuggestionsPageView> {
+  return request("GET", `/api/events/${eventId}/suggestions`);
 }
 
 /* ---------- UC6: Send Connection Request ---------- */
 
-export function sendConnectionRequest(suggestionId: number): RequestStatus {
-  const existing = connectionRequests.find((r) => r.suggestionId === suggestionId);
-  if (existing) return existing.status; // one request per suggestion (UNIQUE suggestionId)
-  connectionRequests.push({ requestId: nextRequestId++, suggestionId, status: "PENDING" });
-  return "PENDING";
+/** One request per suggestion (UNIQUE suggestionId): the answer is the request's status, PENDING when it is new. */
+export async function sendConnectionRequest(suggestionId: number): Promise<RequestStatus> {
+  return request("POST", `/api/suggestions/${suggestionId}/request`);
 }
 
-export function pendingIncomingCount(attendeeId: number): number {
-  return connectionRequests.filter((r) => {
-    const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
-    return s?.suggestedAttendeeId === attendeeId && r.status === "PENDING";
-  }).length;
+/** The number on the Requests menu item: the requests sent to you that wait for your answer. */
+export async function pendingIncomingCount(): Promise<number> {
+  return request("GET", "/api/requests/pending-count");
 }
 
 /* ---------- UC7: Respond to Connection Requests ---------- */
@@ -178,47 +107,18 @@ export interface IncomingRequestView {
   contactInformation: string | null;
 }
 
-export function getIncomingRequests(attendeeId: number): IncomingRequestView[] {
-  const me = personView(attendeeId);
-  return connectionRequests.flatMap((r) => {
-    const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
-    if (!s || s.suggestedAttendeeId !== attendeeId) return [];
-    const person = personView(s.attendeeId);
-    return [
-      {
-        requestId: r.requestId,
-        status: r.status,
-        event: getEvent(s.eventId)!,
-        similarityScore: s.similarityScore,
-        person,
-        shared: sharedItems(me, person),
-        contactInformation: r.status === "ACCEPTED" ? getContactInformation(s.attendeeId) : null,
-      },
-    ];
-  });
+/** The requests sent to you, oldest first. */
+export async function getIncomingRequests(): Promise<IncomingRequestView[]> {
+  return request("GET", "/api/requests");
 }
 
-/** Accept or reject a PENDING request sent to this attendee. Answers are final. */
-export function respondToRequest(attendeeId: number, requestId: number, answer: "ACCEPTED" | "REJECTED"): RequestStatus | null {
-  const r = connectionRequests.find((x) => x.requestId === requestId);
-  const s = r && connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
-  if (!r || !s || s.suggestedAttendeeId !== attendeeId) return null; // only the recipient can answer
-  if (r.status !== "PENDING") return r.status;
-  r.status = answer;
-  return answer;
+/** Accept or reject a PENDING request sent to you. Answers are final: the answer is the stored status. */
+export async function respondToRequest(requestId: number, answer: "ACCEPTED" | "REJECTED"): Promise<RequestStatus> {
+  const action = answer === "ACCEPTED" ? "accept" : "reject";
+  return request("POST", `/api/requests/${requestId}/${action}`);
 }
 
 /* ---------- UC4: Register for Event ---------- */
-
-/** An event is over once its date has passed (the prototype's today is fixed in the sample data). */
-export function hasEnded(event: Event) {
-  return event.eventDate < TODAY;
-}
-
-/** The attendee's current event: the one registration whose event has not ended (scope 1.7.4). */
-export function activeRegistration(attendeeId: number) {
-  return eventRegistrations.find((r) => r.attendeeId === attendeeId && r.confirmed && !hasEnded(getEvent(r.eventId)!));
-}
 
 export interface EventView {
   event: Event;
@@ -231,65 +131,27 @@ export interface EventView {
   hasOtherActiveEvent: boolean;
 }
 
-function isRegistered(attendeeId: number, eventId: number) {
-  return eventRegistrations.some((r) => r.attendeeId === attendeeId && r.eventId === eventId && r.confirmed);
-}
-
-export function eventView(eventId: number, attendeeId: number): EventView {
-  const event = getEvent(eventId)!;
-  const organizer = users.find((u) => u.userId === event.organizerId)!;
-  const count = registeredCount(eventId);
-  const active = activeRegistration(attendeeId);
-  return {
-    event,
-    organizerName: `${organizer.firstName} ${organizer.lastName}`,
-    registeredCount: count,
-    isFull: count >= event.capacity,
-    isRegistered: isRegistered(attendeeId, eventId),
-    hasOtherActiveEvent: !!active && active.eventId !== eventId,
-  };
-}
-
 /** Published events that have not ended, soonest first (UC4 step 1: the list of published events). */
-export function getPublishedEvents(attendeeId: number): EventView[] {
-  return events
-    .filter((e) => e.published && !hasEnded(e))
-    .sort((a, b) => (a.eventDate + a.startTime).localeCompare(b.eventDate + b.startTime))
-    .map((e) => eventView(e.eventId, attendeeId));
+export async function getPublishedEvents(): Promise<EventView[]> {
+  return request("GET", "/api/events");
+}
+
+/** The attendee's current event for Home: the event in the list they are registered for (1.7.4), or null. */
+export async function getCurrentEvent(): Promise<EventView | null> {
+  const events = await getPublishedEvents();
+  return events.find((view) => view.isRegistered) ?? null;
 }
 
 /** UC4 precondition: the profile has contact information and at least one skill, interest and goal. */
-export function hasCompleteProfile(userId: number): boolean {
-  const profile = professionalProfiles.find((p) => p.userId === userId);
-  const v = profileVectors(userId);
-  return !!profile?.contactInformation && v.skillIds.length > 0 && v.interestIds.length > 0 && v.goalIds.length > 0;
+export async function hasCompleteProfile(): Promise<boolean> {
+  const form = await getProfileForm();
+  return missingProfileFields(form).length === 0;
 }
 
 export type RegisterResult = "REGISTERED" | "FULL" | "ALREADY_REGISTERED" | "HAS_ACTIVE_EVENT" | "PROFILE_INCOMPLETE";
 
-export function registerForEvent(attendeeId: number, eventId: number): RegisterResult {
-  if (!hasCompleteProfile(attendeeId)) return "PROFILE_INCOMPLETE";
-  if (isRegistered(attendeeId, eventId)) return "ALREADY_REGISTERED"; // UNIQUE (attendeeId, eventId)
-  const view = eventView(eventId, attendeeId);
-  if (view.hasOtherActiveEvent) return "HAS_ACTIVE_EVENT"; // one active event at a time (1.7.4)
-  if (view.isFull) return "FULL"; // UC4 alternative flow
-  eventRegistrations.push({
-    registrationId: Math.max(0, ...eventRegistrations.map((r) => r.registrationId)) + 1,
-    attendeeId,
-    eventId,
-    confirmed: true,
-  });
-  return "REGISTERED";
-}
-
-/** The attendee's current event for Home, or null when there is none. */
-export function getCurrentEvent(attendeeId: number): EventView | null {
-  const active = activeRegistration(attendeeId);
-  return active ? eventView(active.eventId, attendeeId) : null;
-}
-
-export function isRegisteredFor(attendeeId: number, eventId: number) {
-  return isRegistered(attendeeId, eventId);
+export async function registerForEvent(eventId: number): Promise<RegisterResult> {
+  return request("POST", `/api/events/${eventId}/register`);
 }
 
 /* ---------- UC2: Manage Professional Profile ---------- */
@@ -300,12 +162,14 @@ export interface Option {
 }
 
 /** The seeded lists the attendee chooses from (Tables 14 to 16). */
-export function profileOptions() {
-  return {
-    skills: skills.map((x) => ({ id: x.skillId, name: x.skillName })),
-    interests: interests.map((x) => ({ id: x.interestId, name: x.interestName })),
-    goals: networkingGoals.map((x) => ({ id: x.goalId, name: x.goalName })),
-  };
+export interface ProfileOptions {
+  skills: Option[];
+  interests: Option[];
+  goals: Option[];
+}
+
+export async function profileOptions(): Promise<ProfileOptions> {
+  return request("GET", "/api/profile/options");
 }
 
 export interface ProfileForm {
@@ -317,14 +181,11 @@ export interface ProfileForm {
 
 export type ProfileField = keyof ProfileForm;
 
-export function getProfileForm(userId: number): ProfileForm {
-  const v = profileVectors(userId);
-  return {
-    contactInformation: professionalProfiles.find((p) => p.userId === userId)?.contactInformation ?? "",
-    skillIds: v.skillIds,
-    interestIds: v.interestIds,
-    goalIds: v.goalIds,
-  };
+export const EMPTY_PROFILE_FORM: ProfileForm = { contactInformation: "", skillIds: [], interestIds: [], goalIds: [] };
+
+/** The saved profile (an empty form for an attendee who has not saved one yet). */
+export async function getProfileForm(): Promise<ProfileForm> {
+  return request("GET", "/api/profile");
 }
 
 /** Required fields (UC2 alternative flow): contact information (VARCHAR(255)) and at least one
@@ -341,29 +202,15 @@ export function missingProfileFields(form: ProfileForm): ProfileField[] {
 
 export type SaveProfileResult = { ok: true; wasComplete: boolean } | { ok: false; missing: ProfileField[] };
 
-export function saveProfile(userId: number, form: ProfileForm): SaveProfileResult {
+/** Missing fields are answered on the page; a complete profile goes to the server, which checks it again. */
+export async function saveProfile(form: ProfileForm): Promise<SaveProfileResult> {
   const missing = missingProfileFields(form);
   if (missing.length) return { ok: false, missing }; // nothing is saved
-  const wasComplete = hasCompleteProfile(userId);
-  let profile = professionalProfiles.find((p) => p.userId === userId);
-  if (!profile) {
-    profile = { profileId: Math.max(0, ...professionalProfiles.map((p) => p.profileId)) + 1, userId, contactInformation: "" };
-    professionalProfiles.push(profile);
-  }
-  profile.contactInformation = form.contactInformation.trim();
-  const id = profile.profileId;
-  const replace = <T extends { profileId: number }>(rows: T[], next: T[]) => {
-    for (let i = rows.length - 1; i >= 0; i--) if (rows[i].profileId === id) rows.splice(i, 1);
-    rows.push(...next);
-  };
-  replace(profileSkills, form.skillIds.map((skillId) => ({ profileId: id, skillId })));
-  replace(profileInterests, form.interestIds.map((interestId) => ({ profileId: id, interestId })));
-  replace(profileGoals, form.goalIds.map((goalId) => ({ profileId: id, goalId })));
-  return { ok: true, wasComplete };
+  return request("PUT", "/api/profile", form);
 }
 
 /* ---------- UC8: View Networking Summary ----------
-   Calculated from EventRegistration and ConnectionRequest records (4.2.1); nothing is stored. */
+   Calculated by the server from EventRegistration and ConnectionRequest records (4.2.1); nothing is stored. */
 
 export interface SummaryEvent {
   event: Event;
@@ -390,40 +237,8 @@ export interface NetworkingSummaryView {
   isEmpty: boolean;
 }
 
-export function getNetworkingSummary(attendeeId: number): NetworkingSummaryView {
-  const registeredEvents: SummaryEvent[] = eventRegistrations
-    .filter((r) => r.attendeeId === attendeeId)
-    .map((r) => {
-      const event = getEvent(r.eventId)!;
-      const o = users.find((u) => u.userId === event.organizerId)!;
-      return { event, organizerName: `${o.firstName} ${o.lastName}`, ended: hasEnded(event) };
-    })
-    // the current event first, then past events, latest first
-    .sort((a, b) => Number(a.ended) - Number(b.ended) || b.event.eventDate.localeCompare(a.event.eventDate));
-
-  const rows = connectionRequests.flatMap((r) => {
-    const s = connectionSuggestions.find((x) => x.suggestionId === r.suggestionId);
-    if (!s || (s.attendeeId !== attendeeId && s.suggestedAttendeeId !== attendeeId)) return [];
-    const otherId = s.attendeeId === attendeeId ? s.suggestedAttendeeId : s.attendeeId;
-    return [{ r, s, sent: s.attendeeId === attendeeId, event: getEvent(s.eventId)!, person: personView(otherId), otherId }];
-  });
-
-  const eventOrder = (e: Event) => registeredEvents.findIndex((x) => x.event.eventId === e.eventId);
-  const sentRequests = rows
-    .filter((x) => x.sent)
-    .map((x) => ({ requestId: x.r.requestId, status: x.r.status, event: x.event, person: x.person }));
-  // Accepted connections: accepted requests in both directions (requests you sent and requests you accepted)
-  const acceptedConnections = rows
-    .filter((x) => x.r.status === "ACCEPTED")
-    .map((x) => ({ requestId: x.r.requestId, event: x.event, person: x.person, contactInformation: getContactInformation(x.otherId) }))
-    .sort((a, b) => eventOrder(a.event) - eventOrder(b.event));
-
-  return {
-    registeredEvents,
-    sentRequests,
-    acceptedConnections,
-    isEmpty: registeredEvents.length === 0 && sentRequests.length === 0 && acceptedConnections.length === 0,
-  };
+export async function getNetworkingSummary(): Promise<NetworkingSummaryView> {
+  return request("GET", "/api/summary");
 }
 
 /* ---------- UC3: Create and Publish Event ----------
@@ -434,8 +249,14 @@ export function getNetworkingSummary(attendeeId: number): NetworkingSummaryView 
  *  list page always matches (free text would give "Conference" and "conference"). */
 export const EVENT_CATEGORIES = ["Conference", "Workshop", "Meetup", "Exhibition"];
 
-/** The prototype's today (fixed), so the date field can't offer a day that has passed. */
-export const TODAY_DATE = TODAY;
+// Riyadh is UTC+3 all year (no daylight saving): 3 hours in milliseconds
+const RIYADH_OFFSET = 3 * 60 * 60 * 1000;
+
+/** Today in Riyadh as "YYYY-MM-DD", so the date field can't offer a day that has passed (the server checks
+ *  it again with its own clock). toISOString() gives UTC, so the 3 hours are added first. */
+export function todayInRiyadh() {
+  return new Date(Date.now() + RIYADH_OFFSET).toISOString().slice(0, 10);
+}
 
 export interface OrganizerEventView {
   event: Event;
@@ -443,16 +264,14 @@ export interface OrganizerEventView {
   registeredCount: number;
 }
 
+export interface OrganizerEvents {
+  upcoming: OrganizerEventView[];
+  past: OrganizerEventView[];
+}
+
 /** The event management section (UC3 step 1): upcoming events soonest first, past events latest first. */
-export function getOrganizerEvents(organizerId: number): { upcoming: OrganizerEventView[]; past: OrganizerEventView[] } {
-  const rows = events
-    .filter((e) => e.organizerId === organizerId)
-    .map((event) => ({ event, registeredCount: registeredCount(event.eventId) }));
-  const when = (v: OrganizerEventView) => v.event.eventDate + v.event.startTime;
-  return {
-    upcoming: rows.filter((r) => !hasEnded(r.event)).sort((a, b) => when(a).localeCompare(when(b))),
-    past: rows.filter((r) => hasEnded(r.event)).sort((a, b) => when(b).localeCompare(when(a))),
-  };
+export async function getOrganizerEvents(): Promise<OrganizerEvents> {
+  return request("GET", "/api/organizer/events");
 }
 
 /** The event details the organizer sets (UC3 step 3), as typed in the form. */
@@ -470,6 +289,9 @@ export type EventFormErrors = Partial<Record<EventField, string>>;
 
 export const EMPTY_EVENT_FORM: EventForm = { name: "", category: "", eventDate: "", startTime: "", endTime: "", location: "", capacity: "" };
 
+// Table 20: capacity is an INT, whose largest value is 2147483647
+const MAX_CAPACITY = 2147483647;
+
 /** Event.validateRequiredDetails() (Figure 16): what is missing or wrong, field by field, in page
  *  order; the details are valid when it is empty. Missing details are the UC3 alternative flow;
  *  the end time and capacity rules are Table 20's CHECK constraints. The backend repeats every check. */
@@ -478,7 +300,7 @@ export function validateRequiredDetails(form: EventForm): EventFormErrors {
   if (!form.name.trim()) e.name = "Add the event name.";
   if (!form.category) e.category = "Choose a category.";
   if (!form.eventDate) e.eventDate = "Choose the event date.";
-  else if (form.eventDate < TODAY) e.eventDate = "Choose a date that hasn't passed.";
+  else if (form.eventDate < todayInRiyadh()) e.eventDate = "Choose a date that hasn't passed.";
   if (!form.startTime) e.startTime = "Choose the start time.";
   if (!form.endTime) e.endTime = "Choose the end time.";
   else if (form.startTime && form.endTime <= form.startTime) e.endTime = "The end time must be after the start time.";
@@ -486,6 +308,7 @@ export function validateRequiredDetails(form: EventForm): EventFormErrors {
   const capacity = Number(form.capacity);
   if (!form.capacity.trim()) e.capacity = "Add the capacity.";
   else if (!Number.isInteger(capacity) || capacity < 1) e.capacity = "Capacity must be a whole number of at least 1.";
+  else if (capacity > MAX_CAPACITY) e.capacity = `Capacity must be at most ${MAX_CAPACITY}.`;
   return e;
 }
 
@@ -494,24 +317,9 @@ export type PublishResult = { ok: true; event: Event } | { ok: false; errors: Ev
 /** UC3 steps 4 and 5, as in Figure 20: EventOrganizer.createEvent(name, category, eventDate,
  *  startTime, endTime, location, capacity) creates the Event, Event.publish() calls
  *  validateRequiredDetails(); only complete details are stored and made available for registration.
- *  In the backend: one POST that takes the organizer from the login session, never from the form. */
-export function createEvent(organizerId: number, form: EventForm): PublishResult {
-  const errors = validateRequiredDetails(form);
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
-  const event: Event = {
-    eventId: Math.max(...events.map((x) => x.eventId)) + 1,
-    organizerId,
-    name: form.name.trim(),
-    category: form.category,
-    eventDate: form.eventDate,
-    startTime: form.startTime,
-    endTime: form.endTime,
-    location: form.location.trim(),
-    capacity: Number(form.capacity),
-    published: true,
-  };
-  events.push(event);
-  return { ok: true, event };
+ *  The server takes the organizer from the login session, never from the form, and repeats every check. */
+export async function createEvent(form: EventForm): Promise<PublishResult> {
+  return request("POST", "/api/events", form);
 }
 
 /* ---------- UC1: Sign Up and Log In ----------
@@ -519,23 +327,10 @@ export function createEvent(organizerId: number, form: EventForm): PublishResult
    according to the selected role. Figure 18: the account is found by email, then
    User.authenticate(password) checks the password. Either way the user goes to their role's home. */
 
-/** Prototype only: passwords of accounts created in this session (sample accounts use DEMO_PASSWORD).
- *  The backend never keeps a password: it stores an Argon2id hash in Users.passwordHash (3.5.2). */
-const newPasswords = new Map<number, string>();
-
 /** OWASP ASVS 5.0, 6.2.1 and 6.2.5 (Level 1): at least 8 characters; no rules about character types. */
 export const MIN_PASSWORD = 8;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function findByEmail(email: string) {
-  const e = email.trim().toLowerCase();
-  return users.find((u) => u.email.toLowerCase() === e);
-}
-
-/** User.authenticate(password) in Figure 16. */
-function authenticate(user: Users, password: string) {
-  return (newPasswords.get(user.userId) ?? DEMO_PASSWORD) === password;
-}
+const EMAIL_TAKEN = "An account with this email already exists. Log in instead.";
 
 export interface LogInForm { email: string; password: string }
 export type LogInField = keyof LogInForm;
@@ -553,20 +348,22 @@ export function logInFormErrors(form: LogInForm): Partial<Record<LogInField, str
   return e;
 }
 
-/** UC1 Log In. Wrong email and wrong password give the same answer, so the page can't be used
- *  to find out who has an account (OWASP Authentication Cheat Sheet). */
-export function logIn(form: LogInForm): LogInResult {
+/** UC1 Log In. Incomplete details are answered on the page; the server answers a wrong email and a wrong
+ *  password the same way, so the page can't be used to find out who has an account (OWASP Authentication
+ *  Cheat Sheet). */
+export async function logIn(form: LogInForm): Promise<LogInResult> {
   const errors = logInFormErrors(form);
   if (Object.keys(errors).length) return { ok: false, errors };
-  const user = findByEmail(form.email);
-  if (!user || !authenticate(user, form.password)) return { ok: false, invalid: true };
-  return { ok: true, user };
+  return request("POST", "/api/login", form);
 }
 
 export interface SignUpForm { role: Role | ""; firstName: string; lastName: string; email: string; password: string }
 export type SignUpField = keyof SignUpForm;
 export type SignUpErrors = Partial<Record<SignUpField, string>>;
 export const EMPTY_SIGN_UP: SignUpForm = { role: "", firstName: "", lastName: "", email: "", password: "" };
+
+/** Emails the server said already have an account: the page can't read the Users table, so it remembers them. */
+const takenEmails = new Set<string>();
 
 /** What is missing or wrong in the sign up form, field by field, in page order (UC1 alternative flow).
  *  Lengths follow Table 12: firstName and lastName VARCHAR(50), email VARCHAR(100) UNIQUE. */
@@ -577,7 +374,7 @@ export function signUpFormErrors(form: SignUpForm): SignUpErrors {
   if (!form.lastName.trim()) e.lastName = "Add your last name.";
   if (!form.email.trim()) e.email = "Add your email.";
   else if (!EMAIL.test(form.email.trim())) e.email = "Enter an email address like name@example.com.";
-  else if (findByEmail(form.email)) e.email = "An account with this email already exists. Log in instead.";
+  else if (takenEmails.has(form.email.trim().toLowerCase())) e.email = EMAIL_TAKEN;
   if (!form.password) e.password = "Add a password.";
   else if (form.password.length < MIN_PASSWORD) e.password = `Use at least ${MIN_PASSWORD} characters.`;
   return e;
@@ -585,19 +382,13 @@ export function signUpFormErrors(form: SignUpForm): SignUpErrors {
 
 export type SignUpResult = { ok: true; user: Users } | { ok: false; errors: SignUpErrors };
 
-/** UC1 Sign Up: creates the Users row (an Attendee or an EventOrganizer). A new attendee has no
- *  professional profile yet; Home and Events ask them to complete it (UC2, UC4 precondition). */
-export function signUp(form: SignUpForm): SignUpResult {
+/** UC1 Sign Up: the server creates the Users row (an Attendee or an EventOrganizer) and logs the user in.
+ *  A new attendee has no professional profile yet; Home and Events ask them to complete it (UC2, UC4
+ *  precondition). */
+export async function signUp(form: SignUpForm): Promise<SignUpResult> {
   const errors = signUpFormErrors(form);
   if (Object.keys(errors).length) return { ok: false, errors };
-  const user: Users = {
-    userId: Math.max(...users.map((u) => u.userId)) + 1,
-    firstName: form.firstName.trim(),
-    lastName: form.lastName.trim(),
-    email: form.email.trim().toLowerCase(),
-    role: form.role as Role,
-  };
-  users.push(user);
-  newPasswords.set(user.userId, form.password);
-  return { ok: true, user };
+  const result: SignUpResult = await request("POST", "/api/signup", form);
+  if (!result.ok && result.errors.email === EMAIL_TAKEN) takenEmails.add(form.email.trim().toLowerCase());
+  return result;
 }

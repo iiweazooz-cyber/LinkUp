@@ -2,17 +2,19 @@ import { useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
+  EMPTY_PROFILE_FORM,
   getProfileForm,
   missingProfileFields,
   profileOptions,
   saveProfile,
   type ProfileField,
   type ProfileForm,
-  getUser,
+  type ProfileOptions,
 } from "@/api/store";
-import { CURRENT_ATTENDEE_ID } from "@/api/session";
+import { CURRENT_USER } from "@/api/session";
 import { AppShell } from "@/components/linkup/AppShell";
 import { Avatar, type ChipTone } from "@/components/linkup/bits";
+import { LoadingState } from "@/components/linkup/EmptyState";
 import { MultiSelect } from "@/components/linkup/MultiSelect";
 import { pageButtonClasses } from "@/components/linkup/page-controls";
 import { FieldError, fieldClasses, FormRow, lightButtonClasses, sheetClasses } from "@/components/linkup/form";
@@ -46,14 +48,23 @@ const sameForm = (a: ProfileForm, b: ProfileForm) =>
  *  navy cards are for things (events, people), white sheets are for forms. */
 export function ProfilePage() {
   const navigate = useNavigate();
-  const me = getUser(CURRENT_ATTENDEE_ID);
-  const options = profileOptions();
-
-  const [saved, setSaved] = useState<ProfileForm>(() =>
-    getProfileForm(CURRENT_ATTENDEE_ID),
-  );
-  const [form, setForm] = useState<ProfileForm>(saved);
+  const me = CURRENT_USER!;
+  // From the server: the lists to choose from and the saved profile
+  const [options, setOptions] = useState<ProfileOptions>({ skills: [], interests: [], goals: [] });
+  const [saved, setSaved] = useState<ProfileForm>(EMPTY_PROFILE_FORM);
+  const [form, setForm] = useState<ProfileForm>(EMPTY_PROFILE_FORM);
+  const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<ProfileField[]>([]);
+  // True while the profile is being saved, so a double click saves once
+  const [sending, setSending] = useState(false);
+  useEffect(() => {
+    Promise.all([profileOptions(), getProfileForm()]).then(([lists, profile]) => {
+      setOptions(lists);
+      setSaved(profile);
+      setForm(profile);
+      setLoading(false);
+    });
+  }, []);
   // After a failed save: the field to move to, set once the red messages are on screen.
   const [jumpTo, setJumpTo] = useState<{ field: ProfileField } | null>(null);
   useEffect(() => {
@@ -70,8 +81,10 @@ export function ProfilePage() {
   );
   const invalid = (f: ProfileField) => shownErrors.includes(f);
 
-  function save() {
-    const result = saveProfile(CURRENT_ATTENDEE_ID, form);
+  async function save() {
+    setSending(true);
+    const result = await saveProfile(form);
+    setSending(false);
     if (!result.ok) {
       setErrors(result.missing);
       // No banner: take the attendee straight to the first missing field (it is red, with its message under it).
@@ -80,7 +93,7 @@ export function ProfilePage() {
       return;
     }
     setErrors([]);
-    const next = getProfileForm(CURRENT_ATTENDEE_ID);
+    const next = await getProfileForm();
     setSaved(next);
     setForm(next);
     if (!result.wasComplete) {
@@ -95,15 +108,20 @@ export function ProfilePage() {
     }
   }
 
+  const header = {
+    title: "My profile",
+    note: "LinkUp compares your skills, interests and networking goals with the other attendees at your event.",
+  };
+  if (loading) {
+    return (
+      <AppShell role="ATTENDEE" narrow header={header}>
+        <LoadingState />
+      </AppShell>
+    );
+  }
+
   return (
-    <AppShell
-      role="ATTENDEE"
-      narrow
-      header={{
-        title: "My profile",
-        note: "LinkUp compares your skills, interests and networking goals with the other attendees at your event.",
-      }}
-    >
+    <AppShell role="ATTENDEE" narrow header={header}>
       <article className={sheetClasses}>
         {/* Whose profile this is: initials and name only (from sign up, not edited here).
             No login email (it is not part of UC2 and would be confused with the contact information),
@@ -214,6 +232,7 @@ export function ProfilePage() {
             <button
               type="button"
               onClick={save}
+              disabled={sending}
               className={pageButtonClasses("min-w-[140px]")}
             >
               Save profile

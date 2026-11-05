@@ -1,12 +1,11 @@
 import { CalendarDays, ChartColumn, Check, Contact, History, Send, UsersRound, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { getNetworkingSummary, type PersonView } from "@/api/store";
-import { CURRENT_ATTENDEE_ID } from "@/api/session";
+import { getNetworkingSummary, type NetworkingSummaryView, type PersonView } from "@/api/store";
 import { cn } from "@/lib/format";
 import { AppShell } from "@/components/linkup/AppShell";
 import { Avatar, StatePill, StatusPill } from "@/components/linkup/bits";
-import { EmptyState } from "@/components/linkup/EmptyState";
+import { EmptyState, LoadingState } from "@/components/linkup/EmptyState";
 import { cardClasses, EventRow } from "@/components/linkup/events";
 import { buttonClasses } from "@/components/ui/button";
 
@@ -18,8 +17,11 @@ import { buttonClasses } from "@/components/ui/button";
  *  Not called a "dashboard": in the report that word is only used for the organizer engagement
  *  dashboard (Table 1, Should Have). */
 export function SummaryPage() {
-  const s = getNetworkingSummary(CURRENT_ATTENDEE_ID);
-
+  // From the server, calculated each time the page opens; null until it arrives
+  const [s, setSummary] = useState<NetworkingSummaryView | null>(null);
+  useEffect(() => {
+    getNetworkingSummary().then(setSummary);
+  }, []);
 
   return (
     <AppShell
@@ -29,7 +31,9 @@ export function SummaryPage() {
         note: "Your registered events, sent connection requests and accepted connections.",
       }}
     >
-      {s.isEmpty ? (
+      {!s ? (
+        <LoadingState />
+      ) : s.isEmpty ? (
         // UC8 alternative flow
         <EmptyState
           icon={ChartColumn}
