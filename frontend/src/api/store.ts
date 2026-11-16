@@ -127,8 +127,8 @@ export interface EventView {
   registeredCount: number;
   isFull: boolean;
   isRegistered: boolean;
-  /** Registered for another event that has not ended yet: one active event at a time. */
-  hasOtherActiveEvent: boolean;
+  /** Registered for three events that have not ended yet: up to three active events at a time. */
+  hasReachedEventLimit: boolean;
 }
 
 /** Published events that have not ended, soonest first (UC4 step 1: the list of published events). */
@@ -136,10 +136,10 @@ export async function getPublishedEvents(): Promise<EventView[]> {
   return request("GET", "/api/events");
 }
 
-/** The attendee's current event for Home: the event in the list they are registered for (1.7.4), or null. */
-export async function getCurrentEvent(): Promise<EventView | null> {
+/** The attendee's current events for Home: the events in the list they are registered for (1.7.4), soonest first. */
+export async function getCurrentEvents(): Promise<EventView[]> {
   const events = await getPublishedEvents();
-  return events.find((view) => view.isRegistered) ?? null;
+  return events.filter((view) => view.isRegistered);
 }
 
 /** UC4 precondition: the profile has contact information and at least one skill, interest and goal. */
@@ -148,7 +148,7 @@ export async function hasCompleteProfile(): Promise<boolean> {
   return missingProfileFields(form).length === 0;
 }
 
-export type RegisterResult = "REGISTERED" | "FULL" | "ALREADY_REGISTERED" | "HAS_ACTIVE_EVENT" | "PROFILE_INCOMPLETE";
+export type RegisterResult = "REGISTERED" | "FULL" | "ALREADY_REGISTERED" | "EVENT_LIMIT_REACHED" | "PROFILE_INCOMPLETE";
 
 export async function registerForEvent(eventId: number): Promise<RegisterResult> {
   return request("POST", `/api/events/${eventId}/register`);

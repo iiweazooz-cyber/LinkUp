@@ -12,7 +12,7 @@ must be updated.
 
 - The project is focused on building a functional prototype to highlight the system's core features.
 
-- The prototype allows each attendee to be registered for only one event at a time, until that event ends. Past registrations remain in the personal networking summary, and event organizers can create and publish several events.
+- The prototype allows each attendee to be registered for up to three events at a time, counting only events that have not ended. Past registrations remain in the personal networking summary, and event organizers can create and publish several events.
 
 ## Section 3.4 Functional Requirements (use cases)
 
@@ -65,7 +65,7 @@ Tables 4 to 11 describe the main use cases of the LinkUp system. Each table incl
 | **Use Case Name** | Register for Event |
 | **Actor(s)** | Attendee |
 | **Description** | Allows the attendee to register for a published event in order to participate in its networking process. |
-| **Preconditions** | The attendee is logged in and has a complete professional profile. A published event is available. The attendee is not registered for another event that has not ended. |
+| **Preconditions** | The attendee is logged in and has a complete professional profile. A published event is available. The attendee is registered for fewer than three events that have not ended. |
 | **Main Flow** | 1. The attendee views the list of published events. 2. The attendee selects the event they want to register for. 3. The attendee confirms the registration. 4. The system records the registration and confirms it to the attendee. |
 | **Alternative Flow** | If the event has reached its capacity, the system informs the attendee that registration is not possible. |
 | **Postconditions** | The attendee is registered for the event and eligible to receive connection suggestions for that event. |

@@ -46,7 +46,7 @@ export function SuggestionsPage() {
       </AppShell>
     );
   }
-  // Suggestions are for your current event only: registered (UC5 precondition) and not over (1.7.4).
+  // Suggestions are only for an event you are registered for (UC5 precondition) that is not over (1.7.4).
   const { event, ended, registered } = page;
 
   if (!event) {

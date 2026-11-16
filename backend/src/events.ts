@@ -9,6 +9,8 @@ import { hasCompleteProfile } from "./profile.ts";
 const MAX_NAME = 100;
 const MAX_LOCATION = 150;
 const MAX_CAPACITY = 2147483647;
+// Section 1.7.4: an attendee can be registered for up to three events that have not ended
+const MAX_ACTIVE_EVENTS = 3;
 // The categories the page offers (EVENT_CATEGORIES in store.ts)
 const EVENT_CATEGORIES = ["Conference", "Workshop", "Meetup", "Exhibition"];
 // The formats the page sends: only in these formats do dates and times compare correctly as text
@@ -38,7 +40,7 @@ export interface EventView {
   registeredCount: number;
   isFull: boolean;
   isRegistered: boolean;
-  hasOtherActiveEvent: boolean;
+  hasReachedEventLimit: boolean;
 }
 
 // Now in Riyadh as "YYYY-MM-DD HH:MM": toISOString() gives UTC, so the 3 hours are added first
@@ -164,6 +166,8 @@ async function readPublishedEvents(attendeeId: number): Promise<EventView[]> {
   );
   // hasEnded() is the only clock, so the events that have ended are left out here, not in the SQL
   const rows = result.rows.filter((row) => !hasEnded(row));
+  // The events in this list have not ended, so these are the attendee's current registrations (1.7.4)
+  const activeEventCount = rows.filter((row) => row.isRegistered).length;
   return rows.map((row) => {
     // organizerName, registeredCount and isRegistered are not columns of Event; the other columns are the event
     const { organizerName, registeredCount, isRegistered, ...event } = row;
@@ -173,8 +177,8 @@ async function readPublishedEvents(attendeeId: number): Promise<EventView[]> {
       registeredCount,
       isFull: registeredCount >= event.capacity,
       isRegistered,
-      // Section 1.7.4: registered for another event in this list (one event at a time, until it ends)
-      hasOtherActiveEvent: rows.some((other) => other.isRegistered && other.eventId !== event.eventId),
+      // Section 1.7.4: registered for three events in this list (up to three at a time, until one ends)
+      hasReachedEventLimit: activeEventCount >= MAX_ACTIVE_EVENTS,
     };
   });
 }
@@ -217,8 +221,8 @@ export async function registerForEvent(request: Request, response: Response) {
     response.json("ALREADY_REGISTERED");
     return;
   }
-  if (view.hasOtherActiveEvent) {
-    response.json("HAS_ACTIVE_EVENT");
+  if (view.hasReachedEventLimit) {
+    response.json("EVENT_LIMIT_REACHED");
     return;
   }
   let capacityAvailable = false;

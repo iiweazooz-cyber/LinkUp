@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog, DialogClose } from "@/components/ui/dialog";
 
 /** UC4 Register for Event: the list of published events (the "event list page" in 3.5.1),
- *  with event search and filtering (MoSCoW: Should Have). One active event at a time (1.7.4). */
+ *  with event search and filtering (MoSCoW: Should Have). Up to three events at a time (1.7.4). */
 export function EventsPage() {
   // From the server: the published events (null until they arrive) and whether your profile is complete
   const [events, setEvents] = useState<EventView[] | null>(null);
@@ -37,7 +37,7 @@ export function EventsPage() {
 
   // Categories in the order they first appear (soonest event first).
   const categories = [...new Set(events.map((v) => v.event.category))];
-  // Search by the start of the event name (src/lib/search.ts).
+  // Search anywhere in the event name (src/lib/search.ts).
   const matchesQuery = (v: EventView) => matchesSearch(v.event.name, query);
   const shown = events.filter((v) => (category === "all" || v.event.category === category) && matchesQuery(v));
   const tabs = [
@@ -92,7 +92,7 @@ export function EventsPage() {
         open={!!target}
         onOpenChange={(o) => !o && setTarget(null)}
         title={target ? `Register for ${target.event.name}?` : ""}
-        description="You can register for one event at a time."
+        description="You can be registered for up to three events at a time."
         footer={
           <>
             <DialogClose asChild>

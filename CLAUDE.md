@@ -93,10 +93,10 @@ Supervisor: Prof. Hatem Ibrahim.
   Exhibition; date not before today in Riyadh; endTime after startTime; location 1 to 150 characters (trimmed);
   capacity a whole number from 1 to 2147483647. Insert with published = TRUE. No edit or delete: no use case
   covers them.
-- UC4: refuse with PROFILE_INCOMPLETE, ALREADY_REGISTERED, HAS_ACTIVE_EVENT (already registered for an event
-  that has not ended, 1.7.4) or FULL. The capacity check and the insert run in one transaction that first locks
-  the Event row (SELECT ... FOR UPDATE), so two attendees cannot take the last place at the same time.
-  Insert confirmed = TRUE.
+- UC4: refuse with PROFILE_INCOMPLETE, ALREADY_REGISTERED, EVENT_LIMIT_REACHED (already registered for three
+  events that have not ended: MAX_ACTIVE_EVENTS in events.ts, 1.7.4) or FULL. The capacity check and the
+  insert run in one transaction that first locks the Event row (SELECT ... FOR UPDATE), so two attendees
+  cannot take the last place at the same time. Insert confirmed = TRUE.
 - UC5: only for an event the attendee is registered for and that has not ended. cosine, categoryScores,
   calculateSimilarity and MATCHING_WEIGHTS came unchanged from the prototype's MatchingService (MATCHING_WEIGHTS
   stays the one place for the weights, 3.5.6). readRegisteredAttendees reads who is registered for the event, then
@@ -131,6 +131,8 @@ Supervisor: Prof. Hatem Ibrahim.
 - Sign up, Save profile and Publish event are disabled while they send; Register, Send request and
   Accept/Reject close their dialog before they send, so a double click sends once.
 - Vite dev proxy: /api to http://localhost:3000. The server also serves frontend/dist: one address, no CORS.
+- Search (src/lib/search.ts, the event list and the skills, interests and goals lists): the name must contain
+  what was typed, anywhere in it; upper and lower case are the same.
 
 ## Hosting (later)
 - Database: Neon, Postgres 18. In DATABASE_URL, write sslmode=verify-full instead of sslmode=require

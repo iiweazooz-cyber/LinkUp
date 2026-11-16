@@ -2,7 +2,7 @@ import { Check, Contact, Inbox, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { getCurrentEvent, getIncomingRequests, respondToRequest, type EventView, type IncomingRequestView } from "@/api/store";
+import { getCurrentEvents, getIncomingRequests, respondToRequest, type EventView, type IncomingRequestView } from "@/api/store";
 import { formatDateLong, percent } from "@/lib/format";
 import { AppShell } from "@/components/linkup/AppShell";
 import { ProfileRows } from "@/components/linkup/AttendeeBadge";
@@ -20,7 +20,7 @@ type Answer = "ACCEPTED" | "REJECTED";
  *  after that, your connections are in the networking summary (UC8). A rejected request is recorded
  *  (status REJECTED) and leaves the page. Requests you sent are part of the networking summary. */
 export function RequestsPage() {
-  // From the server: the requests waiting for your answer, and your current event (for the empty state's button)
+  // From the server: the requests waiting for your answer, and your soonest current event (for the empty state's button)
   const [items, setItems] = useState<IncomingRequestView[]>([]);
   const [current, setCurrent] = useState<EventView | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,9 +29,9 @@ export function RequestsPage() {
   // Counts your answers, so the menu bar reads the number on Requests again (AppShell)
   const [answers, setAnswers] = useState(0);
   useEffect(() => {
-    Promise.all([getIncomingRequests(), getCurrentEvent()]).then(([requests, event]) => {
+    Promise.all([getIncomingRequests(), getCurrentEvents()]).then(([requests, events]) => {
       setItems(requests.filter((r) => r.status === "PENDING"));
-      setCurrent(event);
+      setCurrent(events[0] ?? null);
       setLoading(false);
     });
   }, []);

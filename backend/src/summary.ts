@@ -29,7 +29,7 @@ export interface SummaryConnection {
   contactInformation: string;
 }
 
-// NetworkingSummary.getRegisteredEvents() (Figure 25): the current event first, then the past events, latest first
+// NetworkingSummary.getRegisteredEvents() (Figure 25): the current events first, then the past events, latest first
 async function getRegisteredEvents(attendeeId: number): Promise<SummaryEvent[]> {
   const result = await pool.query(
     `SELECT ${EVENT_COLUMNS}, "Users"."firstName" || ' ' || "Users"."lastName" AS "organizerName"

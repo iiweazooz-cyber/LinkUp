@@ -356,7 +356,7 @@ test("Faisal's list holds the sample events 1, 2, 4, 5 and 6 soonest first: 3 an
     [1, 2, 4, 5, 6],
   );
 
-  // Faisal's event: he cannot register for another one until it ends (1.7.4)
+  // Faisal's event: his other registration (event 3) has ended, so he is under the limit of three (1.7.4)
   assert.deepEqual(sample[0], {
     event: {
       eventId: 1,
@@ -374,7 +374,7 @@ test("Faisal's list holds the sample events 1, 2, 4, 5 and 6 soonest first: 3 an
     registeredCount: 78,
     isFull: false,
     isRegistered: true,
-    hasOtherActiveEvent: false,
+    hasReachedEventLimit: false,
   });
 
   assert.deepEqual(sample[1], {
@@ -394,7 +394,7 @@ test("Faisal's list holds the sample events 1, 2, 4, 5 and 6 soonest first: 3 an
     registeredCount: 30,
     isFull: true,
     isRegistered: false,
-    hasOtherActiveEvent: true,
+    hasReachedEventLimit: false,
   });
 });
 
@@ -418,14 +418,10 @@ test("the list and the registration give 403 to Nasser, an event organizer", asy
   assert.deepEqual(await register.json(), { ok: false });
 });
 
-test("Faisal gets ALREADY_REGISTERED for event 1 and HAS_ACTIVE_EVENT for event 4; events 3 and 999999 are not found", async () => {
+test("Faisal gets ALREADY_REGISTERED for event 1; events 3 and 999999 are not found", async () => {
   const already = await registerFor(1, faisalCookie);
   assert.equal(already.status, 200);
   assert.equal(await already.json(), "ALREADY_REGISTERED");
-
-  const active = await registerFor(4, faisalCookie);
-  assert.equal(active.status, 200);
-  assert.equal(await active.json(), "HAS_ACTIVE_EVENT");
 
   // Event 3 has ended (Faisal went to it) and event 999999 does not exist
   const ended = await registerFor(3, faisalCookie);
@@ -467,16 +463,27 @@ test("two attendees who register for the one place at the same moment get REGIST
   // Either attendee can get the place, so the two answers are compared in alphabetical order
   assert.deepEqual([firstAnswer, secondAnswer].sort(), ["FULL", "REGISTERED"]);
   assert.equal(await registrationCount(eventId), 1);
+});
 
-  // One event at a time (1.7.4): the attendee with the place cannot register for another event
-  const placeCookie = firstAnswer === "REGISTERED" ? firstCookie : secondCookie;
-  const otherEventId = await createTesterEvent("40");
-  const other = await registerFor(otherEventId, placeCookie);
-  assert.equal(other.status, 200);
-  assert.equal(await other.json(), "HAS_ACTIVE_EVENT");
+test("a new attendee can be registered for three events at a time and gets EVENT_LIMIT_REACHED for a fourth", async () => {
+  const cookie = await signUpWithProfile("three.events.tester@example.com");
+  const first = await createTesterEvent("40");
+  const second = await createTesterEvent("40");
+  const third = await createTesterEvent("40");
+  const fourth = await createTesterEvent("40");
+  // Up to three events that have not ended (1.7.4)
+  for (const eventId of [first, second, third]) {
+    const answer = await registerFor(eventId, cookie);
+    assert.equal(answer.status, 200);
+    assert.equal(await answer.json(), "REGISTERED");
+  }
+  const refused = await registerFor(fourth, cookie);
+  assert.equal(refused.status, 200);
+  assert.equal(await refused.json(), "EVENT_LIMIT_REACHED");
+  assert.equal(await registrationCount(fourth), 0);
 
-  const listResponse = await get("/api/events", placeCookie);
+  const listResponse = await get("/api/events", cookie);
   const list: EventView[] = await listResponse.json();
-  const otherView = list.find((view) => view.event.eventId === otherEventId);
-  assert.equal(otherView?.hasOtherActiveEvent, true);
+  const fourthView = list.find((view) => view.event.eventId === fourth);
+  assert.equal(fourthView?.hasReachedEventLimit, true);
 });

@@ -1,7 +1,7 @@
 import { CalendarSearch } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getCurrentEvent, hasCompleteProfile, type EventView } from "@/api/store";
+import { getCurrentEvents, hasCompleteProfile, type EventView } from "@/api/store";
 import { CURRENT_USER, NEW_ACCOUNT } from "@/api/session";
 import { AppShell } from "@/components/linkup/AppShell";
 import { EmptyState, LoadingState } from "@/components/linkup/EmptyState";
@@ -10,17 +10,17 @@ import { HomeHero } from "@/components/linkup/HomeHero";
 import { SectionTitle } from "@/components/linkup/page-controls";
 import { buttonClasses } from "@/components/ui/button";
 
-/** Attendee home (UC1 lands here). It shows your current event, the way into its
- *  connection suggestions (UC5 step 1). One active event at a time (1.7.4). */
+/** Attendee home (UC1 lands here). It shows your current events, the way into their
+ *  connection suggestions (UC5 step 1). Up to three events at a time (1.7.4). */
 export function HomePage() {
   const me = CURRENT_USER!;
-  // From the server: your current event (null when there is none) and whether your profile is complete
-  const [current, setCurrent] = useState<EventView | null>(null);
+  // From the server: your current events (up to three) and whether your profile is complete
+  const [currentEvents, setCurrentEvents] = useState<EventView[]>([]);
   const [profileComplete, setProfileComplete] = useState(false);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    Promise.all([getCurrentEvent(), hasCompleteProfile()]).then(([event, complete]) => {
-      setCurrent(event);
+    Promise.all([getCurrentEvents(), hasCompleteProfile()]).then(([events, complete]) => {
+      setCurrentEvents(events);
       setProfileComplete(complete);
       setLoading(false);
     });
@@ -51,12 +51,16 @@ export function HomePage() {
 
       <div className="mt-8">
         {!profileComplete && <ProfileNotice />}
-        <SectionTitle>Your event</SectionTitle>
-        {current ? (
+        <SectionTitle>Your events</SectionTitle>
+        {currentEvents.length > 0 ? (
           <>
-            <CurrentEventCard view={current} />
+            <div className="grid gap-5">
+              {currentEvents.map((view) => (
+                <CurrentEventCard key={view.event.eventId} view={view} />
+              ))}
+            </div>
             <p className="mt-3 text-[14px] text-page-muted">
-              You can register for your next event after this one ends.
+              You can be registered for up to three events at a time.
             </p>
           </>
         ) : (

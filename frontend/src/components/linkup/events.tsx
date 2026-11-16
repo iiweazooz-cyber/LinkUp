@@ -147,11 +147,11 @@ function EventActions({ view, canRegister, onRegister }: CardProps) {
       </>
     );
   }
-  if (view.hasOtherActiveEvent) {
+  if (view.hasReachedEventLimit) {
     return (
       <span className="flex items-center gap-2 text-[13px] text-muted">
         <Lock size={15} aria-hidden />
-        You can register after your current event
+        You can register after one of your events ends
       </span>
     );
   }
@@ -163,7 +163,7 @@ function EventActions({ view, canRegister, onRegister }: CardProps) {
   );
 }
 
-/** Home: your current event, in the same badge shape as the event cards, with the date written out. */
+/** Home: one of your current events, in the same badge shape as the event cards, with the date written out. */
 export function CurrentEventCard({ view }: { view: EventView }) {
   const { event, organizerName } = view;
   return (
