@@ -45,7 +45,7 @@ export function NetworkArt({ initials, className }: { initials: string; classNam
         x={center.x}
         y={center.y + 7}
         textAnchor="middle"
-        fontFamily='"Bricolage Grotesque Variable", sans-serif'
+        fontFamily='"Figtree Variable", sans-serif'
         fontWeight="700"
         fontSize="20"
         fill="var(--color-rank-fg)"

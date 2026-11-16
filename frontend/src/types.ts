@@ -1,5 +1,4 @@
 // The types the pages and the server share, named exactly as the LinkUp data dictionary (Tables 12, 20, 23).
-// Never rename a type or field here without changing the report first.
 
 export type Role = "ATTENDEE" | "EVENT_ORGANIZER";
 export type RequestStatus = "PENDING" | "ACCEPTED" | "REJECTED";

@@ -1,12 +1,11 @@
 @import "tailwindcss";
 @import "@fontsource-variable/figtree";
-@import "@fontsource-variable/bricolage-grotesque";
 
 /* LinkUp design tokens. Every colour in the app comes from this file.
    Change a value here and every page follows. */
 @theme {
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, sans-serif;
+  --font-display: var(--font-sans);
 
   /* Theme colours: navy cards on a light grey-blue page, with a sky-blue accent. */
   --color-canvas: #e8edf4;

@@ -58,10 +58,7 @@ export function LogInPage() {
   }
 
   return (
-    <AuthLayout
-      title="Log in"
-      note="Use the email and password of your LinkUp account."
-    >
+    <AuthLayout title="Log in">
       <form
         noValidate
         className="space-y-6"

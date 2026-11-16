@@ -13,9 +13,7 @@ import { buttonClasses } from "@/components/ui/button";
  *  "registered events, sent connection requests, and accepted connections" (Table 11), in that order.
  *  The three tiles are NetworkingSummary's registeredEventsCount, sentRequestsCount and
  *  acceptedConnectionsCount (Figure 16); the lists are getRegisteredEvents(), getSentRequests() and
- *  getAcceptedConnections(). Calculated from EventRegistration and ConnectionRequest records (4.2.1).
- *  Not called a "dashboard": in the report that word is only used for the organizer engagement
- *  dashboard (Table 1, Should Have). */
+ *  getAcceptedConnections(). Calculated from EventRegistration and ConnectionRequest records (4.2.1). */
 export function SummaryPage() {
   // From the server, calculated each time the page opens; null until it arrives
   const [s, setSummary] = useState<NetworkingSummaryView | null>(null);

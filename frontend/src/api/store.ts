@@ -1,6 +1,6 @@
 // The pages' calls to the LinkUp server (backend/src/app.ts): each function sends one page action to its
-// /api endpoint and gives back the answer, with the same name and shape as in the 4.3 prototype. The server
-// takes the user from the session cookie, never from what the page sends.
+// /api endpoint and gives back the answer. The server takes the user from the session cookie, never from what
+// the page sends.
 
 import { toast } from "sonner";
 import type { Event, RequestStatus, Role, Users } from "@/types";

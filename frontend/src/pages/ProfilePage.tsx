@@ -141,7 +141,6 @@ export function ProfilePage() {
         <div className="space-y-7 px-8 py-7">
           <FormRow
             title="Contact information"
-            hint="How people you connect with can reach you."
             htmlFor="contact"
           >
             <input
@@ -177,7 +176,6 @@ export function ProfilePage() {
           <ChoiceRow
             title="Skills"
             fieldId={FIELD_ID.skillIds}
-            hint="The skills you have."
             noun="skills"
             error="Choose at least one skill."
             tone="skill"
@@ -189,7 +187,6 @@ export function ProfilePage() {
           <ChoiceRow
             title="Interests"
             fieldId={FIELD_ID.interestIds}
-            hint="The topics you are interested in."
             noun="interests"
             error="Choose at least one interest."
             tone="interest"
@@ -201,7 +198,6 @@ export function ProfilePage() {
           <ChoiceRow
             title="Networking goals"
             fieldId={FIELD_ID.goalIds}
-            hint="What you want from networking at events."
             noun="networking goals"
             error="Choose at least one networking goal."
             tone="goal"
@@ -246,7 +242,6 @@ export function ProfilePage() {
 
 function ChoiceRow({
   title,
-  hint,
   noun,
   error,
   tone,
@@ -257,7 +252,6 @@ function ChoiceRow({
   onChange,
 }: {
   title: string;
-  hint: string;
   noun: string;
   error: string;
   tone: ChipTone;
@@ -270,7 +264,7 @@ function ChoiceRow({
 }) {
   const id = useId();
   return (
-    <FormRow title={title} hint={hint} titleId={`${id}-title`}>
+    <FormRow title={title} titleId={`${id}-title`}>
       <MultiSelect
         label={title}
         noun={noun}

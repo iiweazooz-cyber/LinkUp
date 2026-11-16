@@ -129,12 +129,9 @@ function EventActions({ view, canRegister, onRegister }: CardProps) {
   }
   if (view.isFull) {
     return (
-      <>
-        <StatePill tone="pending" icon={Ban}>
-          Event full
-        </StatePill>
-        <span className="text-[13px] text-muted">Registration is closed</span>
-      </>
+      <StatePill tone="pending" icon={Ban}>
+        Event full
+      </StatePill>
     );
   }
   if (!canRegister) {

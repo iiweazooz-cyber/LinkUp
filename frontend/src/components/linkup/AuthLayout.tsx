@@ -5,7 +5,7 @@ import { AuthArt } from "./AuthArt";
 /** Log In and Sign Up (UC1): no menu bar before logging in. The left half shows the logo, a short line
  *  about LinkUp and example suggestion cards; the right half is the form, in one narrow column on white.
  *  The left half stays in place while a long form scrolls. */
-export function AuthLayout({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+export function AuthLayout({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   usePageTitle(title);
   return (
     <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[minmax(0,46fr)_minmax(0,54fr)]">
@@ -40,7 +40,7 @@ export function AuthLayout({ title, note, children }: { title: string; note: str
       <main className="flex justify-center px-6 py-12 lg:min-h-screen lg:items-center lg:py-16">
         <div className="w-full max-w-md">
           <h1 className="font-display text-[32px] font-bold leading-[40px] tracking-[-0.01em] text-page-ink">{title}</h1>
-          <p className="mt-2 text-[15px] text-page-muted">{note}</p>
+          {note && <p className="mt-2 text-[15px] text-page-muted">{note}</p>}
           <div className="mt-8">{children}</div>
         </div>
       </main>

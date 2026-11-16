@@ -89,12 +89,9 @@ export function SignUpPage() {
         <fieldset
           aria-describedby={errors.role ? `${FIELD_ID.role}-error` : undefined}
         >
-          <legend className="block font-display text-[16px] font-bold leading-6 text-page-ink">
+          <legend className="mb-2.5 block font-display text-[16px] font-bold leading-6 text-page-ink">
             Role
           </legend>
-          <p className="mb-2.5 text-[14px] leading-[21px] text-page-muted">
-            Choose how you'll use LinkUp.
-          </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {ROLES.map((r, i) => (
               <RoleOption
@@ -131,7 +128,6 @@ export function SignUpPage() {
 
         <FormRow
           title="Email"
-          hint="You'll use it to log in."
           htmlFor={FIELD_ID.email}
         >
           <input

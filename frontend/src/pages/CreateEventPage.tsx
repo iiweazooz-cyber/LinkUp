@@ -113,7 +113,7 @@ export function CreateEventPage() {
             {error("name")}
           </FormRow>
 
-          <FormRow title="Category" hint="Attendees can filter events by category." htmlFor={FIELD_ID.category}>
+          <FormRow title="Category" htmlFor={FIELD_ID.category}>
             <div className="relative">
               <select {...field("category", cn("appearance-none pr-10", !form.category && "text-placeholder"))}>
                 <option value="" disabled>
@@ -151,7 +151,7 @@ export function CreateEventPage() {
             {error("location")}
           </FormRow>
 
-          <FormRow title="Capacity" hint="The most attendees who can register for this event." htmlFor={FIELD_ID.capacity}>
+          <FormRow title="Capacity" htmlFor={FIELD_ID.capacity}>
             {/* As wide as the date field above, so the edges line up */}
             <div className="grid gap-x-4 sm:grid-cols-3">
               <input type="number" inputMode="numeric" min={1} step={1} {...field("capacity")} />
