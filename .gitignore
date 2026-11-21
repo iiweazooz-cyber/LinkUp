@@ -2,6 +2,3 @@ node_modules/
 dist/
 .env
 *.log
-
-# Report pictures: the screenshots, the report figures and their PDFs (they come with the zip)
-report/

@@ -1,6 +1,6 @@
 # LinkUp: the parts of the GP2 report that the code must follow
 
-Copied word for word from the GP2 report (IS-GP2-F00-ReportTemplate-1stSemester-2026-27.docx, saved 29 Oct 2026):
+Copied word for word from the GP2 report (IS-GP2-F00-ReportTemplate-1stSemester-2026-27.docx, saved 20 Nov 2026):
 Section 1.7.4, Section 3.4 (use cases UC1 to UC8, Tables 4 to 11), Section 3.5 (non-functional requirements),
 the sequence diagram texts of Section 4.1.3 (with the matching formula) and Section 4.2 (ER diagram text and
 data dictionary, Tables 12 to 23). Figures are not included: see the report for Figures 6 to 26.
@@ -122,15 +122,15 @@ The use case diagram in Figure 6 and the use case descriptions in Tables 4 to 11
 
 ## Section 3.5 Non-functional Requirements
 
-This section presents the non-functional requirements of the LinkUp system. Non-functional requirements describe the quality attributes of the system, such as performance, usability, reliability, security, compatibility, and maintainability [6], as well as sustainability. They are derived from the requirements gathered in Section 3.1 and the stakeholder requirements documented in Section 3.2, and they support the proposed business process described in Section 3.3 and the functional requirements presented in Section 3.4. The non-functional requirements are organized into seven categories: Performance, Security and Privacy, Usability, Reliability, Compatibility, Maintainability, and Sustainability. Together, these requirements serve as a tool to verify that the proposed system meets the requirements reviewed during the analysis phase and aligns with the project scope defined in Section 1.7.
+This section presents the non-functional requirements of the LinkUp system. Non-functional requirements describe the quality attributes of the system, such as performance, interaction capability (usability), reliability, security, compatibility, and maintainability [6], as well as sustainability. They are derived from the requirements gathered in Section 3.1 and the stakeholder requirements documented in Section 3.2, and they support the proposed business process described in Section 3.3 and the functional requirements presented in Section 3.4. The non-functional requirements are organized into seven categories: Performance, Security and Privacy, Usability, Reliability, Compatibility, Maintainability, and Sustainability. Together, these requirements serve as a tool to verify that the proposed system meets the requirements reviewed during the analysis phase and aligns with the project scope defined in Section 1.7.
 
 **3.5.1 Performance**
 
 Performance requirements describe how quickly and efficiently the system must respond to user actions during normal use.
 
-**Page Response Time: **The system shall load the main user interface pages, such as the home page, profile page, event list page, and networking summary page, within three seconds under normal usage [7].
+**Page Response Time: **The system shall load the main user interface pages, such as the home page, profile page, event list page, and networking summary page, within three seconds under normal usage, which is well below the 10-second limit for keeping the user focused on the task [7].
 
-**Matching Response Time: **The system shall generate and display connection suggestions within five seconds after the attendee selects a registered event or searches for connection suggestions.
+**Matching Response Time: **The system shall generate and display connection suggestions within five seconds after the attendee opens the connection suggestions of a registered event.
 
 **User Action Confirmation: **The system shall confirm user actions, such as registering for an event or sending a connection request, within two seconds after submission.
 
@@ -190,7 +190,7 @@ Maintainability requirements describe how the system is structured to support fu
 
 **3.5.7 Sustainability**
 
-Sustainability requirements describe how the system supports environmental and long-term operational sustainability, in line with green-IT principles.
+Sustainability requirements describe how the system supports environmental and long-term operational sustainability, in line with green computing principles.
 
 **Reduced Paper Use:** The system shall provide event registration, professional profiles, and networking summaries digitally to reduce the need for printed materials.
 
@@ -222,7 +222,7 @@ Figure 21 shows the sequence diagram for UC4 – Register for Event. The attende
 
 **Figure 21**: Sequence Diagram for UC4 – Register for Event.
 
-Figure 22 shows the sequence diagram for UC5 – View Connection Suggestions, in which the MatchingService compares the professional profile of the requesting attendee with the profiles of other attendees registered in the same event. The comparison considers skills, interests, and networking goals to calculate a similarity score for each pair of attendee profiles. For each of the three categories, the similarity of two attendees' sets A and B is the cosine similarity |A ∩ B| / √(|A| × |B|), from 0 when they share nothing to 1 when the sets are identical [9]. The similarityScore is the average of the three values, stored with four decimal places (DECIMAL(7,4) in Table 22) and shown as a percentage; only attendees with a score above 0 are suggested. The suggestions are then ranked by similarity score, so that the most relevant connections are presented first. If no relevant suggestions are found, the attendee is informed, and a profile update is recommended.
+Figure 22 shows the sequence diagram for UC5 – View Connection Suggestions, in which the MatchingService compares the professional profile of the requesting attendee with the profiles of other attendees registered in the same event. The comparison considers skills, interests, and networking goals to calculate a similarity score for each pair of attendee profiles. For each of the three categories, the similarity of two attendees' sets A and B is the cosine similarity used in content-based recommender systems, |A ∩ B| / √(|A| × |B|), from 0 when they share nothing to 1 when the sets are identical [9]. The similarityScore is the average of the three values, stored with four decimal places (DECIMAL(7,4) in Table 22) and shown as a percentage; only attendees with a score above 0 are suggested. The suggestions are then ranked by similarity score, so that the most relevant connections are presented first. If no relevant suggestions are found, the attendee is informed, and a profile update is recommended.
 
 **Figure 22:** Sequence Diagram for UC5 – View Connection Suggestions.
 

@@ -79,52 +79,22 @@ hosted database.
 
 ## The pages
 
-| Page | Address (after http://localhost:5173) | File in `frontend/src/pages` | Use case | Screenshots |
-|---|---|---|---|---|
-| Log in | `/#/login` | `LogInPage.tsx` | UC1 | 01 to 03 |
-| Sign up | `/#/signup` | `SignUpPage.tsx` | UC1 | 04 to 09 |
-| My profile | `/#/profile` | `ProfilePage.tsx` | UC2 | 10 to 14 |
-| Organizer home | `/#/organizer` | `OrganizerHomePage.tsx` | UC1 (home), UC3 step 1 | 15, 20, 21 |
-| Create event | `/#/organizer/new` | `CreateEventPage.tsx` | UC3 | 16 to 19 |
-| Attendee home | `/#/` | `HomePage.tsx` | UC1 (home), way into UC5 | 22, 30, 31 |
-| Events | `/#/events` | `EventsPage.tsx` | UC4 (and the end of UC3) | 20b, 23 to 29 |
-| Connection suggestions | `/#/events/1/suggestions` | `SuggestionsPage.tsx` | UC5, UC6 | 32 to 40 |
-| Connection requests | `/#/requests` | `RequestsPage.tsx` | UC7 | 41 to 46 |
-| Networking summary | `/#/summary` | `SummaryPage.tsx` | UC8 | 47, 48 |
-| Page not found | any other address | `NotFoundPage.tsx` | none | 51 |
+| Page | Address (after http://localhost:5173) | File in `frontend/src/pages` | Use case |
+|---|---|---|---|
+| Log in | `/#/login` | `LogInPage.tsx` | UC1 |
+| Sign up | `/#/signup` | `SignUpPage.tsx` | UC1 |
+| My profile | `/#/profile` | `ProfilePage.tsx` | UC2 |
+| Organizer home | `/#/organizer` | `OrganizerHomePage.tsx` | UC1 (home), UC3 step 1 |
+| Create event | `/#/organizer/new` | `CreateEventPage.tsx` | UC3 |
+| Attendee home | `/#/` | `HomePage.tsx` | UC1 (home), way into UC5 |
+| Events | `/#/events` | `EventsPage.tsx` | UC4 (and the end of UC3) |
+| Connection suggestions | `/#/events/1/suggestions` | `SuggestionsPage.tsx` | UC5, UC6 |
+| Connection requests | `/#/requests` | `RequestsPage.tsx` | UC7 |
+| Networking summary | `/#/summary` | `SummaryPage.tsx` | UC8 |
+| Page not found | any other address | `NotFoundPage.tsx` | none |
 
 Every page except Log in, Sign up and Page not found needs a logged-in user of its role: without one it opens
-Log in, and the other role's pages open your own home. The screenshots (in `report/screenshots`, with a PDF
-of all of them) were taken from the 4.3 prototype, with the sample data's earlier dates.
-
-## The figures for Section 4.3
-
-`report/figures` has the 12 report figures, Figure 27 to Figure 38, and
-`LinkUp-4.3-print-proof.pdf`, which shows them at their real size in the report (15.3 cm wide). Print one
-page of it at 100% to check that the small labels are readable.
-
-To take a figure again yourself:
-
-1. Run the app (above), open it in Chrome or Edge and log in with the account in the table (none for 27, 28).
-2. Press F12, then Ctrl+Shift+M. Choose Dimensions: Responsive, width **1024**, and the height below.
-3. In the ⋮ menu of that bar, choose Add device pixel ratio and set it to **2.0**.
-4. Open the address, do the steps, wait 2 seconds, then ⋮ > **Capture screenshot** (not "full size").
-   Between figures, run `npm run db:reset` in `backend` to put back the sample data, then reload the page.
-
-| Figure | Account | Address | Height | Steps |
-|---|---|---|---|---|
-| 27 Sign up | none | `/#/signup` | 901 | Click Attendee; type Lina, Alharbi, lina.alharbi@example.com, lina-pass-1 |
-| 28 Log in | none | `/#/login` | 768 | Type faisal.alotaibi@example.com and linkup2026 |
-| 29 Attendee home | Faisal | `/#/` | 768 | None |
-| 30 My profile | Faisal | `/#/profile` | 1005 | None |
-| 31 Organizer home | Nasser | `/#/organizer` | 865 | None |
-| 32 Create event | Nasser | `/#/organizer/new` | 924 | Cloud Computing Meetup, Meetup, 16 December 2026, 6:00 PM to 9:00 PM, KACST Hall, Riyadh, 60 |
-| 33 Register | Faisal | `/#/events` | 1295 | First, in pgAdmin's Query Tool: `DELETE FROM "EventRegistration" WHERE "attendeeId" = 1 AND "eventId" = 1;` then Register on Data & AI Career Forum |
-| 34 Registered | Faisal | `/#/events` | 1295 | As 33, then Register in the dialog; capture while the message shows |
-| 35 Suggestions | Faisal | `/#/events/1/suggestions` | 1161 | None |
-| 36 Send request | Faisal | `/#/events/1/suggestions` | 1161 | Scroll to the bottom; Send request on Noura Alshehri |
-| 37 Requests | Faisal | `/#/requests` | 1315 | Accept on Omar Alharbi, then Accept; capture while the message shows |
-| 38 Summary | Faisal | `/#/summary` | 1218 | None |
+Log in, and the other role's pages open your own home.
 
 ## Where things are
 
@@ -133,9 +103,6 @@ LinkUp/
   README.md             this guide
   CLAUDE.md             the instructions we give Claude Code (the AI coding tool we use)
   docs/                 the parts of the report the code follows (report-extract.md)
-  report/               pictures for the report (in the zip only: not part of the app, not uploaded to GitHub)
-    figures/            Figures 27 to 38 for Section 4.3 and the print proof
-    screenshots/        all 52 screenshots of the 4.3 prototype and their PDF
   frontend/             the pages
     src/                the code we wrote for the pages (below)
     public/             the logo and the browser tab icon
@@ -154,7 +121,7 @@ LinkUp/
     package.json        the server's libraries (express, pg, argon2, cookie-parser) and its commands
     .env                your database address and secret (you create it; never uploaded)
   .vscode/              VS Code settings: the recommended extensions
-  .gitignore            what Git leaves out (node_modules, dist, .env, report)
+  .gitignore            what Git leaves out (node_modules, dist, .env)
 
 frontend/src/
   pages/                one file per page (the table above)

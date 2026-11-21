@@ -10,23 +10,29 @@ import { pool } from "./db.ts";
 import { id, requireLogIn } from "./auth.ts";
 import { EVENT_COLUMNS, hasEnded } from "./events.ts";
 
-/** Matching settings (report section 3.5.6): equal weights, kept in one place. */
+// Matching settings (report section 3.5.6): equal weights, kept in one place
 const MATCHING_WEIGHTS = { skills: 1 / 3, interests: 1 / 3, goals: 1 / 3 };
 
+// One attendee's profile as the three lists of IDs that the score compares
 interface ProfileVectors {
   skillIds: number[];
   interestIds: number[];
   goalIds: number[];
 }
 
+// The cosine similarity of two lists of IDs, A and B (section 4.1.3): |A ∩ B| / √(|A| × |B|)
 function cosine(a: number[], b: number[]): number {
+  // An empty list shares nothing, and the division below would divide by 0
   if (a.length === 0 || b.length === 0) return 0;
-  const inB = new Set(b);
-  const shared = a.filter((x) => inB.has(x)).length;
+  // |A ∩ B|: how many IDs of a are also in b
+  let shared = 0;
+  for (const item of a) {
+    if (b.includes(item)) shared += 1;
+  }
   return shared / Math.sqrt(a.length * b.length);
 }
 
-/** The three parts of the score, one per category (0 to 1). */
+// The three parts of the score, one per category (0 to 1)
 interface CategoryScores {
   skills: number;
   interests: number;
@@ -42,9 +48,13 @@ function categoryScores(profileA: ProfileVectors, profileB: ProfileVectors): Cat
 }
 
 function calculateSimilarity(profileA: ProfileVectors, profileB: ProfileVectors): number {
-  const w = MATCHING_WEIGHTS;
-  const c = categoryScores(profileA, profileB);
-  const score = w.skills * c.skills + w.interests * c.interests + w.goals * c.goals;
+  const scores = categoryScores(profileA, profileB);
+  // Each score times its weight (1/3 each): the average of the three, as in section 4.1.3
+  const score =
+    MATCHING_WEIGHTS.skills * scores.skills +
+    MATCHING_WEIGHTS.interests * scores.interests +
+    MATCHING_WEIGHTS.goals * scores.goals;
+  // Four decimal places, as DECIMAL(7,4) stores it (Table 22)
   return Math.round(score * 10000) / 10000;
 }
 

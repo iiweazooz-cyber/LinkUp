@@ -243,7 +243,7 @@ export async function getNetworkingSummary(): Promise<NetworkingSummaryView> {
 
 /* ---------- UC3: Create and Publish Event ----------
    An organizer can create and publish several events (EventOrganizer 1 creates 0..* Event,
-   Figure 16). The one-event-at-a-time limit (1.7.4) is on attendees' registrations only. */
+   Figure 16). The limit of three events at a time (1.7.4) is on attendees' registrations only. */
 
 /** Event categories (Table 20 category). A fixed list, so the category filter on the event
  *  list page always matches (free text would give "Conference" and "conference"). */
@@ -296,20 +296,20 @@ const MAX_CAPACITY = 2147483647;
  *  order; the details are valid when it is empty. Missing details are the UC3 alternative flow;
  *  the end time and capacity rules are Table 20's CHECK constraints. The backend repeats every check. */
 export function validateRequiredDetails(form: EventForm): EventFormErrors {
-  const e: EventFormErrors = {};
-  if (!form.name.trim()) e.name = "Add the event name.";
-  if (!form.category) e.category = "Choose a category.";
-  if (!form.eventDate) e.eventDate = "Choose the event date.";
-  else if (form.eventDate < todayInRiyadh()) e.eventDate = "Choose a date that hasn't passed.";
-  if (!form.startTime) e.startTime = "Choose the start time.";
-  if (!form.endTime) e.endTime = "Choose the end time.";
-  else if (form.startTime && form.endTime <= form.startTime) e.endTime = "The end time must be after the start time.";
-  if (!form.location.trim()) e.location = "Add the location.";
+  const errors: EventFormErrors = {};
+  if (!form.name.trim()) errors.name = "Add the event name.";
+  if (!form.category) errors.category = "Choose a category.";
+  if (!form.eventDate) errors.eventDate = "Choose the event date.";
+  else if (form.eventDate < todayInRiyadh()) errors.eventDate = "Choose a date that hasn't passed.";
+  if (!form.startTime) errors.startTime = "Choose the start time.";
+  if (!form.endTime) errors.endTime = "Choose the end time.";
+  else if (form.startTime && form.endTime <= form.startTime) errors.endTime = "The end time must be after the start time.";
+  if (!form.location.trim()) errors.location = "Add the location.";
   const capacity = Number(form.capacity);
-  if (!form.capacity.trim()) e.capacity = "Add the capacity.";
-  else if (!Number.isInteger(capacity) || capacity < 1) e.capacity = "Capacity must be a whole number of at least 1.";
-  else if (capacity > MAX_CAPACITY) e.capacity = `Capacity must be at most ${MAX_CAPACITY}.`;
-  return e;
+  if (!form.capacity.trim()) errors.capacity = "Add the capacity.";
+  else if (!Number.isInteger(capacity) || capacity < 1) errors.capacity = "Capacity must be a whole number of at least 1.";
+  else if (capacity > MAX_CAPACITY) errors.capacity = `Capacity must be at most ${MAX_CAPACITY}.`;
+  return errors;
 }
 
 export type PublishResult = { ok: true; event: Event } | { ok: false; errors: EventFormErrors };
@@ -341,11 +341,11 @@ export type LogInResult =
 
 /** What is missing in the log in form (UC1 alternative flow: "incomplete"). */
 export function logInFormErrors(form: LogInForm): Partial<Record<LogInField, string>> {
-  const e: Partial<Record<LogInField, string>> = {};
-  if (!form.email.trim()) e.email = "Enter your email.";
-  else if (!EMAIL.test(form.email.trim())) e.email = "Enter an email address like name@example.com.";
-  if (!form.password) e.password = "Enter your password.";
-  return e;
+  const errors: Partial<Record<LogInField, string>> = {};
+  if (!form.email.trim()) errors.email = "Enter your email.";
+  else if (!EMAIL.test(form.email.trim())) errors.email = "Enter an email address like name@example.com.";
+  if (!form.password) errors.password = "Enter your password.";
+  return errors;
 }
 
 /** UC1 Log In. Incomplete details are answered on the page; the server answers a wrong email and a wrong
@@ -366,18 +366,18 @@ export const EMPTY_SIGN_UP: SignUpForm = { role: "", firstName: "", lastName: ""
 const takenEmails = new Set<string>();
 
 /** What is missing or wrong in the sign up form, field by field, in page order (UC1 alternative flow).
- *  Lengths follow Table 12: firstName and lastName VARCHAR(50), email VARCHAR(100) UNIQUE. */
+ *  The fields' maxLength keeps them within Table 12: firstName and lastName VARCHAR(50), email VARCHAR(100). */
 export function signUpFormErrors(form: SignUpForm): SignUpErrors {
-  const e: SignUpErrors = {};
-  if (!form.role) e.role = "Choose Attendee or Event Organizer.";
-  if (!form.firstName.trim()) e.firstName = "Add your first name.";
-  if (!form.lastName.trim()) e.lastName = "Add your last name.";
-  if (!form.email.trim()) e.email = "Add your email.";
-  else if (!EMAIL.test(form.email.trim())) e.email = "Enter an email address like name@example.com.";
-  else if (takenEmails.has(form.email.trim().toLowerCase())) e.email = EMAIL_TAKEN;
-  if (!form.password) e.password = "Add a password.";
-  else if (form.password.length < MIN_PASSWORD) e.password = `Use at least ${MIN_PASSWORD} characters.`;
-  return e;
+  const errors: SignUpErrors = {};
+  if (!form.role) errors.role = "Choose Attendee or Event Organizer.";
+  if (!form.firstName.trim()) errors.firstName = "Add your first name.";
+  if (!form.lastName.trim()) errors.lastName = "Add your last name.";
+  if (!form.email.trim()) errors.email = "Add your email.";
+  else if (!EMAIL.test(form.email.trim())) errors.email = "Enter an email address like name@example.com.";
+  else if (takenEmails.has(form.email.trim().toLowerCase())) errors.email = EMAIL_TAKEN;
+  if (!form.password) errors.password = "Add a password.";
+  else if (form.password.length < MIN_PASSWORD) errors.password = `Use at least ${MIN_PASSWORD} characters.`;
+  return errors;
 }
 
 export type SignUpResult = { ok: true; user: Users } | { ok: false; errors: SignUpErrors };

@@ -105,7 +105,7 @@ async function sessionUser(request: Request): Promise<Users | undefined> {
   return result.rows[0];
 }
 
-// Used by every route except sign up and log in (3.5.2): returns the user, or answers 401 or 403
+// Used by every route of UC2 to UC8 (3.5.2): returns the user, or answers 401 or 403
 export async function requireLogIn(request: Request, response: Response, role: Role): Promise<Users | undefined> {
   const user = await sessionUser(request);
   if (!user) {

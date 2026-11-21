@@ -20,7 +20,7 @@ Supervisor: Prof. Hatem Ibrahim.
   - The pages get data only from src/api/store.ts (one function per page action, each calling /api) and
     src/api/session.ts (who is logged in).
 - backend/: Node.js 24 LTS and TypeScript server (src/). backend/db/ holds schema.sql, seed.sql, verify.sql.
-- docs/: the report extract. report/: figures and screenshots (gitignored).
+- docs/: the report extract.
 
 ## Database: PostgreSQL 18 (backend/db/)
 - schema.sql is Tables 12 to 23 exactly. Never add, rename or remove a table, column or constraint: that would
@@ -29,7 +29,7 @@ Supervisor: Prof. Hatem Ibrahim.
   Unquoted, PostgreSQL reads them in lower case and the query fails.
 - IDs always come from the database (SERIAL PRIMARY KEY: an INT the database numbers itself), in seed.sql too:
   rows are numbered 1, 2, 3, ... in the order they are inserted. Never write an ID value in an INSERT.
-- seed.sql was made from the 4.3 prototype's sample data (src/mocks/data.ts, removed in Phase 3); do not edit it
+- seed.sql was made from the 4.3 prototype's sample data; do not edit it
   by hand. Users 1 to 15 are the named attendees (Faisal is 1), 16 to 267 the other attendees, 268 to 272 the
   organizers; an attendee's profileId equals their userId. Two differences from the prototype's data: the other
   attendees' emails carry their userId, because the prototype repeated 60 addresses and email is UNIQUE; and the
@@ -98,7 +98,7 @@ Supervisor: Prof. Hatem Ibrahim.
   insert run in one transaction that first locks the Event row (SELECT ... FOR UPDATE), so two attendees
   cannot take the last place at the same time. Insert confirmed = TRUE.
 - UC5: only for an event the attendee is registered for and that has not ended. cosine, categoryScores,
-  calculateSimilarity and MATCHING_WEIGHTS came unchanged from the prototype's MatchingService (MATCHING_WEIGHTS
+  calculateSimilarity and MATCHING_WEIGHTS came from the prototype's MatchingService (MATCHING_WEIGHTS
   stays the one place for the weights, 3.5.6). readRegisteredAttendees reads who is registered for the event, then
   readAttendees reads their names, skills, interests and goals with four queries (UC7 and UC8 use it too). Keep
   scores above 0, highest first. Store each shown suggestion with one INSERT ... ON CONFLICT ("attendeeId",
@@ -134,11 +134,9 @@ Supervisor: Prof. Hatem Ibrahim.
 - Search (src/lib/search.ts, the event list and the skills, interests and goals lists): the name must contain
   what was typed, anywhere in it; upper and lower case are the same.
 
-## Hosting (later)
-- Database: Neon, Postgres 18. In DATABASE_URL, write sslmode=verify-full instead of sslmode=require
-  (keep channel_binding=require); pg warns about "require".
-- Server: Render web service with NODE_VERSION=24 (5.1 states Node.js 24), DATABASE_URL, SESSION_SECRET and
-  NODE_ENV=production.
+## Hosting
+- Render, Frankfurt (report Section 5.3): one web service runs the server, which also serves frontend/dist, and
+  Render Postgres 18 holds the data. Every push to master redeploys the site.
 
 ## How the code should look
 - Simple code we can explain line by line: plain functions and plain SQL. No classes, no extra layers, wrappers

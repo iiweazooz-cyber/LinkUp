@@ -3,7 +3,7 @@
 -- Every result row should say PASS.
 
 -- 1. Each table holds the sample data (run it right after seed.sql: your own data changes the counts).
-SELECT t AS "table", c AS "rows", e AS "expected", CASE WHEN c = e THEN 'PASS' ELSE 'FAIL' END AS "result"
+SELECT "table", "rows", "expected", CASE WHEN "rows" = "expected" THEN 'PASS' ELSE 'FAIL' END AS "result"
 FROM (VALUES
   ('Users',                (SELECT COUNT(*) FROM "Users"), 272),
   ('ProfessionalProfile',  (SELECT COUNT(*) FROM "ProfessionalProfile"), 267),
@@ -14,7 +14,7 @@ FROM (VALUES
   ('EventRegistration',    (SELECT COUNT(*) FROM "EventRegistration"), 268),
   ('ConnectionSuggestion', (SELECT COUNT(*) FROM "ConnectionSuggestion"), 9),
   ('ConnectionRequest',    (SELECT COUNT(*) FROM "ConnectionRequest"), 9)
-) AS x(t, c, e);
+) AS "counts" ("table", "rows", "expected");
 
 -- 2. Passwords are stored only as hashes (Section 3.5.2): no account may lack an Argon2id hash.
 SELECT COUNT(*) AS "accountsWithoutHash",
@@ -22,12 +22,14 @@ SELECT COUNT(*) AS "accountsWithoutHash",
 FROM "Users" WHERE "passwordHash" NOT LIKE '$argon2id$%';
 
 -- 3. Faisal's networking summary (UC8, the three counts of NetworkingSummary in Figure 16): 2, 3, 3.
-SELECT r AS "registeredEventsCount", s AS "sentRequestsCount", a AS "acceptedConnectionsCount",
-       CASE WHEN (r, s, a) = (2, 3, 3) THEN 'PASS' ELSE 'FAIL' END AS "result"
+SELECT "registeredEventsCount", "sentRequestsCount", "acceptedConnectionsCount",
+       CASE WHEN "registeredEventsCount" = 2 AND "sentRequestsCount" = 3 AND "acceptedConnectionsCount" = 3
+            THEN 'PASS' ELSE 'FAIL' END AS "result"
 FROM (SELECT
-  (SELECT COUNT(*) FROM "EventRegistration" WHERE "attendeeId" = 1 AND "confirmed") AS r,
+  (SELECT COUNT(*) FROM "EventRegistration"
+    WHERE "attendeeId" = 1 AND "confirmed" = TRUE) AS "registeredEventsCount",
   (SELECT COUNT(*) FROM "ConnectionRequest" JOIN "ConnectionSuggestion" USING ("suggestionId")
-    WHERE "attendeeId" = 1) AS s,
+    WHERE "attendeeId" = 1) AS "sentRequestsCount",
   (SELECT COUNT(*) FROM "ConnectionRequest" JOIN "ConnectionSuggestion" USING ("suggestionId")
-    WHERE "status" = 'ACCEPTED' AND 1 IN ("attendeeId", "suggestedAttendeeId")) AS a
-) AS x;
+    WHERE "status" = 'ACCEPTED' AND ("attendeeId" = 1 OR "suggestedAttendeeId" = 1)) AS "acceptedConnectionsCount"
+) AS "summary";

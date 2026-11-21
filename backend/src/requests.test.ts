@@ -19,7 +19,7 @@ function get(path: string, cookie = "") {
   return fetch(`http://localhost:${port}${path}`, { headers: { Cookie: cookie } });
 }
 
-// Sends a JSON body, as the pages will
+// Sends a JSON body, as the pages do
 function post(path: string, body: object, cookie = "") {
   return fetch(`http://localhost:${port}${path}`, {
     method: "POST",

@@ -16,7 +16,7 @@ import { buttonClasses } from "@/components/ui/button";
  *  getAcceptedConnections(). Calculated from EventRegistration and ConnectionRequest records (4.2.1). */
 export function SummaryPage() {
   // From the server, calculated each time the page opens; null until it arrives
-  const [s, setSummary] = useState<NetworkingSummaryView | null>(null);
+  const [summary, setSummary] = useState<NetworkingSummaryView | null>(null);
   useEffect(() => {
     getNetworkingSummary().then(setSummary);
   }, []);
@@ -29,9 +29,9 @@ export function SummaryPage() {
         note: "Your registered events, sent connection requests and accepted connections.",
       }}
     >
-      {!s ? (
+      {!summary ? (
         <LoadingState />
-      ) : s.isEmpty ? (
+      ) : summary.isEmpty ? (
         // UC8 alternative flow
         <EmptyState
           icon={ChartColumn}
@@ -48,13 +48,13 @@ export function SummaryPage() {
         <>
           {/* The three numbers, in the order of UC8 */}
           <div className="grid gap-5 md:grid-cols-3" aria-label="Summary in numbers" role="group">
-            <Tile icon={CalendarDays} label="Registered events" value={s.registeredEvents.length} />
-            <Tile icon={Send} label="Sent connection requests" value={s.sentRequests.length} />
-            <Tile icon={UsersRound} label="Accepted connections" value={s.acceptedConnections.length} />
+            <Tile icon={CalendarDays} label="Registered events" value={summary.registeredEvents.length} />
+            <Tile icon={Send} label="Sent connection requests" value={summary.sentRequests.length} />
+            <Tile icon={UsersRound} label="Accepted connections" value={summary.acceptedConnections.length} />
           </div>
 
-          <Panel title="Registered events" className="mt-8" empty="You haven't registered for an event yet." count={s.registeredEvents.length}>
-            {s.registeredEvents.map(({ event, organizerName, ended }) => (
+          <Panel title="Registered events" className="mt-8" empty="You haven't registered for an event yet." count={summary.registeredEvents.length}>
+            {summary.registeredEvents.map(({ event, organizerName, ended }) => (
               <EventRow
                 key={event.eventId}
                 event={event}
@@ -75,8 +75,8 @@ export function SummaryPage() {
           </Panel>
 
           <div className="mt-5 grid items-start gap-5 xl:grid-cols-2">
-            <Panel title="Sent connection requests" empty="You haven't sent a connection request yet." count={s.sentRequests.length}>
-              {s.sentRequests.map(({ requestId, status, event, person }) => (
+            <Panel title="Sent connection requests" empty="You haven't sent a connection request yet." count={summary.sentRequests.length}>
+              {summary.sentRequests.map(({ requestId, status, event, person }) => (
                 <li key={requestId} className="flex items-center justify-between gap-4 border-t border-line px-5 py-4 first:border-t-0">
                   <Person person={person} sub={event.name} />
                   <StatusPill status={status} />
@@ -84,8 +84,8 @@ export function SummaryPage() {
               ))}
             </Panel>
 
-            <Panel title="Accepted connections" empty="You don't have an accepted connection yet." count={s.acceptedConnections.length}>
-              {s.acceptedConnections.map(({ requestId, event, person, contactInformation }) => (
+            <Panel title="Accepted connections" empty="You don't have an accepted connection yet." count={summary.acceptedConnections.length}>
+              {summary.acceptedConnections.map(({ requestId, event, person, contactInformation }) => (
                 <li
                   key={requestId}
                   className="grid items-center gap-x-4 gap-y-2 border-t border-line px-5 py-4 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
