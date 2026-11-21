@@ -13,7 +13,7 @@ it in a PostgreSQL database.
 2. **PostgreSQL 18** from https://www.postgresql.org/download/windows (the EDB installer, newest 18.x) with
    pgAdmin 4 and the Command Line Tools. Write down the password you choose for `postgres`. Then add
    `C:\Program Files\PostgreSQL\18\bin` to your Path, so `psql --version` works in a new terminal.
-3. **VS Code**. Open this **LinkUp** folder (File > Open Folder) and accept the recommended extensions.
+3. **VS Code**. Open this **LinkUp** folder (File > Open Folder).
 
 On Windows, if npm says "running scripts is disabled on this system", run this once in the terminal, type Y,
 then run the npm command again: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
@@ -101,8 +101,6 @@ Log in, and the other role's pages open your own home.
 ```
 LinkUp/
   README.md             this guide
-  CLAUDE.md             the instructions we give Claude Code (the AI coding tool we use)
-  docs/                 the parts of the report the code follows (report-extract.md)
   frontend/             the pages
     src/                the code we wrote for the pages (below)
     public/             the logo and the browser tab icon
@@ -120,7 +118,6 @@ LinkUp/
     db/                 schema.sql (the tables), seed.sql (the sample data), verify.sql (checks)
     package.json        the server's libraries (express, pg, argon2, cookie-parser) and its commands
     .env                your database address and secret (you create it; never uploaded)
-  .vscode/              VS Code settings: the recommended extensions
   .gitignore            what Git leaves out (node_modules, dist, .env)
 
 frontend/src/
