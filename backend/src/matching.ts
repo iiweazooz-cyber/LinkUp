@@ -296,3 +296,6 @@ export async function viewConnectionSuggestions(request: Request, response: Resp
   }
   response.json({ event, ended, registered, registeredCount, suggestions });
 }
+
+// The Requests page (requests.ts) works out a request's score with the same formula
+export { calculateSimilarity };

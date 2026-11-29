@@ -4,7 +4,7 @@ import { pool } from "./db.ts";
 import { id, requireLogIn } from "./auth.ts";
 import { EVENT_COLUMNS, hasEnded } from "./events.ts";
 import type { PersonView, SharedItems } from "./matching.ts";
-import { readAttendees, sharedItems } from "./matching.ts";
+import { calculateSimilarity, readAttendees, sharedItems } from "./matching.ts";
 import { getContactInformation } from "./profile.ts";
 
 // A request sent to this attendee, as the Requests page shows it (IncomingRequestView in store.ts)
@@ -63,7 +63,7 @@ export async function getIncomingRequests(request: Request, response: Response) 
   if (!user) return;
   // The recipient is the suggestion's suggestedAttendeeId, the sender its attendeeId (Table 23)
   const result = await pool.query(
-    `SELECT "requestId", "status", "similarityScore", "attendeeId" AS "senderId", ${EVENT_COLUMNS}
+    `SELECT "requestId", "status", "attendeeId" AS "senderId", ${EVENT_COLUMNS}
      FROM "ConnectionRequest" JOIN "ConnectionSuggestion" USING ("suggestionId") JOIN "Event" USING ("eventId")
      WHERE "suggestedAttendeeId" = $1
      ORDER BY "requestId"`,
@@ -76,15 +76,15 @@ export async function getIncomingRequests(request: Request, response: Response) 
   const contacts = await getContactInformation(accepted.map((row) => row.senderId));
   const me = attendees[user.userId].person;
   const requests: IncomingRequestView[] = result.rows.map((row) => {
-    // requestId, status, similarityScore and senderId are not columns of Event; the other columns are the event
-    const { requestId, status, similarityScore, senderId, ...event } = row;
+    // requestId, status and senderId are not columns of Event; the other columns are the event
+    const { requestId, status, senderId, ...event } = row;
     const person = attendees[senderId].person;
     return {
       requestId,
       status,
       event,
-      // DECIMAL comes as text
-      similarityScore: Number(similarityScore),
+      // Worked out now from both profiles, as on the Suggestions page, so a profile change shows at once
+      similarityScore: calculateSimilarity(attendees[senderId].vectors, attendees[user.userId].vectors),
       person,
       shared: sharedItems(me, person),
       contactInformation: canRevealContactInformation(status) ? contacts[senderId] : null,
