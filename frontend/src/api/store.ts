@@ -300,7 +300,7 @@ export function validateRequiredDetails(form: EventForm): EventFormErrors {
   if (!form.name.trim()) errors.name = "Add the event name.";
   if (!form.category) errors.category = "Choose a category.";
   if (!form.eventDate) errors.eventDate = "Choose the event date.";
-  else if (form.eventDate < todayInRiyadh()) errors.eventDate = "Choose a date that hasn't passed.";
+  else if (form.eventDate <= todayInRiyadh()) errors.eventDate = "Choose a date after today.";
   if (!form.startTime) errors.startTime = "Choose the start time.";
   if (!form.endTime) errors.endTime = "Choose the end time.";
   else if (form.startTime && form.endTime <= form.startTime) errors.endTime = "The end time must be after the start time.";

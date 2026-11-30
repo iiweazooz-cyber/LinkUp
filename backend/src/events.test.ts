@@ -183,7 +183,7 @@ test("wrong values give a message for every wrong detail", async () => {
     errors: {
       name: "Use at most 100 characters.",
       category: "Choose a category.",
-      eventDate: "Choose a date that hasn't passed.",
+      eventDate: "Choose a date after today.",
       endTime: "The end time must be after the start time.",
       location: "Use at most 150 characters.",
       capacity: "Capacity must be a whole number of at least 1.",
@@ -283,20 +283,20 @@ test("two good events are stored trimmed and published, and listed soonest first
   });
 });
 
-test("an event today is accepted at any time of day, and yesterday is refused", async () => {
+test("an event today or yesterday is refused", async () => {
   const todayEvent = await post(
     "/api/events",
     { ...goodForm, eventDate: today, startTime: "00:00", endTime: "23:59" },
     testerCookie,
   );
-  assert.equal(todayEvent.status, 200);
-  assert.equal((await todayEvent.json()).event.eventDate, today);
+  assert.equal(todayEvent.status, 400);
+  assert.deepEqual((await todayEvent.json()).errors, { eventDate: "Choose a date after today." });
 
   const yesterdayEvent = await post("/api/events", { ...goodForm, eventDate: yesterday }, testerCookie);
   assert.equal(yesterdayEvent.status, 400);
   assert.deepEqual(await yesterdayEvent.json(), {
     ok: false,
-    errors: { eventDate: "Choose a date that hasn't passed." },
+    errors: { eventDate: "Choose a date after today." },
   });
 });
 

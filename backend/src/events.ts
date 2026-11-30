@@ -63,7 +63,7 @@ function validateRequiredDetails(form: EventForm) {
   else if (form.name.length > MAX_NAME) errors.name = `Use at most ${MAX_NAME} characters.`;
   if (!EVENT_CATEGORIES.includes(form.category)) errors.category = "Choose a category.";
   if (!DATE.test(form.eventDate)) errors.eventDate = "Choose the event date.";
-  else if (form.eventDate < today) errors.eventDate = "Choose a date that hasn't passed.";
+  else if (form.eventDate <= today) errors.eventDate = "Choose a date after today.";
   if (!TIME.test(form.startTime)) errors.startTime = "Choose the start time.";
   // The end time is compared only with a start time in the right format
   if (!TIME.test(form.endTime)) errors.endTime = "Choose the end time.";
