@@ -252,10 +252,10 @@ export const EVENT_CATEGORIES = ["Conference", "Workshop", "Meetup", "Exhibition
 // Riyadh is UTC+3 all year (no daylight saving): 3 hours in milliseconds
 const RIYADH_OFFSET = 3 * 60 * 60 * 1000;
 
-/** Today in Riyadh as "YYYY-MM-DD", so the date field can't offer a day that has passed (the server checks
- *  it again with its own clock). toISOString() gives UTC, so the 3 hours are added first. */
-export function todayInRiyadh() {
-  return new Date(Date.now() + RIYADH_OFFSET).toISOString().slice(0, 10);
+/** Tomorrow in Riyadh as "YYYY-MM-DD": events start from tomorrow, so the date field can't offer today or a past day
+ *  (the server checks it again with its own clock). toISOString() gives UTC, so 3 hours and 1 day are added first. */
+export function tomorrowInRiyadh() {
+  return new Date(Date.now() + RIYADH_OFFSET + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 export interface OrganizerEventView {
@@ -300,7 +300,7 @@ export function validateRequiredDetails(form: EventForm): EventFormErrors {
   if (!form.name.trim()) errors.name = "Add the event name.";
   if (!form.category) errors.category = "Choose a category.";
   if (!form.eventDate) errors.eventDate = "Choose the event date.";
-  else if (form.eventDate <= todayInRiyadh()) errors.eventDate = "Choose a date after today.";
+  else if (form.eventDate < tomorrowInRiyadh()) errors.eventDate = "Choose a date after today.";
   if (!form.startTime) errors.startTime = "Choose the start time.";
   if (!form.endTime) errors.endTime = "Choose the end time.";
   else if (form.startTime && form.endTime <= form.startTime) errors.endTime = "The end time must be after the start time.";

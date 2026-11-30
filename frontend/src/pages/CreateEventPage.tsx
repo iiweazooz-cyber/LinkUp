@@ -6,7 +6,7 @@ import {
   createEvent,
   EMPTY_EVENT_FORM,
   EVENT_CATEGORIES,
-  todayInRiyadh,
+  tomorrowInRiyadh,
   validateRequiredDetails,
   type EventField,
   type EventForm,
@@ -133,7 +133,7 @@ export function CreateEventPage() {
           {/* Date and time on one row: eventDate, startTime, endTime (end after start: Table 20 CHECK) */}
           <div className="grid gap-x-4 gap-y-7 sm:grid-cols-3">
             <FormRow title="Date" htmlFor={FIELD_ID.eventDate}>
-              <input type="date" min={todayInRiyadh()} {...field("eventDate")} />
+              <input type="date" min={tomorrowInRiyadh()} {...field("eventDate")} />
               {error("eventDate")}
             </FormRow>
             <FormRow title="Start time" htmlFor={FIELD_ID.startTime}>
