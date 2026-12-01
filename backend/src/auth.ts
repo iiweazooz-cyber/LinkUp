@@ -1,5 +1,7 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import argon2 from "argon2";
 import type { Request, Response } from "express";
+import { createTransport } from "nodemailer";
 import type { Role, Users } from "../../frontend/src/types.ts";
 import { pool } from "./db.ts";
 
@@ -13,8 +15,23 @@ const MAX_EMAIL = 100;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // 8 hours in milliseconds
 const SESSION_DURATION = 8 * 60 * 60 * 1000;
+// A confirmation link works for 24 hours (OWASP: such links must expire)
+const LINK_DURATION = 24 * 60 * 60 * 1000;
 // SERIAL IDs are INTs: from 1 to 2147483647
 const MAX_ID = 2147483647;
+
+// The confirmation emails go out from LinkUp's Gmail account through Gmail's SMTP server, with an App Password.
+// GMAIL_USER and GMAIL_APP_PASSWORD are only in Render's Environment; without them (a laptop, the tests) the link
+// is printed in the terminal instead
+const mailer =
+  process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD
+    ? createTransport({
+        host: "smtp.gmail.com",
+        port: 465,
+        secure: true,
+        auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD },
+      })
+    : undefined;
 
 interface SignUpForm {
   role: string;
@@ -119,6 +136,54 @@ export async function requireLogIn(request: Request, response: Response, role: R
   return user;
 }
 
+// The signature of a confirmation link. "verify-email." keeps it from ever matching the session cookie's
+// signature, which signs "userId.expiry" with the same secret
+function linkSignature(userId: number, expiry: number) {
+  return createHmac("sha256", process.env.SESSION_SECRET!)
+    .update(`verify-email.${userId}.${expiry}`)
+    .digest("base64url");
+}
+
+// The token in a confirmation link: userId.expiry.signature, valid for 24 hours (exported for the tests)
+export function emailToken(userId: number, now = Date.now()) {
+  const expiry = now + LINK_DURATION;
+  return `${userId}.${expiry}.${linkSignature(userId, expiry)}`;
+}
+
+// The userId of a token that nobody changed and that has not expired; 0 for any other token
+function tokenUserId(token: string) {
+  const [userId, expiry, signature = ""] = token.split(".");
+  const expected = Buffer.from(linkSignature(Number(userId), Number(expiry)));
+  const given = Buffer.from(signature);
+  // timingSafeEqual takes the same time however many characters match; it needs two equal lengths
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return 0;
+  if (Number(expiry) < Date.now()) return 0;
+  return id(userId);
+}
+
+// UC1: emails the user the link to confirm their email, or prints it when no Gmail account is set. The link opens
+// Log in with the token after "#": a browser never sends that part to the server, so only a log in sends the token
+async function sendConfirmationLink(user: Users) {
+  const link = `${process.env.APP_URL ?? "http://localhost:5173"}/#/login?token=${emailToken(user.userId)}`;
+  if (!mailer) {
+    console.log(`Confirmation link for ${user.email}: ${link}`);
+    return;
+  }
+  await mailer.sendMail({
+    from: `LinkUp <${process.env.GMAIL_USER}>`,
+    to: user.email,
+    subject: "Confirm your LinkUp email",
+    text: [
+      `Hello ${user.firstName},`,
+      "",
+      "To confirm your email, open this link and log in to LinkUp:",
+      link,
+      "",
+      "The link works for 24 hours. If you didn't sign up for LinkUp, you can ignore this email.",
+    ].join("\n"),
+  });
+}
+
 export async function signUp(request: Request, response: Response) {
   // Express 5 leaves body undefined when the request has no JSON body
   const body = request.body ?? {};
@@ -148,8 +213,9 @@ export async function signUp(request: Request, response: Response) {
     [form.firstName, form.lastName, form.email, passwordHash, form.role],
   );
   const user: Users = result.rows[0];
-  startSession(response, user.userId);
-  response.json({ ok: true, user });
+  // The account starts unconfirmed (emailVerified FALSE): no session until the email is confirmed (3.5.2)
+  await sendConfirmationLink(user);
+  response.json({ ok: true });
 }
 
 export async function logIn(request: Request, response: Response) {
@@ -168,6 +234,18 @@ export async function logIn(request: Request, response: Response) {
   if (!user || !(await authenticate(user, form.password))) {
     response.status(401).json({ ok: false, invalid: true });
     return;
+  }
+  // The email is confirmed by the first log in that has both the right password and the token of an emailed
+  // link: the link proves the inbox is the user's, the password proves the account is (3.5.2)
+  const account = await pool.query('SELECT "emailVerified" FROM "Users" WHERE "userId" = $1', [user.userId]);
+  if (!account.rows[0].emailVerified) {
+    // No token, another user's, a changed one or an expired one: no session, and a new link instead
+    if (tokenUserId(text(body.token)) !== user.userId) {
+      await sendConfirmationLink(user);
+      response.status(403).json({ ok: false, unconfirmed: true });
+      return;
+    }
+    await pool.query('UPDATE "Users" SET "emailVerified" = TRUE WHERE "userId" = $1', [user.userId]);
   }
   startSession(response, user.userId);
   response.json({ ok: true, user });

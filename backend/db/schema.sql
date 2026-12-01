@@ -11,12 +11,14 @@ DROP TABLE IF EXISTS "ConnectionRequest", "ConnectionSuggestion", "EventRegistra
 
 -- Table 12: Users
 CREATE TABLE "Users" (
-  "userId"       SERIAL PRIMARY KEY,
-  "firstName"    VARCHAR(50)  NOT NULL,
-  "lastName"     VARCHAR(50)  NOT NULL,
-  "email"        VARCHAR(100) NOT NULL UNIQUE,
-  "passwordHash" VARCHAR(255) NOT NULL,
-  "role"         VARCHAR(20)  NOT NULL CHECK ("role" IN ('ATTENDEE', 'EVENT_ORGANIZER'))
+  "userId"        SERIAL PRIMARY KEY,
+  "firstName"     VARCHAR(50)  NOT NULL,
+  "lastName"      VARCHAR(50)  NOT NULL,
+  "email"         VARCHAR(100) NOT NULL UNIQUE,
+  "passwordHash"  VARCHAR(255) NOT NULL,
+  "role"          VARCHAR(20)  NOT NULL CHECK ("role" IN ('ATTENDEE', 'EVENT_ORGANIZER')),
+  -- FALSE until the user logs in from the link emailed at sign up (UC1)
+  "emailVerified" BOOLEAN      NOT NULL DEFAULT FALSE
 );
 
 -- Table 13: ProfessionalProfile (UNIQUE userId: one profile per attendee)

@@ -46,6 +46,13 @@ async function logIn(email: string) {
   return sessionCookie(await post("/api/login", { email, password: "linkup2026" }));
 }
 
+// A new account (UC1): sign up, mark its email as confirmed (auth.test.ts tests the emailed link), then log in
+async function signUpAndLogIn(form: Record<string, string>) {
+  await post("/api/signup", form);
+  await pool.query('UPDATE "Users" SET "emailVerified" = TRUE WHERE "email" = $1', [form.email]);
+  return post("/api/login", { email: form.email, password: form.password });
+}
+
 function sendRequest(suggestionId: number | string, cookie = "") {
   return post(`/api/suggestions/${suggestionId}/request`, {}, cookie);
 }
@@ -79,7 +86,7 @@ const faisalCookie = await logIn("faisal.alotaibi@example.com");
 const nasserCookie = await logIn("nasser.alfaraj@example.com");
 
 // A new organizer's event: Nasser's events are test vectors in events.test.ts
-const organizerSignUp = await post("/api/signup", {
+const organizerLogIn = await signUpAndLogIn({
   role: "EVENT_ORGANIZER",
   firstName: "Request",
   lastName: "Tester",
@@ -97,21 +104,21 @@ const created = await post(
     location: "Riyadh Tech Hub",
     capacity: "40",
   },
-  sessionCookie(organizerSignUp),
+  sessionCookie(organizerLogIn),
 );
 const testEvent = (await created.json()).event;
 
 // New attendees send the new requests: Faisal's requests are the UC7 and UC8 test vectors
 async function signUpAndRegister(firstName: string, email: string) {
-  const signUp = await post("/api/signup", {
+  const newAttendee = await signUpAndLogIn({
     role: "ATTENDEE",
     firstName,
     lastName: "Tester",
     email,
     password: "a new password",
   });
-  const cookie = sessionCookie(signUp);
-  const user = (await signUp.json()).user;
+  const cookie = sessionCookie(newAttendee);
+  const user = (await newAttendee.json()).user;
   await put("/api/profile", { contactInformation: email, skillIds: [1], interestIds: [1], goalIds: [1] }, cookie);
   await post(`/api/events/${testEvent.eventId}/register`, {}, cookie);
   return { cookie, user };

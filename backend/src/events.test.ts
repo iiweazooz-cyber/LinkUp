@@ -38,19 +38,26 @@ async function logIn(email: string) {
   return sessionCookie(await post("/api/login", { email, password: "linkup2026" }));
 }
 
+// A new account (UC1): sign up, mark its email as confirmed (auth.test.ts tests the emailed link), then log in
+async function signUpAndLogIn(form: Record<string, string>) {
+  await post("/api/signup", form);
+  await pool.query('UPDATE "Users" SET "emailVerified" = TRUE WHERE "email" = $1', [form.email]);
+  return post("/api/login", { email: form.email, password: form.password });
+}
+
 const faisalCookie = await logIn("faisal.alotaibi@example.com");
 const nasserCookie = await logIn("nasser.alfaraj@example.com");
 
 // Only this new organizer creates events: the sample events and registrations are the test vectors
-const testerSignUp = await post("/api/signup", {
+const testerLogIn = await signUpAndLogIn({
   role: "EVENT_ORGANIZER",
   firstName: "Event",
   lastName: "Tester",
   email: "event.tester@example.com",
   password: "a new password",
 });
-const testerCookie = sessionCookie(testerSignUp);
-const tester = (await testerSignUp.json()).user;
+const testerCookie = sessionCookie(testerLogIn);
+const tester = (await testerLogIn.json()).user;
 
 // Today and yesterday from PostgreSQL's clock in Riyadh, a second clock that checks nowInRiyadh()
 const days = await pool.query(
@@ -314,7 +321,7 @@ function registerFor(eventId: number, cookie = "") {
 
 // New attendees, so the tests never change the sample registrations
 async function signUpAttendee(email: string) {
-  const response = await post("/api/signup", {
+  const response = await signUpAndLogIn({
     role: "ATTENDEE",
     firstName: "Registration",
     lastName: "Tester",

@@ -17,8 +17,10 @@ async function request(method: string, path: string, body?: unknown) {
   } catch {
     // No answer at all: the server is off or the internet connection dropped
   }
-  // 200: the answer; 400: what to correct on a form; 401 from Log In: a wrong email or password
-  if (response && (response.ok || response.status === 400 || (response.status === 401 && path === "/api/login"))) {
+  // 200: the answer; 400: what to correct on a form; from Log In, 401: a wrong email or password, and
+  // 403: an email that is not confirmed yet
+  const logInAnswer = path === "/api/login" && (response?.status === 401 || response?.status === 403);
+  if (response && (response.ok || response.status === 400 || logInAnswer)) {
     return response.json();
   }
   if (response && (response.status === 401 || response.status === 403)) {
@@ -326,8 +328,9 @@ export async function createEvent(form: EventForm): Promise<PublishResult> {
 
 /* ---------- UC1: Sign Up and Log In ----------
    Figure 17: valid and complete account information creates an Attendee or an EventOrganizer
-   according to the selected role. Figure 18: the account is found by email, then
-   User.authenticate(password) checks the password. Either way the user goes to their role's home. */
+   according to the selected role, and a link to confirm the email is emailed. Figure 18: the account
+   is found by email, then User.authenticate(password) checks the password, and the user goes to
+   their role's home. */
 
 /** OWASP ASVS 5.0, 6.2.1 and 6.2.5 (Level 1): at least 8 characters; no rules about character types. */
 export const MIN_PASSWORD = 8;
@@ -339,7 +342,8 @@ export type LogInField = keyof LogInForm;
 export type LogInResult =
   | { ok: true; user: Users }
   | { ok: false; errors: Partial<Record<LogInField, string>> }
-  | { ok: false; invalid: true };
+  | { ok: false; invalid: true }
+  | { ok: false; unconfirmed: true };
 
 /** What is missing in the log in form (UC1 alternative flow: "incomplete"). */
 export function logInFormErrors(form: LogInForm): Partial<Record<LogInField, string>> {
@@ -352,11 +356,12 @@ export function logInFormErrors(form: LogInForm): Partial<Record<LogInField, str
 
 /** UC1 Log In. Incomplete details are answered on the page; the server answers a wrong email and a wrong
  *  password the same way, so the page can't be used to find out who has an account (OWASP Authentication
- *  Cheat Sheet). */
-export async function logIn(form: LogInForm): Promise<LogInResult> {
+ *  Cheat Sheet). token comes from the link in the confirmation email: the first log in with it confirms the
+ *  email; without it, an email that is not confirmed yet gets a new link (3.5.2). */
+export async function logIn(form: LogInForm, token: string | null): Promise<LogInResult> {
   const errors = logInFormErrors(form);
   if (Object.keys(errors).length) return { ok: false, errors };
-  return request("POST", "/api/login", form);
+  return request("POST", "/api/login", { ...form, token });
 }
 
 export interface SignUpForm { role: Role | ""; firstName: string; lastName: string; email: string; password: string }
@@ -382,11 +387,11 @@ export function signUpFormErrors(form: SignUpForm): SignUpErrors {
   return errors;
 }
 
-export type SignUpResult = { ok: true; user: Users } | { ok: false; errors: SignUpErrors };
+export type SignUpResult = { ok: true } | { ok: false; errors: SignUpErrors };
 
-/** UC1 Sign Up: the server creates the Users row (an Attendee or an EventOrganizer) and logs the user in.
- *  A new attendee has no professional profile yet; Home and Events ask them to complete it (UC2, UC4
- *  precondition). */
+/** UC1 Sign Up: the server creates the Users row (an Attendee or an EventOrganizer) and emails a link; the
+ *  user opens it and logs in, which confirms the email (3.5.2). A new attendee has no professional profile
+ *  yet; Home and Events ask them to complete it (UC2, UC4 precondition). */
 export async function signUp(form: SignUpForm): Promise<SignUpResult> {
   const errors = signUpFormErrors(form);
   if (Object.keys(errors).length) return { ok: false, errors };

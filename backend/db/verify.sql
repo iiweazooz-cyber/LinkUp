@@ -33,3 +33,8 @@ FROM (SELECT
   (SELECT COUNT(*) FROM "ConnectionRequest" JOIN "ConnectionSuggestion" USING ("suggestionId")
     WHERE "status" = 'ACCEPTED' AND ("attendeeId" = 1 OR "suggestedAttendeeId" = 1)) AS "acceptedConnectionsCount"
 ) AS "summary";
+
+-- 4. The sample accounts' emails count as confirmed (seed.sql), so they log in without a confirmation link.
+SELECT COUNT(*) AS "unconfirmedAccounts",
+       CASE WHEN COUNT(*) = 0 THEN 'PASS' ELSE 'FAIL' END AS "result"
+FROM "Users" WHERE "emailVerified" = FALSE;

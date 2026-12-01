@@ -9,7 +9,6 @@ import {
   type SignUpField,
   type SignUpForm,
 } from "@/api/store";
-import { homeOf, startSession } from "@/api/session";
 import type { Role } from "@/types";
 import { cn } from "@/lib/format";
 import { AuthLayout } from "@/components/linkup/AuthLayout";
@@ -24,8 +23,8 @@ import {
 
 /** UC1 Sign Up and Log In, Sign Up scenario (Figures 7 and 17): the user selects a role, then
  *  enters first name, last name, email and password. Valid and complete details create an
- *  Attendee or an EventOrganizer and open that role's home page; otherwise each field says
- *  what to correct (alternative flow). Fields follow Table 12. */
+ *  Attendee or an EventOrganizer and send a link to the email; Log in then opens and says so.
+ *  Otherwise each field says what to correct (alternative flow). Fields follow Table 12. */
 export function SignUpPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState<SignUpForm>(EMPTY_SIGN_UP);
@@ -63,8 +62,8 @@ export function SignUpPage() {
     const result = await signUp(form);
     setSending(false);
     if (result.ok) {
-      startSession(result.user, true);
-      navigate(homeOf(result.user)); // UC1 step 7
+      // The email must be confirmed before the first log in (3.5.2)
+      navigate("/login", { state: { checkEmail: form.email.trim().toLowerCase() } });
       return;
     }
     setTried(true);

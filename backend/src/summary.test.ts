@@ -38,6 +38,13 @@ async function logIn(email: string) {
   return sessionCookie(await post("/api/login", { email, password: "linkup2026" }));
 }
 
+// A new account (UC1): sign up, mark its email as confirmed (auth.test.ts tests the emailed link), then log in
+async function signUpAndLogIn(form: Record<string, string>) {
+  await post("/api/signup", form);
+  await pool.query('UPDATE "Users" SET "emailVerified" = TRUE WHERE "email" = $1', [form.email]);
+  return post("/api/login", { email: form.email, password: form.password });
+}
+
 // The parts of the summary that the test vectors give
 function eventVectors(events: SummaryEvent[]) {
   return events.map((view) => ({
@@ -121,14 +128,14 @@ test("Sara's pending request is in the summary without her contact information (
 });
 
 test("a new attendee's summary is empty (UC8 alternative flow)", async () => {
-  const signUp = await post("/api/signup", {
+  const newAttendee = await signUpAndLogIn({
     role: "ATTENDEE",
     firstName: "Summary",
     lastName: "Tester",
     email: "summary.tester@example.com",
     password: "a new password",
   });
-  const response = await get("/api/summary", sessionCookie(signUp));
+  const response = await get("/api/summary", sessionCookie(newAttendee));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     registeredEvents: [],

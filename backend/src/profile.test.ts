@@ -45,6 +45,13 @@ async function logIn(email: string) {
   return sessionCookie(await post("/api/login", { email, password: "linkup2026" }));
 }
 
+// A new account (UC1): sign up, mark its email as confirmed (auth.test.ts tests the emailed link), then log in
+async function signUpAndLogIn(form: Record<string, string>) {
+  await post("/api/signup", form);
+  await pool.query('UPDATE "Users" SET "emailVerified" = TRUE WHERE "email" = $1', [form.email]);
+  return post("/api/login", { email: form.email, password: form.password });
+}
+
 function ids(options: { id: number }[]) {
   return options.map((option) => option.id);
 }
@@ -53,15 +60,15 @@ const faisalCookie = await logIn("faisal.alotaibi@example.com");
 const nasserCookie = await logIn("nasser.alfaraj@example.com");
 
 // Only this new attendee saves a profile: the sample people's data are the test vectors
-const testerSignUp = await post("/api/signup", {
+const testerLogIn = await signUpAndLogIn({
   role: "ATTENDEE",
   firstName: "Profile",
   lastName: "Tester",
   email: "profile.tester@example.com",
   password: "a new password",
 });
-const testerCookie = sessionCookie(testerSignUp);
-const tester = (await testerSignUp.json()).user;
+const testerCookie = sessionCookie(testerLogIn);
+const tester = (await testerLogIn.json()).user;
 
 const allMissing = { ok: false, missing: ["contactInformation", "skillIds", "interestIds", "goalIds"] };
 

@@ -73,9 +73,16 @@ Every sample account uses the password **linkup2026**.
 | Attendee | faisal.alotaibi@example.com | the attendee home |
 | Event organizer | nasser.alfaraj@example.com | the organizer home |
 
-You can also sign up as a new attendee or organizer. Everything is kept in the database. `npm run db:reset`
-(in `backend`) puts back the sample data; `npm test` does the same when it ends. Never run them against the
-hosted database.
+You can also sign up as a new attendee or organizer. A new account confirms its email first (UC1): on a
+laptop the server sends no email and prints the confirmation link in its terminal instead; open the link, then
+log in. The link opens http://localhost:5173; to have it open the one address http://localhost:3000 instead,
+add the line `APP_URL=http://localhost:3000` to `backend/.env`. Everything is kept in the database.
+`npm run db:reset` (in `backend`) puts back the sample data; `npm test` does the same when it ends. Never run
+them against the hosted database.
+
+The hosted server emails the link from LinkUp's Gmail account: Render's Environment has GMAIL_USER,
+GMAIL_APP_PASSWORD (a Gmail App Password) and APP_URL (the site's address). Keep the two Gmail lines out of
+`backend/.env`, so `npm test` never sends email.
 
 ## The pages
 
@@ -116,7 +123,7 @@ LinkUp/
                         tests (*.test.ts); app.ts lists the /api addresses, server.ts starts the server,
                         db.ts connects to the database, reset.ts runs db:reset
     db/                 schema.sql (the tables), seed.sql (the sample data), verify.sql (checks)
-    package.json        the server's libraries (express, pg, argon2, cookie-parser) and its commands
+    package.json        the server's libraries (express, pg, argon2, cookie-parser, nodemailer) and its commands
     .env                your database address and secret (you create it; never uploaded)
   .gitignore            what Git leaves out (node_modules, dist, .env)
 

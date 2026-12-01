@@ -344,6 +344,8 @@ INSERT INTO "Users" ("firstName", "lastName", "email", "passwordHash", "role") V
   ('Saad', 'Alenezi', 'saad.alenezi@example.com', '$argon2id$v=19$m=19456,p=1,t=2$xhCFCj+p7QDnrNha02Ec9A$OZuPb0b0g6UgMG3hyFHkLOANO8c26YuKAoGHXy4gc0E', 'EVENT_ORGANIZER'),
   ('Huda', 'Alsalem', 'huda.alsalem@example.com', '$argon2id$v=19$m=19456,p=1,t=2$Lk5v1As/Vko4MwhdmcXBCA$hdUV0AQLWP91JgsH3zYBjW9v4D0dUZZQiIOCKiJlwms', 'EVENT_ORGANIZER'),
   ('Yazeed', 'Albaqami', 'yazeed.albaqami@example.com', '$argon2id$v=19$m=19456,p=1,t=2$YGXvyXql/TM5nx20bVV5qA$KtFiE0WaEvGrZFLbg+eeNyP3O1HY4SpMn8dtHRhR8MA', 'EVENT_ORGANIZER');
+-- The sample accounts' emails count as confirmed, so they log in without a confirmation link
+UPDATE "Users" SET "emailVerified" = TRUE;
 
 -- Table 13: one professional profile per attendee, in the same order, so profileId = userId (organizers have none)
 INSERT INTO "ProfessionalProfile" ("userId", "contactInformation") VALUES

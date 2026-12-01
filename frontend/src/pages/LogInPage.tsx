@@ -1,5 +1,6 @@
+import { MailCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   logIn,
   logInFormErrors,
@@ -19,9 +20,17 @@ import {
 
 /** UC1 Sign Up and Log In, Log In scenario (Figures 8 and 18): email and password; the system
  *  checks them and opens the home page of the user's role. Incomplete details or wrong
- *  credentials show an error and the user tries again (alternative flow). */
+ *  credentials show an error and the user tries again (alternative flow). Opened from the link
+ *  in the confirmation email, the log in also confirms the email; an email that is not
+ *  confirmed yet gets a new link instead (3.5.2). */
 export function LogInPage() {
   const navigate = useNavigate();
+  // Sign Up opens this page with the new user's email; the link in the confirmation email opens it with its token
+  const checkEmail = (useLocation().state as { checkEmail?: string } | null)?.checkEmail;
+  const token = useSearchParams()[0].get("token");
+  // The right password for an email that is not confirmed yet (403): the server sent a new link
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const notice = unconfirmed ? "Confirm your email first. We sent you a new link." : openingNotice(checkEmail, token);
   const [form, setForm] = useState<LogInForm>({ email: "", password: "" });
   const [tried, setTried] = useState(false);
   // Wrong email or password: one message for both, so nobody can find out which accounts exist.
@@ -42,15 +51,18 @@ export function LogInPage() {
       .join(" ") || undefined;
 
   async function submit() {
-    const result = await logIn(form);
+    const result = await logIn(form, token);
     if (result.ok) {
-      startSession(result.user, false);
+      // A log in from the confirmation link is a new account's first: the home page says "Welcome"
+      startSession(result.user, token !== null);
       navigate(homeOf(result.user)); // UC1 step 7
       return;
     }
     if ("errors" in result) {
       setTried(true);
       setJumpTo({ id: result.errors.email ? "login-email" : "login-password" });
+    } else if ("unconfirmed" in result) {
+      setUnconfirmed(true);
     } else {
       setWrong(true);
       setJumpTo({ id: "login-password" });
@@ -59,6 +71,18 @@ export function LogInPage() {
 
   return (
     <AuthLayout title="Log in">
+      {/* Always on the page (hidden while empty), so a screen reader also reads a notice that appears after Log in */}
+      <p
+        role="status"
+        className="mb-6 flex items-start gap-2.5 rounded-xl bg-pill-bg px-4 py-3 text-[14px] leading-[21px] text-page-ink ring-1 ring-inset ring-pill-line empty:hidden"
+      >
+        {notice !== "" && (
+          <>
+            <MailCheck size={18} className="mt-0.5 shrink-0 text-pill-icon" aria-hidden />
+            {notice}
+          </>
+        )}
+      </p>
       <form
         noValidate
         className="space-y-6"
@@ -127,4 +151,11 @@ export function LogInPage() {
       </form>
     </AuthLayout>
   );
+}
+
+/** What Log in says when it opens: after Sign Up, or from the link in the confirmation email (UC1). */
+function openingNotice(checkEmail: string | undefined, token: string | null) {
+  if (token !== null) return "Log in to confirm your email.";
+  if (checkEmail) return `Check your email. We sent a confirmation link to ${checkEmail}. Open it, then log in.`;
+  return "";
 }

@@ -4,6 +4,7 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { app } from "./app.ts";
 import { pool } from "./db.ts";
+import { emailToken } from "./auth.ts";
 
 const server = app.listen(0);
 await once(server, "listening");
@@ -53,6 +54,10 @@ function getMe(cookie = "") {
 // The part of Set-Cookie that a browser keeps and sends back: "session=<value>"
 function sessionCookie(response: Response) {
   return response.headers.getSetCookie()[0].split(";")[0];
+}
+
+async function userIdOf(email: string): Promise<number> {
+  return (await pool.query('SELECT "userId" FROM "Users" WHERE "email" = $1', [email])).rows[0].userId;
 }
 
 test("Faisal and Nasser log in with linkup2026 and get their roles", async () => {
@@ -137,7 +142,7 @@ test("a missing or non-text field gets the same messages", async () => {
   });
 });
 
-test("sign up creates the account, logs the new user in, and the new user can log in again", async () => {
+test("sign up creates an unconfirmed account and no session; log in without the link gives 403", async () => {
   const response = await post("/api/signup", {
     role: "ATTENDEE",
     firstName: " New ",
@@ -146,28 +151,104 @@ test("sign up creates the account, logs the new user in, and the new user can lo
     password: "a new password",
   });
   assert.equal(response.status, 200);
-  const stored = await pool.query('SELECT "userId", "passwordHash" FROM "Users" WHERE "email" = $1', [
-    "new.attendee@example.com",
-  ]);
+  assert.deepEqual(await response.json(), { ok: true });
+  // No session cookie: the account is used only after its email is confirmed (3.5.2)
+  assert.deepEqual(response.headers.getSetCookie(), []);
+  const stored = await pool.query(
+    'SELECT "firstName", "lastName", "role", "passwordHash", "emailVerified" FROM "Users" WHERE "email" = $1',
+    ["new.attendee@example.com"],
+  );
+  assert.equal(stored.rows.length, 1);
+  assert.equal(stored.rows[0].firstName, "New");
+  assert.equal(stored.rows[0].lastName, "Attendee");
+  assert.equal(stored.rows[0].role, "ATTENDEE");
+  assert.equal(stored.rows[0].emailVerified, false);
+  // Only the Argon2id hash is stored, with the OWASP settings
+  assert.ok(stored.rows[0].passwordHash.startsWith("$argon2id$v=19$m=19456,p=1,t=2$"));
+
+  // The right password without the link's token: 403, no session, and the server sends a new link
+  const early = await post("/api/login", { email: "new.attendee@example.com", password: "a new password" });
+  assert.equal(early.status, 403);
+  assert.deepEqual(await early.json(), { ok: false, unconfirmed: true });
+  assert.deepEqual(early.headers.getSetCookie(), []);
+  // A wrong password gets the same 401 as before, so it says nothing about the account
+  const wrong = await post("/api/login", { email: "new.attendee@example.com", password: "a wrong password" });
+  assert.equal(wrong.status, 401);
+  assert.deepEqual(await wrong.json(), { ok: false, invalid: true });
+});
+
+test("log in with the emailed link's token confirms the email; later log ins need no token", async () => {
+  const userId = await userIdOf("new.attendee@example.com");
   const newAttendee = {
-    userId: stored.rows[0].userId,
+    userId,
     firstName: "New",
     lastName: "Attendee",
     email: "new.attendee@example.com",
     role: "ATTENDEE",
   };
-  assert.deepEqual(await response.json(), { ok: true, user: newAttendee });
-  // Only the Argon2id hash is stored, with the OWASP settings
-  assert.ok(stored.rows[0].passwordHash.startsWith("$argon2id$v=19$m=19456,p=1,t=2$"));
-
-  // Signing up also logged the new user in
-  const me = await getMe(sessionCookie(response));
+  const confirming = await post("/api/login", {
+    email: "new.attendee@example.com",
+    password: "a new password",
+    token: emailToken(userId),
+  });
+  assert.equal(confirming.status, 200);
+  assert.deepEqual(await confirming.json(), { ok: true, user: newAttendee });
+  const me = await getMe(sessionCookie(confirming));
   assert.equal(me.status, 200);
   assert.deepEqual(await me.json(), { ok: true, user: newAttendee });
+  const stored = await pool.query('SELECT "emailVerified" FROM "Users" WHERE "userId" = $1', [userId]);
+  assert.equal(stored.rows[0].emailVerified, true);
 
-  const logInAgain = await post("/api/login", { email: "new.attendee@example.com", password: "a new password" });
-  assert.equal(logInAgain.status, 200);
-  assert.deepEqual(await logInAgain.json(), { ok: true, user: newAttendee });
+  // Once confirmed, the token is not needed, and any token is ignored
+  const later = await post("/api/login", { email: "new.attendee@example.com", password: "a new password" });
+  assert.equal(later.status, 200);
+  assert.deepEqual(await later.json(), { ok: true, user: newAttendee });
+  const oldLink = await post("/api/login", {
+    email: "new.attendee@example.com",
+    password: "a new password",
+    token: "changed",
+  });
+  assert.equal(oldLink.status, 200);
+});
+
+test("only the account's own unchanged token, within 24 hours and with the right password, confirms it", async () => {
+  await post("/api/signup", {
+    role: "EVENT_ORGANIZER",
+    firstName: "Link",
+    lastName: "Tester",
+    email: "link.tester@example.com",
+    password: "a new password",
+  });
+  const userId = await userIdOf("link.tester@example.com");
+  const [, expiry, signature] = emailToken(userId).split(".");
+  const refused = [
+    // Faisal's token, a changed userId, a changed expiry, a link made 25 hours ago, and no token
+    emailToken(1),
+    `${userId - 1}.${expiry}.${signature}`,
+    `${userId}.${Number(expiry) + 1}.${signature}`,
+    emailToken(userId, Date.now() - 25 * 60 * 60 * 1000),
+    "",
+  ];
+  for (const token of refused) {
+    const response = await post("/api/login", { email: "link.tester@example.com", password: "a new password", token });
+    assert.equal(response.status, 403);
+    assert.deepEqual(await response.json(), { ok: false, unconfirmed: true });
+  }
+  // The right token with a wrong password
+  const wrongPassword = await post("/api/login", {
+    email: "link.tester@example.com",
+    password: "a wrong password",
+    token: emailToken(userId),
+  });
+  assert.equal(wrongPassword.status, 401);
+  const stored = await pool.query('SELECT "emailVerified" FROM "Users" WHERE "userId" = $1', [userId]);
+  assert.equal(stored.rows[0].emailVerified, false);
+
+  // The token made into a session cookie (cookie-parser's "s:", and base64 instead of base64url) is refused:
+  // "verify-email." in the signed text makes the two signatures differ
+  const base64 = Buffer.from(signature, "base64url").toString("base64").replace(/=+$/, "");
+  const asCookie = await getMe(`session=${encodeURIComponent(`s:${userId}.${expiry}.${base64}`)}`);
+  assert.equal(asCookie.status, 401);
 });
 
 test("sign up refuses a used email, a 7-character password and a 51-character first name", async () => {

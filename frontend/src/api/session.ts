@@ -1,12 +1,13 @@
 // Who is logged in. The server knows it from the session cookie (UC1); the pages read it from here.
-// main.tsx asks the server once when LinkUp opens (the cookie stays after a reload), Log In and
-// Sign Up set it, and Log out clears it.
+// main.tsx asks the server once when LinkUp opens (the cookie stays after a reload), Log In sets it,
+// and Log out clears it.
 
 import type { Users } from "@/types";
 
 /** The logged-in user (Table 12 without passwordHash), or null when nobody is logged in. */
 export let CURRENT_USER: Users | null = null;
-/** True right after Sign Up, so the home page says "Welcome" instead of "Welcome back". */
+/** True for a log in from the confirmation link (a new account), so the home page says "Welcome"
+ *  instead of "Welcome back". */
 export let NEW_ACCOUNT = false;
 
 /** When LinkUp opens: GET /api/me answers the user of the session cookie, or 401 when there is none. */

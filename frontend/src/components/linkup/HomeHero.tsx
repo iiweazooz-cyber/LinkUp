@@ -2,7 +2,7 @@ import { initials } from "@/lib/format";
 import { NetworkArt } from "./NetworkArt";
 
 /** The greeting at the top of both home pages (attendee and organizer), so the two match.
- *  Right after Sign Up it says "Welcome", after that "Welcome back". */
+ *  On a new account's first log in, from the confirmation link, it says "Welcome", after that "Welcome back". */
 export function HomeHero({ firstName, lastName, note, newAccount = false }: { firstName: string; lastName: string; note: string; newAccount?: boolean }) {
   return (
     <section className="relative mt-1 overflow-hidden rounded-3xl bg-[linear-gradient(115deg,var(--color-hero-from)_30%,var(--color-hero-to))] px-7 py-9 sm:px-10">

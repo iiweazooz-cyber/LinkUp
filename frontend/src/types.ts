@@ -3,7 +3,7 @@
 export type Role = "ATTENDEE" | "EVENT_ORGANIZER";
 export type RequestStatus = "PENDING" | "ACCEPTED" | "REJECTED";
 
-/** Table 12. passwordHash is never sent to the frontend. */
+/** Table 12. passwordHash and emailVerified are never sent to the frontend. */
 export interface Users {
   userId: number;
   firstName: string;
