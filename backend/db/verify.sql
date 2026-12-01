@@ -10,8 +10,8 @@ FROM (VALUES
   ('Skill',                (SELECT COUNT(*) FROM "Skill"), 24),
   ('Interest',             (SELECT COUNT(*) FROM "Interest"), 14),
   ('NetworkingGoal',       (SELECT COUNT(*) FROM "NetworkingGoal"), 7),
-  ('Event',                (SELECT COUNT(*) FROM "Event"), 7),
-  ('EventRegistration',    (SELECT COUNT(*) FROM "EventRegistration"), 268),
+  ('Event',                (SELECT COUNT(*) FROM "Event"), 14),
+  ('EventRegistration',    (SELECT COUNT(*) FROM "EventRegistration"), 756),
   ('ConnectionSuggestion', (SELECT COUNT(*) FROM "ConnectionSuggestion"), 9),
   ('ConnectionRequest',    (SELECT COUNT(*) FROM "ConnectionRequest"), 9)
 ) AS "counts" ("table", "rows", "expected");

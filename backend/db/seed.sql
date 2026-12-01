@@ -1,6 +1,6 @@
 -- LinkUp sample data for PostgreSQL 18. Run it after schema.sql.
 -- It holds the same people, events, registrations and requests as the prototype screens in Section 4.3
--- (made from the sample data and matching code of the 4.3 prototype). Do not edit it by hand.
+-- (made from the sample data and matching code of the 4.3 prototype), plus events 8 to 14 for testing.
 --
 -- The database numbers the rows itself, in the order they are inserted:
 --   users 1 to 15 are the named attendees (Faisal Alotaibi is 1), 16 to 267 the other attendees and
@@ -18,7 +18,7 @@
 -- with the OWASP minimum settings: 19 MiB of memory, 2 iterations, 1 degree of parallelism.
 --
 -- Counts: 272 users (267 attendees, 5 event organizers), 24 skills, 14 interests,
--- 7 networking goals, 7 events, 268 registrations, 9 suggestions, 9 requests.
+-- 7 networking goals, 14 events, 756 registrations, 9 suggestions, 9 requests.
 
 -- Tables 14 to 16: the fixed lists the profile dropdowns choose from
 INSERT INTO "Skill" ("skillName") VALUES
@@ -1750,6 +1750,17 @@ INSERT INTO "Event" ("organizerId", "name", "category", "eventDate", "startTime"
   (272, 'Python Developers Meetup', 'Meetup', '2027-02-25', '19:00', '21:30', 'Riyadh Tech Hub', 80, TRUE),
   (268, 'Machine Learning Bootcamp', 'Workshop', '2026-09-08', '10:00', '15:00', 'IMSIU Conference Hall, Riyadh', 50, TRUE);
 
+-- Events 8 to 14, added for testing. 8 and 9 are real public events, with the details of their own pages
+-- (the link); 8 lasts two days, so it shows its first day. 10 to 14 are made up, so they have no link.
+INSERT INTO "Event" ("organizerId", "name", "category", "eventDate", "startTime", "endTime", "location", "capacity", "published", "link") VALUES
+  (270, 'IDC CIO Summit Saudi Arabia', 'Conference', '2027-01-25', '08:00', '14:25', 'Fairmont Riyadh', 200, TRUE, 'https://event.idc.com/event/idc-cio-summit-ksa/'),
+  (269, 'IDC IT Security Summit Saudi Arabia', 'Conference', '2027-06-15', '08:00', '13:55', 'Fairmont Riyadh, Al Thuraya Ballroom', 120, TRUE, 'https://event.idc.com/event/it-security-summit-saudi-arabia/'),
+  (272, 'Cloud & DevOps Meetup', 'Meetup', '2027-01-13', '18:30', '21:00', 'Riyadh Tech Hub', 80, TRUE, ''),
+  (271, 'FinTech Innovation Forum', 'Conference', '2027-02-15', '09:00', '15:00', 'IMSIU Conference Hall, Riyadh', 200, TRUE, ''),
+  (269, 'Power BI Dashboards Workshop', 'Workshop', '2027-02-18', '16:00', '19:00', 'CCIS Building, Room 2.14, IMSIU', 40, TRUE, ''),
+  (270, 'Robotics & IoT Exhibition', 'Exhibition', '2027-03-07', '10:00', '17:00', 'Riyadh Exhibition Centre, Hall B', 150, TRUE, ''),
+  (272, 'Mobile App Developers Meetup', 'Meetup', '2027-03-24', '19:00', '21:30', 'Riyadh Tech Hub', 60, TRUE, '');
+
 -- Table 21: registrations
 INSERT INTO "EventRegistration" ("attendeeId", "eventId", "confirmed") VALUES
   (1, 3, TRUE),
@@ -2020,6 +2031,23 @@ INSERT INTO "EventRegistration" ("attendeeId", "eventId", "confirmed") VALUES
   (265, 7, TRUE),
   (266, 7, TRUE),
   (267, 7, TRUE);
+
+-- Registrations for events 8 to 14: other attendees only (16 to 267), each registered for at most three
+-- events that have not ended (1.7.4); event 11 is nearly full (190 of 200)
+INSERT INTO "EventRegistration" ("attendeeId", "eventId", "confirmed")
+SELECT "userId", 8, TRUE FROM "Users" WHERE "userId" BETWEEN 206 AND 267;
+INSERT INTO "EventRegistration" ("attendeeId", "eventId", "confirmed")
+SELECT "userId", 9, TRUE FROM "Users" WHERE "userId" BETWEEN 16 AND 60;
+INSERT INTO "EventRegistration" ("attendeeId", "eventId", "confirmed")
+SELECT "userId", 10, TRUE FROM "Users" WHERE "userId" BETWEEN 61 AND 120;
+INSERT INTO "EventRegistration" ("attendeeId", "eventId", "confirmed")
+SELECT "userId", 11, TRUE FROM "Users" WHERE "userId" BETWEEN 16 AND 205;
+INSERT INTO "EventRegistration" ("attendeeId", "eventId", "confirmed")
+SELECT "userId", 12, TRUE FROM "Users" WHERE "userId" BETWEEN 121 AND 155;
+INSERT INTO "EventRegistration" ("attendeeId", "eventId", "confirmed")
+SELECT "userId", 13, TRUE FROM "Users" WHERE "userId" BETWEEN 156 AND 205;
+INSERT INTO "EventRegistration" ("attendeeId", "eventId", "confirmed")
+SELECT "userId", 14, TRUE FROM "Users" WHERE "userId" BETWEEN 222 AND 267;
 
 -- Table 22: the suggestion behind each seeded request, scored by the MatchingService formula
 INSERT INTO "ConnectionSuggestion" ("attendeeId", "suggestedAttendeeId", "eventId", "similarityScore") VALUES
