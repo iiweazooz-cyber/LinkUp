@@ -1,4 +1,4 @@
-import { UserPlus } from "lucide-react";
+import { Contact, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { SuggestionView } from "@/api/store";
 import { cn, percent } from "@/lib/format";
@@ -13,7 +13,7 @@ interface Props {
 
 /** A suggested attendee, shown as a conference name badge. */
 export function AttendeeBadge({ suggestion, onSend, className }: Props) {
-  const { person, rank, similarityScore, shared } = suggestion;
+  const { person, rank, similarityScore, shared, contactInformation } = suggestion;
   const pct = percent(similarityScore);
 
   return (
@@ -53,6 +53,8 @@ export function AttendeeBadge({ suggestion, onSend, className }: Props) {
           </h3>
         </div>
         <ProfileRows person={person} shared={shared} />
+        {/* Once the request is accepted, sent or received, the contact information appears here (3.5.2) */}
+        {contactInformation && <ContactBox contactInformation={contactInformation} />}
       </div>
 
       <footer className="flex h-[72px] items-center justify-between gap-3 border-t border-line px-5">
@@ -70,6 +72,19 @@ export function ProfileRows({ person, shared }: { person: SuggestionView["person
       <Row label="Interests" items={person.interests} shared={shared.interests} tone="interest" />
       <Row label="Networking goals" items={person.networkingGoals} shared={shared.networkingGoals} tone="goal" />
     </dl>
+  );
+}
+
+/** The contact information of an accepted request, in a green box. Used on suggestions and requests. */
+export function ContactBox({ contactInformation }: { contactInformation: string }) {
+  return (
+    <div className="mt-5 rounded-xl bg-accepted-bg px-4 py-3">
+      <p className="flex items-center gap-2 text-[13px] font-semibold text-accepted-fg">
+        <Contact size={15} aria-hidden />
+        Contact information
+      </p>
+      <p className="mt-1 break-words text-[15px] font-semibold text-ink">{contactInformation}</p>
+    </div>
   );
 }
 
@@ -120,11 +135,6 @@ function Footer({ suggestion, onSend }: Props) {
     <>
       <StatusPill status={action.status} />
       {note && <span className="text-[13px] text-muted">{note}</span>}
-      {action.status === "ACCEPTED" && (
-        <Link to="/summary" className={buttonClasses("soft", "sm")}>
-          View contact
-        </Link>
-      )}
     </>
   );
 }

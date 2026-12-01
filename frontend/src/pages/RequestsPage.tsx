@@ -1,11 +1,11 @@
-import { Check, Contact, Inbox, UserPlus } from "lucide-react";
+import { Check, Inbox, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { getCurrentEvents, getIncomingRequests, respondToRequest, type EventView, type IncomingRequestView } from "@/api/store";
 import { formatDateLong, percent } from "@/lib/format";
 import { AppShell } from "@/components/linkup/AppShell";
-import { ProfileRows } from "@/components/linkup/AttendeeBadge";
+import { ContactBox, ProfileRows } from "@/components/linkup/AttendeeBadge";
 import { Avatar, StatePill } from "@/components/linkup/bits";
 import { EmptyState, LoadingState } from "@/components/linkup/EmptyState";
 import { cardClasses } from "@/components/linkup/events";
@@ -153,15 +153,7 @@ function RequestCard({ request, onAnswer }: { request: IncomingRequestView; onAn
         <ProfileRows person={person} shared={shared} />
 
         {/* UC7 step 4: after accepting, the contact information appears here */}
-        {accepted && contactInformation && (
-          <div className="mt-5 rounded-xl bg-accepted-bg px-4 py-3">
-            <p className="flex items-center gap-2 text-[13px] font-semibold text-accepted-fg">
-              <Contact size={15} aria-hidden />
-              Contact information
-            </p>
-            <p className="mt-1 break-words text-[15px] font-semibold text-ink">{contactInformation}</p>
-          </div>
-        )}
+        {accepted && contactInformation && <ContactBox contactInformation={contactInformation} />}
       </div>
 
       <footer className="flex h-[72px] items-center gap-3 border-t border-line px-5">
@@ -194,7 +186,7 @@ function NoRequests({ current }: { current: EventView | null }) {
       action={
         current ? (
           <Link to={`/events/${current.event.eventId}/suggestions`} className={buttonClasses("primary", "md")}>
-            View suggestions
+            View relevant suggestions
           </Link>
         ) : (
           <Link to="/events" className={buttonClasses("primary", "md")}>

@@ -54,7 +54,7 @@ export function HomePage() {
         <SectionTitle>Your events</SectionTitle>
         {currentEvents.length > 0 ? (
           <>
-            <div className="grid gap-5">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {currentEvents.map((view) => (
                 <CurrentEventCard key={view.event.eventId} view={view} />
               ))}

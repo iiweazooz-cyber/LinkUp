@@ -9,6 +9,7 @@ import type { RequestStatus } from "../../frontend/src/types.ts";
 import { pool } from "./db.ts";
 import { id, requireLogIn } from "./auth.ts";
 import { EVENT_COLUMNS, hasEnded } from "./events.ts";
+import { getContactInformation } from "./profile.ts";
 
 // Matching settings (report section 3.5.6): equal weights, kept in one place
 const MATCHING_WEIGHTS = { skills: 1 / 3, interests: 1 / 3, goals: 1 / 3 };
@@ -93,6 +94,7 @@ export interface SuggestionView {
   person: PersonView;
   shared: SharedItems;
   action: SuggestionAction;
+  contactInformation: string | null;
 }
 
 // An attendee registered for the event: the badge, with no contactInformation, which only an accepted request
@@ -234,6 +236,11 @@ async function getSuggestions(attendeeId: number, eventId: number) {
      WHERE "eventId" = $1 AND ("attendeeId" = $2 OR "suggestedAttendeeId" = $2)`,
     [eventId, attendeeId],
   );
+  // Contact information is read only for the other attendee of an accepted request, sent or received (3.5.2)
+  const accepted = requests.rows.filter((row) => row.status === "ACCEPTED");
+  const contacts = await getContactInformation(
+    accepted.map((row) => (row.attendeeId === attendeeId ? row.suggestedAttendeeId : row.attendeeId)),
+  );
   const me = attendees[attendeeId].person;
   const suggestions: SuggestionView[] = [];
   for (const match of generateRankedSuggestions(attendeeId, attendees)) {
@@ -257,6 +264,8 @@ async function getSuggestions(attendeeId: number, eventId: number) {
       person,
       shared: sharedItems(me, person),
       action,
+      // Shown on the badge only once its request is accepted, as on the Requests page
+      contactInformation: action.kind !== "none" && action.status === "ACCEPTED" ? contacts[person.userId] : null,
     });
   }
   return suggestions;

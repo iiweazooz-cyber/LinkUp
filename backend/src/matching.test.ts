@@ -53,6 +53,7 @@ function suggestionIds(suggestions: SuggestionView[]) {
 }
 
 const faisalCookie = await logIn("faisal.alotaibi@example.com");
+const reemCookie = await logIn("reem.aldosari@example.com");
 const nasserCookie = await logIn("nasser.alfaraj@example.com");
 
 const dataAndAiCareerForum = {
@@ -114,7 +115,29 @@ test("Faisal at event 1 gets the six test vectors, highest first, and nobody els
       total: 7,
     },
     action: { kind: "sent", status: "ACCEPTED" },
+    contactInformation: "reem.aldosari@example.com",
   });
+});
+
+test("the contact information comes only with an accepted request, sent or received (3.5.2)", async () => {
+  // Faisal sent the request that Reem accepted; his other requests are pending, and Noura has none
+  const faisal = await (await get("/api/events/1/suggestions", faisalCookie)).json();
+  assert.deepEqual(
+    faisal.suggestions.map((suggestion: SuggestionView) => [suggestion.person.firstName, suggestion.contactInformation]),
+    [
+      ["Reem", "reem.aldosari@example.com"],
+      ["Omar", null],
+      ["Sara", null],
+      ["Lama", null],
+      ["Khalid", null],
+      ["Noura", null],
+    ],
+  );
+  // Reem received it: Faisal's badge on her page shows his contact information
+  const reem = await (await get("/api/events/1/suggestions", reemCookie)).json();
+  const faisalBadge = reem.suggestions.find((suggestion: SuggestionView) => suggestion.person.userId === 1);
+  assert.deepEqual(faisalBadge.action, { kind: "received", status: "ACCEPTED" });
+  assert.equal(faisalBadge.contactInformation, "faisal.alotaibi@example.com");
 });
 
 test("reading the suggestions again gives the same suggestionIds, and the six rows are stored with their scores", async () => {

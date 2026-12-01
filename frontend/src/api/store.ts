@@ -64,6 +64,8 @@ export interface SuggestionView {
   person: PersonView;
   shared: SharedItems;
   action: SuggestionAction;
+  /** Filled in only once the request between you is ACCEPTED, sent or received (data privacy, 3.5.2). */
+  contactInformation: string | null;
 }
 
 /** The Suggestions page in one answer: the event (null when it doesn't exist), whether it has ended, whether

@@ -171,6 +171,7 @@ test("the first new attendee sees the second with score 1 and action none", asyn
         person: { userId: second.user.userId, firstName: "Second", lastName: "Tester", ...sameProfile },
         shared: sharedEverything,
         action: { kind: "none" },
+        contactInformation: null,
       },
     ],
   });
@@ -205,6 +206,7 @@ test("the second now sees the first with action received, PENDING", async () => 
       person: { userId: first.user.userId, firstName: "First", lastName: "Tester", ...sameProfile },
       shared: sharedEverything,
       action: { kind: "received", status: "PENDING" },
+      contactInformation: null,
     },
   ]);
 });

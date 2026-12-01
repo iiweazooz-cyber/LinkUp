@@ -49,7 +49,7 @@ export function EventCard({ view, canRegister, onRegister }: CardProps) {
 }
 
 /** The event card itself: category and registrations in the band, the bar under it, then name,
- *  date, time and place, then a footer. The attendee's event list and the organizer's events use it. */
+ *  date, time and place, then a footer. The Events page, the attendee home and the organizer home use it. */
 export function EventCardShell({
   event,
   registeredCount,
@@ -64,14 +64,14 @@ export function EventCardShell({
   return (
     <article className={cn("flex h-full flex-col transition-shadow hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.45)]", cardClasses)}>
       {/* Band: category and registrations against capacity, then the same numbers as a bar */}
-      <div className="flex h-12 items-center justify-between bg-band px-5">
+      <div className="flex h-10 items-center justify-between bg-band px-4">
         <CategoryChip>{event.category}</CategoryChip>
         <RegisteredCount count={registeredCount} capacity={event.capacity} />
       </div>
       <CapacityMeter count={registeredCount} capacity={event.capacity} />
 
-      <div className="flex-1 px-5 pb-5 pt-4">
-        <h3 className="font-display text-[20px] font-bold leading-[26px] text-ink">{event.name}</h3>
+      <div className="flex-1 px-4 pb-4 pt-4">
+        <h3 className="font-display text-[18px] font-bold leading-6 text-ink">{event.name}</h3>
         {by && <p className="mt-0.5 text-[13px] text-muted">By {by}</p>}
         <ul className="mt-4 space-y-2 text-[14px] leading-[22px] text-body">
           <Info icon={CalendarDays}>{formatDateLong(event.eventDate)}</Info>
@@ -82,7 +82,7 @@ export function EventCardShell({
         </ul>
       </div>
 
-      <footer className="flex h-[72px] items-center justify-between gap-3 border-t border-line px-5">{footer}</footer>
+      <footer className="flex min-h-[60px] flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-2">{footer}</footer>
     </article>
   );
 }
@@ -116,16 +116,7 @@ export function CapacityMeter({ count, capacity }: { count: number; capacity: nu
 
 function EventActions({ view, canRegister, onRegister }: CardProps) {
   if (view.isRegistered) {
-    return (
-      <>
-        <StatePill tone="accepted" icon={Check}>
-          Registered
-        </StatePill>
-        <Link to={`/events/${view.event.eventId}/suggestions`} className={buttonClasses("primary", "sm")}>
-          View suggestions
-        </Link>
-      </>
-    );
+    return <RegisteredActions eventId={view.event.eventId} />;
   }
   if (view.isFull) {
     return (
@@ -160,58 +151,34 @@ function EventActions({ view, canRegister, onRegister }: CardProps) {
   );
 }
 
-/** Home: one of your current events, in the same badge shape as the event cards, with the date written out. */
-export function CurrentEventCard({ view }: { view: EventView }) {
-  const { event, organizerName } = view;
+/** A registered event's footer, on the Events page and the attendee home: the way into the
+ *  event's connection suggestions (UC5 step 1). */
+function RegisteredActions({ eventId }: { eventId: number }) {
   return (
-    <EventDetailsCard
-      event={event}
-      by={organizerName}
-      footer={
-        <>
-          <StatePill tone="accepted" icon={Check} size="lg">
-            Registered
-          </StatePill>
-          <Link to={`/events/${event.eventId}/suggestions`} className={buttonClasses("primary", "md")}>
-            View suggestions
-          </Link>
-        </>
-      }
+    <>
+      <StatePill tone="accepted" icon={Check}>
+        Registered
+      </StatePill>
+      <Link to={`/events/${eventId}/suggestions`} className={buttonClasses("primary", "sm")}>
+        View relevant suggestions
+      </Link>
+    </>
+  );
+}
+
+/** Home: one of your current events, the same card as on the Events page. */
+export function CurrentEventCard({ view }: { view: EventView }) {
+  return (
+    <EventCardShell
+      event={view.event}
+      registeredCount={view.registeredCount}
+      by={view.organizerName}
+      footer={<RegisteredActions eventId={view.event.eventId} />}
     />
   );
 }
 
-/** The large event card on the attendee home: band, name, then date, time and place as
- *  three equal tiles, then a footer. */
-export function EventDetailsCard({ event, by, footer }: { event: Event; by?: string; footer: ReactNode }) {
-  return (
-    <article className={cardClasses}>
-      <div className="flex h-14 items-center bg-band px-6">
-        <CategoryChip>{event.category}</CategoryChip>
-      </div>
-
-      <div className="px-6 pb-6 pt-5">
-        <h2 className="font-display text-[26px] font-bold leading-8 text-ink">{event.name}</h2>
-        {by && <p className="mt-1 text-[14px] text-muted">By {by}</p>}
-        <ul className="mt-5 grid gap-3 md:grid-cols-3">
-          <FactTile icon={CalendarDays} label="Date">
-            {formatDateLong(event.eventDate)}
-          </FactTile>
-          <FactTile icon={Clock3} label="Time">
-            {formatTime(event.startTime)} to {formatTime(event.endTime)}
-          </FactTile>
-          <FactTile icon={MapPin} label="Place">
-            {event.location}
-          </FactTile>
-        </ul>
-      </div>
-
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4">{footer}</footer>
-    </article>
-  );
-}
-
-/** One event as a row in a list (the networking summary, the organizer's past events):
+/** One event as a row in a list (the networking summary):
  *  name and a line under it, then date, place and any other facts, then its state. */
 export function EventRow({ event, sub, facts, state }: { event: Event; sub: string; facts?: ReactNode; state: ReactNode }) {
   return (
@@ -237,21 +204,6 @@ export function IconText({ icon: Icon, children }: { icon: LucideIcon; children:
       <Icon size={16} className="shrink-0 text-brand-ink" aria-hidden />
       {children}
     </span>
-  );
-}
-
-/** One fact about the event as a small tile: icon, label, value. */
-function FactTile({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
-  return (
-    <li className="flex items-center gap-3 rounded-xl bg-band px-4 py-3.5">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-ink">
-        <Icon size={19} aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[13px] leading-5 text-band-muted">{label}</p>
-        <p className="text-[15px] font-semibold leading-[22px] text-ink">{children}</p>
-      </div>
-    </li>
   );
 }
 

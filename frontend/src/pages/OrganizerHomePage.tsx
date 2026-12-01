@@ -1,4 +1,4 @@
-import { CalendarPlus, Check, History, UsersRound } from "lucide-react";
+import { CalendarPlus, Check, History } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getOrganizerEvents, type OrganizerEvents } from "@/api/store";
@@ -6,7 +6,7 @@ import { CURRENT_USER, NEW_ACCOUNT } from "@/api/session";
 import { AppShell } from "@/components/linkup/AppShell";
 import { StatePill } from "@/components/linkup/bits";
 import { EmptyState, LoadingState } from "@/components/linkup/EmptyState";
-import { cardClasses, EventCardShell, EventRow, IconText } from "@/components/linkup/events";
+import { EventCardShell } from "@/components/linkup/events";
 import { HomeHero } from "@/components/linkup/HomeHero";
 import { pageButtonClasses, SectionTitle } from "@/components/linkup/page-controls";
 import { buttonClasses } from "@/components/ui/button";
@@ -99,25 +99,20 @@ export function OrganizerHomePage() {
       {past.length > 0 && (
         <section className="mt-10">
           <SectionTitle>Past events</SectionTitle>
-          <ul className={cardClasses}>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
             {past.map(({ event, registeredCount }) => (
-              <EventRow
+              <EventCardShell
                 key={event.eventId}
                 event={event}
-                sub={event.category}
-                facts={
-                  <IconText icon={UsersRound}>
-                    {registeredCount}/{event.capacity} registered
-                  </IconText>
-                }
-                state={
+                registeredCount={registeredCount}
+                footer={
                   <StatePill tone="pending" icon={History}>
                     Ended
                   </StatePill>
                 }
               />
             ))}
-          </ul>
+          </div>
         </section>
       )}
     </AppShell>
