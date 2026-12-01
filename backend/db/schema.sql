@@ -21,11 +21,13 @@ CREATE TABLE "Users" (
   "emailVerified" BOOLEAN      NOT NULL DEFAULT FALSE
 );
 
--- Table 13: ProfessionalProfile (UNIQUE userId: one profile per attendee)
+-- Table 13: ProfessionalProfile (UNIQUE userId: one profile per attendee; at least one way to contact)
 CREATE TABLE "ProfessionalProfile" (
-  "profileId"          SERIAL PRIMARY KEY,
-  "userId"             INT          NOT NULL UNIQUE REFERENCES "Users" ("userId"),
-  "contactInformation" VARCHAR(255) NOT NULL
+  "profileId"    SERIAL PRIMARY KEY,
+  "userId"       INT          NOT NULL UNIQUE REFERENCES "Users" ("userId"),
+  "contactEmail" VARCHAR(100) NOT NULL DEFAULT '',
+  "phoneNumber"  VARCHAR(20)  NOT NULL DEFAULT '',
+  CHECK ("contactEmail" <> '' OR "phoneNumber" <> '')
 );
 
 -- Table 14: Skill

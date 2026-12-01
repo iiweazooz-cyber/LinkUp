@@ -5,6 +5,7 @@ import { requireLogIn } from "./auth.ts";
 import { EVENT_COLUMNS, hasEnded } from "./events.ts";
 import type { PersonView } from "./matching.ts";
 import { readAttendees } from "./matching.ts";
+import type { ContactInformation } from "./profile.ts";
 import { getContactInformation } from "./profile.ts";
 import { canRevealContactInformation } from "./requests.ts";
 
@@ -26,7 +27,7 @@ export interface SummaryConnection {
   requestId: number;
   event: Event;
   person: PersonView;
-  contactInformation: string;
+  contactInformation: ContactInformation;
 }
 
 // NetworkingSummary.getRegisteredEvents() (Figure 25): the current events first, then the past events, latest first

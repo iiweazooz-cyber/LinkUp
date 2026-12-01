@@ -70,7 +70,8 @@ const testerLogIn = await signUpAndLogIn({
 const testerCookie = sessionCookie(testerLogIn);
 const tester = (await testerLogIn.json()).user;
 
-const allMissing = { ok: false, missing: ["contactInformation", "skillIds", "interestIds", "goalIds"] };
+const allMissing = { ok: false, missing: ["contactEmail", "phoneNumber", "skillIds", "interestIds", "goalIds"] };
+const emptyForm = { contactEmail: "", phoneNumber: "", skillIds: [], interestIds: [], goalIds: [] };
 
 test("Faisal gets the 24 skills, 14 interests and 7 networking goals in ID order", async () => {
   const response = await get("/api/profile/options", faisalCookie);
@@ -92,7 +93,8 @@ test("Faisal's form has the contact information and the IDs in ID order", async 
   assert.equal(response.status, 200);
   // seed.sql inserts Faisal's skills as 1, 5, 6, 4
   assert.deepEqual(await response.json(), {
-    contactInformation: "faisal.alotaibi@example.com",
+    contactEmail: "faisal.alotaibi@example.com",
+    phoneNumber: "",
     skillIds: [1, 4, 5, 6],
     interestIds: [1, 2, 5],
     goalIds: [1, 2],
@@ -130,12 +132,12 @@ test("the three routes give 403 to Nasser, an event organizer", async () => {
 test("a new attendee starts with an empty form, and an empty or bad save gives 400 and saves nothing", async () => {
   const form = await get("/api/profile", testerCookie);
   assert.equal(form.status, 200);
-  assert.deepEqual(await form.json(), { contactInformation: "", skillIds: [], interestIds: [], goalIds: [] });
+  assert.deepEqual(await form.json(), emptyForm);
 
   // Spaces only count as no contact information
   const empty = await put(
     "/api/profile",
-    { contactInformation: "   ", skillIds: [], interestIds: [], goalIds: [] },
+    { contactEmail: "   ", phoneNumber: " ", skillIds: [], interestIds: [], goalIds: [] },
     testerCookie,
   );
   assert.equal(empty.status, 400);
@@ -151,21 +153,42 @@ test("a new attendee starts with an empty form, and an empty or bad save gives 4
 
   const badContactAndSkill = await put(
     "/api/profile",
-    // 256 characters, and skill 99 does not exist (Skill has 24 rows)
-    { contactInformation: "a".repeat(244) + "@example.com", skillIds: [1, 99], interestIds: [1], goalIds: [1] },
+    // A 101-character email, and skill 99 does not exist (Skill has 24 rows)
+    { contactEmail: "a".repeat(89) + "@example.com", skillIds: [1, 99], interestIds: [1], goalIds: [1] },
     testerCookie,
   );
   assert.equal(badContactAndSkill.status, 400);
-  assert.deepEqual(await badContactAndSkill.json(), { ok: false, missing: ["contactInformation", "skillIds"] });
+  assert.deepEqual(await badContactAndSkill.json(), { ok: false, missing: ["contactEmail", "skillIds"] });
 
   const badLists = await put(
     "/api/profile",
     // Interest 2 twice, and a number instead of a list of goals
-    { contactInformation: "profile.tester@example.com", skillIds: [1], interestIds: [2, 2], goalIds: 1 },
+    { contactEmail: "profile.tester@example.com", skillIds: [1], interestIds: [2, 2], goalIds: 1 },
     testerCookie,
   );
   assert.equal(badLists.status, 400);
   assert.deepEqual(await badLists.json(), { ok: false, missing: ["interestIds", "goalIds"] });
+
+  // A filled email or phone number must be valid: 7 to 15 digits, at most 20 characters, a + only at the start
+  const badContacts = [
+    {
+      contact: { contactEmail: "profile.tester@", phoneNumber: "050 123 x567" },
+      missing: ["contactEmail", "phoneNumber"],
+    },
+    { contact: { phoneNumber: "123456" }, missing: ["phoneNumber"] },
+    { contact: { phoneNumber: "+966 50 123 45678901" }, missing: ["phoneNumber"] },
+    { contact: { phoneNumber: "+966 50 - 123 - 45 67" }, missing: ["phoneNumber"] },
+    { contact: { phoneNumber: "966+501234567" }, missing: ["phoneNumber"] },
+  ];
+  for (const { contact, missing } of badContacts) {
+    const response = await put(
+      "/api/profile",
+      { ...contact, skillIds: [1], interestIds: [1], goalIds: [1] },
+      testerCookie,
+    );
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { ok: false, missing });
+  }
 
   // Nothing was saved: the new attendee still has no ProfessionalProfile row
   const stored = await pool.query('SELECT "profileId" FROM "ProfessionalProfile" WHERE "userId" = $1', [
@@ -178,7 +201,7 @@ test("the first good save creates the profile: wasComplete false, contact trimme
   const save = await put(
     "/api/profile",
     {
-      contactInformation: "  profile.tester@example.com  ",
+      contactEmail: "  profile.tester@example.com  ",
       skillIds: [6, 1, 4],
       interestIds: [5, 1],
       goalIds: [2, 1],
@@ -190,18 +213,19 @@ test("the first good save creates the profile: wasComplete false, contact trimme
 
   const form = await get("/api/profile", testerCookie);
   assert.deepEqual(await form.json(), {
-    contactInformation: "profile.tester@example.com",
+    contactEmail: "profile.tester@example.com",
+    phoneNumber: "",
     skillIds: [1, 4, 6],
     interestIds: [1, 5],
     goalIds: [1, 2],
   });
 });
 
-test("the second good save updates the profile: wasComplete true, and the lists are replaced", async () => {
-  // Skill 4 stays, skills 1 and 6 go, skill 2 is new
+test("the second good save updates the profile: wasComplete true, a phone number alone, new lists", async () => {
+  // The email goes and a phone number comes; skill 4 stays, skills 1 and 6 go, skill 2 is new
   const save = await put(
     "/api/profile",
-    { contactInformation: "linkedin.com/in/profile-tester", skillIds: [4, 2], interestIds: [3], goalIds: [7] },
+    { contactEmail: "", phoneNumber: " +966 50-123-4567 ", skillIds: [4, 2], interestIds: [3], goalIds: [7] },
     testerCookie,
   );
   assert.equal(save.status, 200);
@@ -209,7 +233,8 @@ test("the second good save updates the profile: wasComplete true, and the lists 
 
   const form = await get("/api/profile", testerCookie);
   assert.deepEqual(await form.json(), {
-    contactInformation: "linkedin.com/in/profile-tester",
+    contactEmail: "",
+    phoneNumber: "+966 50-123-4567",
     skillIds: [2, 4],
     interestIds: [3],
     goalIds: [7],

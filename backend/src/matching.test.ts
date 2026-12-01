@@ -38,6 +38,11 @@ async function logIn(email: string) {
   return sessionCookie(await post("/api/login", { email, password: "linkup2026" }));
 }
 
+// Contact information with only an email, as seed.sql and the tests' saved profiles have
+function onlyEmail(contactEmail: string) {
+  return { contactEmail, phoneNumber: "" };
+}
+
 // The parts of each suggestion that the test vectors give
 function vectors(suggestions: SuggestionView[]) {
   return suggestions.map((suggestion) => ({
@@ -115,7 +120,7 @@ test("Faisal at event 1 gets the six test vectors, highest first, and nobody els
       total: 7,
     },
     action: { kind: "sent", status: "ACCEPTED" },
-    contactInformation: "reem.aldosari@example.com",
+    contactInformation: onlyEmail("reem.aldosari@example.com"),
   });
 });
 
@@ -125,7 +130,7 @@ test("the contact information comes only with an accepted request, sent or recei
   assert.deepEqual(
     faisal.suggestions.map((suggestion: SuggestionView) => [suggestion.person.firstName, suggestion.contactInformation]),
     [
-      ["Reem", "reem.aldosari@example.com"],
+      ["Reem", onlyEmail("reem.aldosari@example.com")],
       ["Omar", null],
       ["Sara", null],
       ["Lama", null],
@@ -137,7 +142,7 @@ test("the contact information comes only with an accepted request, sent or recei
   const reem = await (await get("/api/events/1/suggestions", reemCookie)).json();
   const faisalBadge = reem.suggestions.find((suggestion: SuggestionView) => suggestion.person.userId === 1);
   assert.deepEqual(faisalBadge.action, { kind: "received", status: "ACCEPTED" });
-  assert.equal(faisalBadge.contactInformation, "faisal.alotaibi@example.com");
+  assert.deepEqual(faisalBadge.contactInformation, onlyEmail("faisal.alotaibi@example.com"));
 });
 
 test("reading the suggestions again gives the same suggestionIds, and the six rows are stored with their scores", async () => {

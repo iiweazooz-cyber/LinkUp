@@ -12,7 +12,8 @@ const MAX_PASSWORD = 128;
 // Table 12: firstName and lastName VARCHAR(50), email VARCHAR(100)
 const MAX_NAME = 50;
 const MAX_EMAIL = 100;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// The email format, also for the contact email on My profile (profile.ts)
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // 8 hours in milliseconds
 const SESSION_DURATION = 8 * 60 * 60 * 1000;
 // A confirmation link works for 24 hours (OWASP: such links must expire)

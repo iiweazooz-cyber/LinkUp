@@ -67,7 +67,7 @@ export interface SuggestionView {
   shared: SharedItems;
   action: SuggestionAction;
   /** Filled in only once the request between you is ACCEPTED, sent or received (data privacy, 3.5.2). */
-  contactInformation: string | null;
+  contactInformation: ContactInformation | null;
 }
 
 /** The Suggestions page in one answer: the event (null when it doesn't exist), whether it has ended, whether
@@ -108,7 +108,7 @@ export interface IncomingRequestView {
   similarityScore: number;
   person: PersonView;
   shared: SharedItems;
-  contactInformation: string | null;
+  contactInformation: ContactInformation | null;
 }
 
 /** The requests sent to you, oldest first. */
@@ -177,7 +177,8 @@ export async function profileOptions(): Promise<ProfileOptions> {
 }
 
 export interface ProfileForm {
-  contactInformation: string;
+  contactEmail: string;
+  phoneNumber: string;
   skillIds: number[];
   interestIds: number[];
   goalIds: number[];
@@ -185,19 +186,47 @@ export interface ProfileForm {
 
 export type ProfileField = keyof ProfileForm;
 
-export const EMPTY_PROFILE_FORM: ProfileForm = { contactInformation: "", skillIds: [], interestIds: [], goalIds: [] };
+export const EMPTY_PROFILE_FORM: ProfileForm = {
+  contactEmail: "",
+  phoneNumber: "",
+  skillIds: [],
+  interestIds: [],
+  goalIds: [],
+};
+
+/** An attendee's ways to contact (Table 13). The other attendee sees them only once a request between them is
+ *  accepted (3.5.2), and only the filled ones. */
+export interface ContactInformation {
+  contactEmail: string;
+  phoneNumber: string;
+}
+
+/** Table 13: contactEmail VARCHAR(100) and phoneNumber VARCHAR(20). */
+export const MAX_CONTACT_EMAIL = 100;
+export const MAX_PHONE = 20;
+// Digits, spaces and hyphens, with a + only at the start
+const PHONE = /^\+?[0-9 -]+$/;
+
+/** A phone number has 7 to 15 digits (an international number has at most 15). */
+function validPhoneNumber(phone: string) {
+  const digits = phone.replace(/[^0-9]/g, "").length;
+  return PHONE.test(phone) && digits >= 7 && digits <= 15 && phone.length <= MAX_PHONE;
+}
 
 /** The saved profile (an empty form for an attendee who has not saved one yet). */
 export async function getProfileForm(): Promise<ProfileForm> {
   return request("GET", "/api/profile");
 }
 
-/** Required fields (UC2 alternative flow): contact information (VARCHAR(255)) and at least one
- *  skill, interest and networking goal, since the matching compares all three. */
+/** What is missing or wrong, in page order (UC2 alternative flow): at least one way to contact, and a filled one
+ *  must be valid; at least one skill, interest and networking goal, since the matching compares all three. */
 export function missingProfileFields(form: ProfileForm): ProfileField[] {
   const missing: ProfileField[] = [];
-  const contact = form.contactInformation.trim();
-  if (!contact || contact.length > 255) missing.push("contactInformation");
+  const email = form.contactEmail.trim();
+  const phone = form.phoneNumber.trim();
+  const noContact = !email && !phone;
+  if (noContact || (email && !(EMAIL.test(email) && email.length <= MAX_CONTACT_EMAIL))) missing.push("contactEmail");
+  if (noContact || (phone && !validPhoneNumber(phone))) missing.push("phoneNumber");
   if (form.skillIds.length === 0) missing.push("skillIds");
   if (form.interestIds.length === 0) missing.push("interestIds");
   if (form.goalIds.length === 0) missing.push("goalIds");
@@ -231,7 +260,7 @@ export interface SummaryConnection {
   requestId: number;
   event: Event;
   person: PersonView;
-  contactInformation: string;
+  contactInformation: ContactInformation;
 }
 export interface NetworkingSummaryView {
   registeredEvents: SummaryEvent[];

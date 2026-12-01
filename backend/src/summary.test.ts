@@ -45,6 +45,11 @@ async function signUpAndLogIn(form: Record<string, string>) {
   return post("/api/login", { email: form.email, password: form.password });
 }
 
+// Contact information with only an email, as seed.sql and the tests' saved profiles have
+function onlyEmail(contactEmail: string) {
+  return { contactEmail, phoneNumber: "" };
+}
+
 // The parts of the summary that the test vectors give
 function eventVectors(events: SummaryEvent[]) {
   return events.map((view) => ({
@@ -92,9 +97,9 @@ test("Faisal's summary: 2 registered events, 3 sent requests and 3 accepted conn
   ]);
   // Accepted in both directions: Reem accepted Faisal's request, Faisal accepted Hessa's and Majed's
   assert.deepEqual(connectionVectors(answer.acceptedConnections), [
-    { requestId: 2, firstName: "Reem", eventId: 1, contactInformation: "reem.aldosari@example.com" },
-    { requestId: 7, firstName: "Hessa", eventId: 3, contactInformation: "hessa.alrashid@example.com" },
-    { requestId: 8, firstName: "Majed", eventId: 3, contactInformation: "majed.alanazi@example.com" },
+    { requestId: 2, firstName: "Reem", eventId: 1, contactInformation: onlyEmail("reem.aldosari@example.com") },
+    { requestId: 7, firstName: "Hessa", eventId: 3, contactInformation: onlyEmail("hessa.alrashid@example.com") },
+    { requestId: 8, firstName: "Majed", eventId: 3, contactInformation: onlyEmail("majed.alanazi@example.com") },
   ]);
   assert.equal(answer.isEmpty, false);
 });

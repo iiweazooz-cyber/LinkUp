@@ -348,7 +348,7 @@ INSERT INTO "Users" ("firstName", "lastName", "email", "passwordHash", "role") V
 UPDATE "Users" SET "emailVerified" = TRUE;
 
 -- Table 13: one professional profile per attendee, in the same order, so profileId = userId (organizers have none)
-INSERT INTO "ProfessionalProfile" ("userId", "contactInformation") VALUES
+INSERT INTO "ProfessionalProfile" ("userId", "contactEmail") VALUES
   (1, 'faisal.alotaibi@example.com'),
   (2, 'sara.alqahtani@example.com'),
   (3, 'omar.alharbi@example.com'),

@@ -1,9 +1,12 @@
 import type { Request, Response } from "express";
 import { pool } from "./db.ts";
-import { requireLogIn, text } from "./auth.ts";
+import { EMAIL, requireLogIn, text } from "./auth.ts";
 
-// Table 13: contactInformation VARCHAR(255)
-const MAX_CONTACT = 255;
+// Table 13: contactEmail VARCHAR(100) and phoneNumber VARCHAR(20); at least one is filled
+const MAX_CONTACT_EMAIL = 100;
+const MAX_PHONE = 20;
+// Digits, spaces and hyphens, with a + only at the start
+const PHONE = /^\+?[0-9 -]+$/;
 
 interface Option {
   id: number;
@@ -11,13 +14,20 @@ interface Option {
 }
 
 interface ProfileForm {
-  contactInformation: string;
+  contactEmail: string;
+  phoneNumber: string;
   skillIds: number[];
   interestIds: number[];
   goalIds: number[];
 }
 
 type ProfileField = keyof ProfileForm;
+
+// An attendee's ways to contact (Table 13), shown only after a request is accepted (3.5.2); an empty one is not shown
+export interface ContactInformation {
+  contactEmail: string;
+  phoneNumber: string;
+}
 
 // A list that is missing or not a list counts as empty; validateRequiredFields checks what is in it
 function list(value: unknown) {
@@ -40,12 +50,14 @@ async function readProfileOptions() {
 
 async function readProfileForm(userId: number): Promise<ProfileForm> {
   const profile = await pool.query(
-    'SELECT "profileId", "contactInformation" FROM "ProfessionalProfile" WHERE "userId" = $1',
+    'SELECT "profileId", "contactEmail", "phoneNumber" FROM "ProfessionalProfile" WHERE "userId" = $1',
     [userId],
   );
   // An attendee who has not saved a profile yet gets an empty form
-  if (profile.rows.length === 0) return { contactInformation: "", skillIds: [], interestIds: [], goalIds: [] };
-  const { profileId, contactInformation } = profile.rows[0];
+  if (profile.rows.length === 0) {
+    return { contactEmail: "", phoneNumber: "", skillIds: [], interestIds: [], goalIds: [] };
+  }
+  const { profileId, contactEmail, phoneNumber } = profile.rows[0];
   // Without ORDER BY, PostgreSQL can return the rows in any order
   const skills = await pool.query(
     'SELECT "skillId" FROM "ProfileSkill" WHERE "profileId" = $1 ORDER BY "skillId"',
@@ -60,7 +72,8 @@ async function readProfileForm(userId: number): Promise<ProfileForm> {
     [profileId],
   );
   return {
-    contactInformation,
+    contactEmail,
+    phoneNumber,
     skillIds: skills.rows.map((row) => row.skillId),
     interestIds: interests.rows.map((row) => row.interestId),
     goalIds: goals.rows.map((row) => row.goalId),
@@ -77,11 +90,25 @@ function validIds(ids: number[], options: Option[]) {
   return new Set(ids).size === ids.length;
 }
 
+// A filled contact email: the same format as on Sign Up, at most 100 characters
+function validContactEmail(email: string) {
+  return EMAIL.test(email) && email.length <= MAX_CONTACT_EMAIL;
+}
+
+// A filled phone number: 7 to 15 digits (an international number has at most 15), at most 20 characters
+function validPhoneNumber(phone: string) {
+  const digits = phone.replace(/[^0-9]/g, "").length;
+  return PHONE.test(phone) && digits >= 7 && digits <= 15 && phone.length <= MAX_PHONE;
+}
+
 // ProfessionalProfile.validateRequiredFields() (Figure 19): the missing fields in page order; none means complete
 async function validateRequiredFields(form: ProfileForm) {
   const options = await readProfileOptions();
   const missing: ProfileField[] = [];
-  if (!form.contactInformation || form.contactInformation.length > MAX_CONTACT) missing.push("contactInformation");
+  // At least one way to contact (Table 13's CHECK), and a filled one must be valid
+  const noContact = !form.contactEmail && !form.phoneNumber;
+  if (noContact || (form.contactEmail && !validContactEmail(form.contactEmail))) missing.push("contactEmail");
+  if (noContact || (form.phoneNumber && !validPhoneNumber(form.phoneNumber))) missing.push("phoneNumber");
   if (!validIds(form.skillIds, options.skills)) missing.push("skillIds");
   if (!validIds(form.interestIds, options.interests)) missing.push("interestIds");
   if (!validIds(form.goalIds, options.goals)) missing.push("goalIds");
@@ -102,13 +129,14 @@ async function updateProfile(userId: number, form: ProfileForm) {
     if (profile.rows.length > 0) {
       profileId = profile.rows[0].profileId;
       await client.query(
-        'UPDATE "ProfessionalProfile" SET "contactInformation" = $1 WHERE "profileId" = $2',
-        [form.contactInformation, profileId],
+        'UPDATE "ProfessionalProfile" SET "contactEmail" = $1, "phoneNumber" = $2 WHERE "profileId" = $3',
+        [form.contactEmail, form.phoneNumber, profileId],
       );
     } else {
       const created = await client.query(
-        'INSERT INTO "ProfessionalProfile" ("userId", "contactInformation") VALUES ($1, $2) RETURNING "profileId"',
-        [userId, form.contactInformation],
+        `INSERT INTO "ProfessionalProfile" ("userId", "contactEmail", "phoneNumber")
+         VALUES ($1, $2, $3) RETURNING "profileId"`,
+        [userId, form.contactEmail, form.phoneNumber],
       );
       profileId = created.rows[0].profileId;
     }
@@ -149,21 +177,21 @@ async function updateProfile(userId: number, form: ProfileForm) {
 // ProfessionalProfile.getContactInformation() (Figure 24), for several attendees at once, by userId
 export async function getContactInformation(userIds: number[]) {
   const result = await pool.query(
-    'SELECT "userId", "contactInformation" FROM "ProfessionalProfile" WHERE "userId" = ANY($1)',
+    'SELECT "userId", "contactEmail", "phoneNumber" FROM "ProfessionalProfile" WHERE "userId" = ANY($1)',
     [userIds],
   );
-  const contacts: Record<number, string> = {};
+  const contacts: Record<number, ContactInformation> = {};
   for (const row of result.rows) {
-    contacts[row.userId] = row.contactInformation;
+    contacts[row.userId] = { contactEmail: row.contactEmail, phoneNumber: row.phoneNumber };
   }
   return contacts;
 }
 
-// UC4 precondition: contact information and at least one skill, interest and networking goal
+// UC4 precondition: at least one way to contact and at least one skill, interest and networking goal
 export async function hasCompleteProfile(userId: number) {
   const form = await readProfileForm(userId);
   return (
-    form.contactInformation !== "" &&
+    (form.contactEmail !== "" || form.phoneNumber !== "") &&
     form.skillIds.length > 0 &&
     form.interestIds.length > 0 &&
     form.goalIds.length > 0
@@ -188,7 +216,8 @@ export async function saveProfile(request: Request, response: Response) {
   // Express 5 leaves body undefined when the request has no JSON body
   const body = request.body ?? {};
   const form: ProfileForm = {
-    contactInformation: text(body.contactInformation).trim(),
+    contactEmail: text(body.contactEmail).trim(),
+    phoneNumber: text(body.phoneNumber).trim(),
     skillIds: list(body.skillIds),
     interestIds: list(body.interestIds),
     goalIds: list(body.goalIds),

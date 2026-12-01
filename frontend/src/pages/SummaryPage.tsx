@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { getNetworkingSummary, type NetworkingSummaryView, type PersonView } from "@/api/store";
 import { cn } from "@/lib/format";
 import { AppShell } from "@/components/linkup/AppShell";
+import { ContactLines } from "@/components/linkup/AttendeeBadge";
 import { Avatar, StatePill, StatusPill } from "@/components/linkup/bits";
 import { EmptyState, LoadingState } from "@/components/linkup/EmptyState";
 import { cardClasses, EventRow } from "@/components/linkup/events";
@@ -92,11 +93,11 @@ export function SummaryPage() {
                 >
                   <Person person={person} sub={event.name} />
                   {/* Contact information is shown only for accepted connections (3.5.2) */}
-                  <p className="flex min-w-0 items-center gap-2 text-[14px]">
+                  <div className="flex min-w-0 items-center gap-2 text-[14px]">
                     <Contact size={16} className="shrink-0 text-brand-ink" aria-hidden />
                     <span className="sr-only">Contact information: </span>
-                    <span className="min-w-0 break-words font-semibold text-ink">{contactInformation}</span>
-                  </p>
+                    <ContactLines contactInformation={contactInformation} />
+                  </div>
                 </li>
               ))}
             </Panel>

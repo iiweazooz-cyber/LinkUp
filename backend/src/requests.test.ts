@@ -53,6 +53,11 @@ async function signUpAndLogIn(form: Record<string, string>) {
   return post("/api/login", { email: form.email, password: form.password });
 }
 
+// Contact information with only an email, as seed.sql and the tests' saved profiles have
+function onlyEmail(contactEmail: string) {
+  return { contactEmail, phoneNumber: "" };
+}
+
 function sendRequest(suggestionId: number | string, cookie = "") {
   return post(`/api/suggestions/${suggestionId}/request`, {}, cookie);
 }
@@ -119,7 +124,7 @@ async function signUpAndRegister(firstName: string, email: string) {
   });
   const cookie = sessionCookie(newAttendee);
   const user = (await newAttendee.json()).user;
-  await put("/api/profile", { contactInformation: email, skillIds: [1], interestIds: [1], goalIds: [1] }, cookie);
+  await put("/api/profile", { contactEmail: email, skillIds: [1], interestIds: [1], goalIds: [1] }, cookie);
   await post(`/api/events/${testEvent.eventId}/register`, {}, cookie);
   return { cookie, user };
 }
@@ -247,7 +252,7 @@ test("Faisal's incoming requests: Omar, Lama and Khalid pending, Hessa and Majed
   // Contact information only for the accepted requests (3.5.2)
   assert.deepEqual(
     answer.map((item) => item.contactInformation),
-    [null, null, null, "hessa.alrashid@example.com", "majed.alanazi@example.com", null],
+    [null, null, null, onlyEmail("hessa.alrashid@example.com"), onlyEmail("majed.alanazi@example.com"), null],
   );
   // Omar's card: his names in ID order, and the ones he shares with Faisal
   assert.deepEqual(answer[0].person, {
@@ -286,6 +291,12 @@ test("the second accepts the first's request, and both see each other's contact 
   assert.equal(before[0].contactInformation, null);
   assert.equal(await (await get("/api/requests/pending-count", second.cookie)).json(), 1);
 
+  // The first also adds a phone number, so both ways to contact are shown
+  await put(
+    "/api/profile",
+    { contactEmail: first.user.email, phoneNumber: "+966 50 123 4567", skillIds: [1], interestIds: [1], goalIds: [1] },
+    first.cookie,
+  );
   const accepted = await answerRequest(before[0].requestId, "accept", second.cookie);
   assert.equal(accepted.status, 200);
   assert.equal(await accepted.json(), "ACCEPTED");
@@ -293,13 +304,16 @@ test("the second accepts the first's request, and both see each other's contact 
   // Figure 24: the second sees the first's contact information on the Requests page
   const after: IncomingRequestView[] = await (await get("/api/requests", second.cookie)).json();
   assert.equal(after[0].status, "ACCEPTED");
-  assert.equal(after[0].contactInformation, "first.request.tester@example.com");
+  assert.deepEqual(after[0].contactInformation, {
+    contactEmail: "first.request.tester@example.com",
+    phoneNumber: "+966 50 123 4567",
+  });
   assert.equal(await (await get("/api/requests/pending-count", second.cookie)).json(), 0);
   // and the first sees the second's in the networking summary (UC8)
   const summary = await (await get("/api/summary", first.cookie)).json();
   assert.equal(summary.acceptedConnections.length, 1);
   assert.equal(summary.acceptedConnections[0].person.firstName, "Second");
-  assert.equal(summary.acceptedConnections[0].contactInformation, "second.request.tester@example.com");
+  assert.deepEqual(summary.acceptedConnections[0].contactInformation, onlyEmail("second.request.tester@example.com"));
 });
 
 test("an answer is final: rejecting the accepted request answers ACCEPTED and changes nothing", async () => {

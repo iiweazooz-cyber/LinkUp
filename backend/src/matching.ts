@@ -9,6 +9,7 @@ import type { RequestStatus } from "../../frontend/src/types.ts";
 import { pool } from "./db.ts";
 import { id, requireLogIn } from "./auth.ts";
 import { EVENT_COLUMNS, hasEnded } from "./events.ts";
+import type { ContactInformation } from "./profile.ts";
 import { getContactInformation } from "./profile.ts";
 
 // Matching settings (report section 3.5.6): equal weights, kept in one place
@@ -94,7 +95,7 @@ export interface SuggestionView {
   person: PersonView;
   shared: SharedItems;
   action: SuggestionAction;
-  contactInformation: string | null;
+  contactInformation: ContactInformation | null;
 }
 
 // An attendee registered for the event: the badge, with no contactInformation, which only an accepted request

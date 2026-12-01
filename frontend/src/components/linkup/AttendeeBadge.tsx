@@ -1,6 +1,6 @@
 import { Contact, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
-import type { SuggestionView } from "@/api/store";
+import type { ContactInformation, SuggestionView } from "@/api/store";
 import { cn, percent } from "@/lib/format";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Avatar, ChipList, StatusPill, type ChipTone } from "./bits";
@@ -76,14 +76,36 @@ export function ProfileRows({ person, shared }: { person: SuggestionView["person
 }
 
 /** The contact information of an accepted request, in a green box. Used on suggestions and requests. */
-export function ContactBox({ contactInformation }: { contactInformation: string }) {
+export function ContactBox({ contactInformation }: { contactInformation: ContactInformation }) {
   return (
     <div className="mt-5 rounded-xl bg-accepted-bg px-4 py-3">
       <p className="flex items-center gap-2 text-[13px] font-semibold text-accepted-fg">
         <Contact size={15} aria-hidden />
         Contact information
       </p>
-      <p className="mt-1 break-words text-[15px] font-semibold text-ink">{contactInformation}</p>
+      <ContactLines contactInformation={contactInformation} className="mt-1 text-[15px]" />
+    </div>
+  );
+}
+
+/** The ways to contact that the attendee filled in, one per line (an empty one is not shown). Used in the green
+ *  box and on the networking summary. */
+export function ContactLines({ contactInformation, className }: { contactInformation: ContactInformation; className?: string }) {
+  const { contactEmail, phoneNumber } = contactInformation;
+  return (
+    <div className={cn("min-w-0 font-semibold text-ink", className)}>
+      {contactEmail && (
+        <p className="break-words">
+          <span className="sr-only">Email: </span>
+          {contactEmail}
+        </p>
+      )}
+      {phoneNumber && (
+        <p className="break-words">
+          <span className="sr-only">Phone number: </span>
+          {phoneNumber}
+        </p>
+      )}
     </div>
   );
 }

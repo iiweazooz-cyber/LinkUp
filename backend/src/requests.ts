@@ -5,6 +5,7 @@ import { id, requireLogIn } from "./auth.ts";
 import { EVENT_COLUMNS, hasEnded } from "./events.ts";
 import type { PersonView, SharedItems } from "./matching.ts";
 import { calculateSimilarity, readAttendees, sharedItems } from "./matching.ts";
+import type { ContactInformation } from "./profile.ts";
 import { getContactInformation } from "./profile.ts";
 
 // A request sent to this attendee, as the Requests page shows it (IncomingRequestView in store.ts)
@@ -15,7 +16,7 @@ export interface IncomingRequestView {
   similarityScore: number;
   person: PersonView;
   shared: SharedItems;
-  contactInformation: string | null;
+  contactInformation: ContactInformation | null;
 }
 
 // Attendee.sendConnectionRequest() (Figure 23): the ConnectionRequest is created from the attendee's own suggestion

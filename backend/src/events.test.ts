@@ -334,7 +334,7 @@ async function signUpAttendee(email: string) {
 // The UC4 precondition: contact information and at least one skill, interest and networking goal
 async function signUpWithProfile(email: string) {
   const cookie = await signUpAttendee(email);
-  await put("/api/profile", { contactInformation: email, skillIds: [1], interestIds: [1], goalIds: [1] }, cookie);
+  await put("/api/profile", { contactEmail: email, skillIds: [1], interestIds: [1], goalIds: [1] }, cookie);
   return cookie;
 }
 
