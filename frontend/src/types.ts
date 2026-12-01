@@ -12,7 +12,7 @@ export interface Users {
   role: Role;
 }
 
-/** Table 20. eventDate is YYYY-MM-DD, times are HH:MM (24 h). */
+/** Table 20. eventDate is YYYY-MM-DD, times are HH:MM (24 h); link is the event's own web page, or "" if none. */
 export interface Event {
   eventId: number;
   organizerId: number;
@@ -24,4 +24,5 @@ export interface Event {
   location: string;
   capacity: number;
   published: boolean;
+  link: string;
 }

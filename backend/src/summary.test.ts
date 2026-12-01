@@ -120,6 +120,7 @@ test("Sara's pending request is in the summary without her contact information (
       location: "IMSIU Conference Hall, Riyadh",
       capacity: 120,
       published: true,
+      link: "",
     },
     person: {
       userId: 2,

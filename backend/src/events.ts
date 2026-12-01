@@ -5,10 +5,11 @@ import { pool } from "./db.ts";
 import { id, requireLogIn, text } from "./auth.ts";
 import { hasCompleteProfile } from "./profile.ts";
 
-// Table 20: name VARCHAR(100), location VARCHAR(150), capacity INT (largest value 2147483647)
+// Table 20: name VARCHAR(100), location VARCHAR(150), capacity INT (largest value 2147483647), link VARCHAR(255)
 const MAX_NAME = 100;
 const MAX_LOCATION = 150;
 const MAX_CAPACITY = 2147483647;
+const MAX_LINK = 255;
 // Section 1.7.4: an attendee can be registered for up to three events that have not ended
 const MAX_ACTIVE_EVENTS = 3;
 // The categories the page offers (EVENT_CATEGORIES in store.ts)
@@ -21,7 +22,7 @@ const RIYADH_OFFSET = 3 * 60 * 60 * 1000;
 // The Event columns as the pages expect them: PostgreSQL sends TIME as "HH:MM:SS", the pages show "HH:MM"
 export const EVENT_COLUMNS = `"eventId", "organizerId", "name", "category", "eventDate",
   to_char("startTime", 'HH24:MI') AS "startTime", to_char("endTime", 'HH24:MI') AS "endTime",
-  "location", "capacity", "published"`;
+  "location", "capacity", "published", "link"`;
 
 interface EventForm {
   name: string;
@@ -31,6 +32,7 @@ interface EventForm {
   endTime: string;
   location: string;
   capacity: string;
+  link: string;
 }
 
 // One event in the attendee's list (EventView in store.ts)
@@ -54,6 +56,18 @@ export function hasEnded(event: Event) {
   return event.eventDate + " " + event.endTime < nowInRiyadh();
 }
 
+// The event's own web page: a whole address that starts with https:// or http://, so an event card opens
+// nothing else (a javascript: link, for example)
+function validLink(link: string) {
+  if (!link.startsWith("https://") && !link.startsWith("http://")) return false;
+  try {
+    new URL(link); // throws when the rest is not an address, such as "https://" alone or a space in the host
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Event.validateRequiredDetails() (Figure 20): the missing or wrong details in page order; none means complete
 function validateRequiredDetails(form: EventForm) {
   // The first 10 characters are today's date, "YYYY-MM-DD"
@@ -74,6 +88,9 @@ function validateRequiredDetails(form: EventForm) {
   if (!form.capacity) errors.capacity = "Add the capacity.";
   else if (!Number.isInteger(capacity) || capacity < 1) errors.capacity = "Capacity must be a whole number of at least 1.";
   else if (capacity > MAX_CAPACITY) errors.capacity = `Capacity must be at most ${MAX_CAPACITY}.`;
+  // The link is optional; a filled one must be a web page address
+  if (form.link.length > MAX_LINK) errors.link = `Use at most ${MAX_LINK} characters.`;
+  else if (form.link && !validLink(form.link)) errors.link = "Enter a link that starts with https:// or http://.";
   return errors;
 }
 
@@ -83,8 +100,8 @@ async function publish(organizerId: number, form: EventForm) {
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   const result = await pool.query(
     `INSERT INTO "Event"
-       ("organizerId", "name", "category", "eventDate", "startTime", "endTime", "location", "capacity", "published")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE)
+       ("organizerId", "name", "category", "eventDate", "startTime", "endTime", "location", "capacity", "published", "link")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9)
      RETURNING ${EVENT_COLUMNS}`,
     [
       organizerId,
@@ -95,6 +112,7 @@ async function publish(organizerId: number, form: EventForm) {
       form.endTime,
       form.location,
       Number(form.capacity),
+      form.link,
     ],
   );
   const event: Event = result.rows[0];
@@ -115,6 +133,7 @@ export async function createEvent(request: Request, response: Response) {
     endTime: text(body.endTime),
     location: text(body.location).trim(),
     capacity: text(body.capacity).trim(),
+    link: text(body.link).trim(),
   };
   const result = await publish(user.userId, form);
   if (!result.ok) {

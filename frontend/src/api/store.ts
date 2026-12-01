@@ -307,7 +307,7 @@ export async function getOrganizerEvents(): Promise<OrganizerEvents> {
   return request("GET", "/api/organizer/events");
 }
 
-/** The event details the organizer sets (UC3 step 3), as typed in the form. */
+/** The event details the organizer sets (UC3 step 3), as typed in the form; the link is optional. */
 export interface EventForm {
   name: string;
   category: string;
@@ -316,14 +316,27 @@ export interface EventForm {
   endTime: string;
   location: string;
   capacity: string;
+  link: string;
 }
 export type EventField = keyof EventForm;
 export type EventFormErrors = Partial<Record<EventField, string>>;
 
-export const EMPTY_EVENT_FORM: EventForm = { name: "", category: "", eventDate: "", startTime: "", endTime: "", location: "", capacity: "" };
+export const EMPTY_EVENT_FORM: EventForm = { name: "", category: "", eventDate: "", startTime: "", endTime: "", location: "", capacity: "", link: "" };
 
 // Table 20: capacity is an INT, whose largest value is 2147483647
 const MAX_CAPACITY = 2147483647;
+
+/** The event's own web page: a whole address that starts with https:// or http://, so an event
+ *  card opens nothing else (a javascript: link, for example). The backend has the same check. */
+function validLink(link: string) {
+  if (!link.startsWith("https://") && !link.startsWith("http://")) return false;
+  try {
+    new URL(link); // throws when the rest is not an address, such as "https://" alone or a space in the host
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** Event.validateRequiredDetails() (Figure 16): what is missing or wrong, field by field, in page
  *  order; the details are valid when it is empty. Missing details are the UC3 alternative flow;
@@ -342,13 +355,16 @@ export function validateRequiredDetails(form: EventForm): EventFormErrors {
   if (!form.capacity.trim()) errors.capacity = "Add the capacity.";
   else if (!Number.isInteger(capacity) || capacity < 1) errors.capacity = "Capacity must be a whole number of at least 1.";
   else if (capacity > MAX_CAPACITY) errors.capacity = `Capacity must be at most ${MAX_CAPACITY}.`;
+  // The link is optional; a filled one must be a web page address (the input stops at 255 characters)
+  const link = form.link.trim();
+  if (link && !validLink(link)) errors.link = "Enter a link that starts with https:// or http://.";
   return errors;
 }
 
 export type PublishResult = { ok: true; event: Event } | { ok: false; errors: EventFormErrors };
 
 /** UC3 steps 4 and 5, as in Figure 20: EventOrganizer.createEvent(name, category, eventDate,
- *  startTime, endTime, location, capacity) creates the Event, Event.publish() calls
+ *  startTime, endTime, location, capacity, link) creates the Event, Event.publish() calls
  *  validateRequiredDetails(); only complete details are stored and made available for registration.
  *  The server takes the organizer from the login session, never from the form, and repeats every check. */
 export async function createEvent(form: EventForm): Promise<PublishResult> {

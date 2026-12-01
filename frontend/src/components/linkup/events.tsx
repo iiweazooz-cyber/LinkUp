@@ -1,7 +1,7 @@
 // Event pieces shared by the Events page (UC4), both home pages, the networking summary (UC8)
 // and the organizer's pages (UC3).
 
-import { Ban, CalendarCheck, CalendarDays, Check, Clock3, Lock, MapPin, UserRoundPen, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Ban, CalendarCheck, CalendarDays, Check, Clock3, Globe, Lock, MapPin, UserRoundPen, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { EventView } from "@/api/store";
@@ -49,7 +49,8 @@ export function EventCard({ view, canRegister, onRegister }: CardProps) {
 }
 
 /** The event card itself: category and registrations in the band, the bar under it, then name,
- *  date, time and place, then a footer. The Events page, the attendee home and the organizer home use it. */
+ *  date, time, place and the event's own web page if it has one, then a footer.
+ *  The Events page, the attendee home and the organizer home use it. */
 export function EventCardShell({
   event,
   registeredCount,
@@ -79,6 +80,20 @@ export function EventCardShell({
             {formatTime(event.startTime)} to {formatTime(event.endTime)}
           </Info>
           <Info icon={MapPin}>{event.location}</Info>
+          {event.link && (
+            <Info icon={Globe}>
+              <a
+                href={event.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Event page of ${event.name}, opens in a new tab`}
+                className="inline-flex items-center gap-1 font-semibold text-brand underline-offset-2 hover:underline"
+              >
+                Event page
+                <ArrowUpRight size={15} aria-hidden />
+              </a>
+            </Info>
+          )}
         </ul>
       </div>
 

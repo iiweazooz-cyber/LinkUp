@@ -69,7 +69,7 @@ CREATE TABLE "ProfileGoal" (
   PRIMARY KEY ("profileId", "goalId")
 );
 
--- Table 20: Event
+-- Table 20: Event (link: the event's own web page, optional, so '' when there is none)
 CREATE TABLE "Event" (
   "eventId"     SERIAL PRIMARY KEY,
   "organizerId" INT          NOT NULL REFERENCES "Users" ("userId"),
@@ -81,6 +81,7 @@ CREATE TABLE "Event" (
   "location"    VARCHAR(150) NOT NULL,
   "capacity"    INT          NOT NULL CHECK ("capacity" > 0),
   "published"   BOOLEAN      NOT NULL,
+  "link"        VARCHAR(255) NOT NULL DEFAULT '',
   CHECK ("endTime" > "startTime")
 );
 

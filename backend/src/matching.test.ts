@@ -72,6 +72,7 @@ const dataAndAiCareerForum = {
   location: "IMSIU Conference Hall, Riyadh",
   capacity: 120,
   published: true,
+  link: "",
 };
 
 const noSuggestionsForUnknownEvent = {
@@ -184,6 +185,7 @@ test("events 3 (ended), 4 (not registered) and 999999 (unknown) give no suggesti
       location: "Riyadh Tech Hub",
       capacity: 60,
       published: true,
+      link: "",
     },
     ended: true,
     registered: true,
@@ -205,6 +207,7 @@ test("events 3 (ended), 4 (not registered) and 999999 (unknown) give no suggesti
       location: "Riyadh Exhibition Centre, Hall C",
       capacity: 200,
       published: true,
+      link: "",
     },
     ended: false,
     registered: false,

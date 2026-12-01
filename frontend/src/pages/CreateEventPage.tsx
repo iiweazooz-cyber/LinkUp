@@ -27,11 +27,12 @@ const FIELD_ID: Record<EventField, string> = {
   endTime: "event-end",
   location: "event-location",
   capacity: "event-capacity",
+  link: "event-link",
 };
 const FIELD_ORDER = Object.keys(FIELD_ID) as EventField[];
 
 /** UC3 Create and Publish Event: the organizer sets the event details (name, category, date,
- *  start and end time, location, capacity: Table 20) and publishes the event (steps 2 to 5).
+ *  start and end time, location, capacity and an optional link: Table 20) and publishes the event (steps 2 to 5).
  *  Missing details stop publishing and are marked on the form (alternative flow). */
 export function CreateEventPage() {
   const navigate = useNavigate();
@@ -96,7 +97,7 @@ export function CreateEventPage() {
       narrow
       header={{
         title: "Create event",
-        note: "Set the event details, then publish it. All fields are required.",
+        note: "Set the event details, then publish it. All fields are required except the event link.",
       }}
     >
       <form
@@ -157,6 +158,11 @@ export function CreateEventPage() {
               <input type="number" inputMode="numeric" min={1} step={1} {...field("capacity")} />
             </div>
             {error("capacity")}
+          </FormRow>
+
+          <FormRow title="Event link (optional)" hint="The event's own web page, for example with its schedule and prices." htmlFor={FIELD_ID.link}>
+            <input type="url" {...field("link")} maxLength={255} placeholder="For example, https://example.com/cloud-computing-meetup" />
+            {error("link")}
           </FormRow>
         </div>
 

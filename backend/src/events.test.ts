@@ -107,6 +107,7 @@ test("Nasser's upcoming and past events come with their registered counts (Figur
           location: "IMSIU Conference Hall, Riyadh",
           capacity: 120,
           published: true,
+          link: "",
         },
         registeredCount: 78,
       },
@@ -124,6 +125,7 @@ test("Nasser's upcoming and past events come with their registered counts (Figur
           location: "IMSIU Conference Hall, Riyadh",
           capacity: 50,
           published: true,
+          link: "",
         },
         registeredCount: 46,
       },
@@ -152,10 +154,10 @@ test("the two routes give 403 to Faisal, an attendee, even with a good form", as
 });
 
 test("an empty form and a request with no body both give all seven messages", async () => {
-  // Spaces only count as no name, location or capacity
+  // Spaces only count as no name, location, capacity or link; the link is optional, so it has no message
   const empty = await post(
     "/api/events",
-    { name: "   ", category: "", eventDate: "", startTime: "", endTime: "", location: "   ", capacity: "   " },
+    { name: "   ", category: "", eventDate: "", startTime: "", endTime: "", location: "   ", capacity: "   ", link: "   " },
     testerCookie,
   );
   assert.equal(empty.status, 400);
@@ -181,6 +183,7 @@ test("wrong values give a message for every wrong detail", async () => {
       endTime: "09:00",
       location: "L".repeat(151),
       capacity: "0",
+      link: "www.example.com",
     },
     testerCookie,
   );
@@ -194,6 +197,7 @@ test("wrong values give a message for every wrong detail", async () => {
       endTime: "The end time must be after the start time.",
       location: "Use at most 150 characters.",
       capacity: "Capacity must be a whole number of at least 1.",
+      link: "Enter a link that starts with https:// or http://.",
     },
   });
 });
@@ -225,6 +229,26 @@ test("a capacity above 2147483647, the largest INT, is refused", async () => {
   });
 });
 
+test("a link that is not a web page address, or is longer than 255 characters, is refused", async () => {
+  // A card would open these: a script, another kind of address, no address at all
+  for (const link of ["javascript:alert(1)", "ftp://example.com/event", "https://"]) {
+    const response = await post("/api/events", { ...goodForm, link }, testerCookie);
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), {
+      ok: false,
+      errors: { link: "Enter a link that starts with https:// or http://." },
+    });
+  }
+
+  // 256 characters, one more than Table 20's VARCHAR(255)
+  const response = await post("/api/events", { ...goodForm, link: "https://example.com/" + "a".repeat(236) }, testerCookie);
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), {
+    ok: false,
+    errors: { link: "Use at most 255 characters." },
+  });
+});
+
 test("none of the refused events was stored", async () => {
   const stored = await pool.query('SELECT "eventId" FROM "Event" WHERE "organizerId" = $1', [tester.userId]);
   assert.equal(stored.rows.length, 0);
@@ -242,6 +266,7 @@ test("two good events are stored trimmed and published, and listed soonest first
       endTime: "16:00",
       location: "  King Fahad Cultural Centre, Riyadh  ",
       capacity: " 300 ",
+      link: "  https://example.com/event-tester-summit  ",
     },
     testerCookie,
   );
@@ -259,9 +284,11 @@ test("two good events are stored trimmed and published, and listed soonest first
     location: "King Fahad Cultural Centre, Riyadh",
     capacity: 300,
     published: true,
+    link: "https://example.com/event-tester-summit",
   };
   assert.deepEqual(laterAnswer, { ok: true, event: laterEvent });
 
+  // goodForm has no link, so this event has none
   const sooner = await post("/api/events", goodForm, testerCookie);
   assert.equal(sooner.status, 200);
   const soonerAnswer = await sooner.json();
@@ -276,6 +303,7 @@ test("two good events are stored trimmed and published, and listed soonest first
     location: "Riyadh Tech Hub",
     capacity: 40,
     published: true,
+    link: "",
   };
   assert.deepEqual(soonerAnswer, { ok: true, event: soonerEvent });
 
@@ -376,6 +404,7 @@ test("Faisal's list holds the sample events 1, 2, 4, 5 and 6 soonest first: 3 an
       location: "IMSIU Conference Hall, Riyadh",
       capacity: 120,
       published: true,
+      link: "",
     },
     organizerName: "Nasser Alfaraj",
     registeredCount: 78,
@@ -396,6 +425,7 @@ test("Faisal's list holds the sample events 1, 2, 4, 5 and 6 soonest first: 3 an
       location: "CCIS Building, Room 2.14, IMSIU",
       capacity: 30,
       published: true,
+      link: "",
     },
     organizerName: "Mona Alqarni",
     registeredCount: 30,
