@@ -1,7 +1,11 @@
 # LinkUp
 
-LinkUp is an AI-supported networking system for professional events (IMSIU CCIS graduation project by
-Abdulaziz bin Fahad bin Zaid and Haitham Ahmad Alharbi, supervised by Prof. Hatem Ibrahim).
+LinkUp is an AI-supported networking system for professional events: the IMSIU CCIS graduation project of
+Group 1, Section 071 (IS1483, 1st semester 2026-27), by Abdulaziz bin Fahad bin Zaid and Haitham Ahmad
+Alharbi, supervised by Prof. Hatem Bahig.
+
+The code is also on GitHub at https://github.com/iiweazooz-cyber/LinkUp, and the system runs online at
+https://linkup-g7hl.onrender.com with the same sample accounts (see Log in below).
 
 This folder is the whole system: the pages (`frontend`), the server (`backend`) and the database files
 (`backend/db`). The pages are the interfaces of Section 4.3; they get their data from the server, which keeps
